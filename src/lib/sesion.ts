@@ -15,7 +15,7 @@ export async function sesionActual() {
 
 // Páginas privadas (HU-023): sin sesión va al login; sin el aviso vigente aceptado, al aviso.
 export async function usuarioConAviso(): Promise<UsuarioSesion> {
-  const usuario = await sesionActual();
+  const usuario = await sesionActual().catch(() => null);
   if (!usuario) redirect('/login');
   if (!(await aceptoAvisoVigente(usuario.id))) redirect('/aviso-privacidad');
   return usuario;

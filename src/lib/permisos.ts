@@ -29,8 +29,12 @@ export async function exigirGestorColaboradores(solicitud: NextRequest) {
 }
 
 export async function esAdministrador(solicitud: NextRequest) {
-  const usuario = await obtenerSesion(solicitud.cookies.get(NOMBRE_COOKIE)?.value);
-  return usuario?.role === 'ADMINISTRADOR' && aceptoAvisoVigente(usuario.id);
+  try {
+    const usuario = await obtenerSesion(solicitud.cookies.get(NOMBRE_COOKIE)?.value);
+    return usuario?.role === 'ADMINISTRADOR' && await aceptoAvisoVigente(usuario.id);
+  } catch {
+    return false;
+  }
 }
 
 // Cualquier cuenta interna autenticada; el avance siempre se asocia a la sesión, nunca al cuerpo de la solicitud.

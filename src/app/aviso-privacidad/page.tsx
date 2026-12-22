@@ -8,7 +8,7 @@ import { MarcaCgb } from '@/components/institucional/MarcaCgb';
 import { AceptarAviso } from './AceptarAviso';
 
 export default async function PaginaAvisoPrivacidad() {
-  const usuario = await sesionActual();
+  const usuario = await sesionActual().catch(() => null);
   if (!usuario) redirect('/login');
   const aceptado = await aceptoAvisoVigente(usuario.id);
 
