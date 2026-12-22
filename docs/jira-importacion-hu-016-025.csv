@@ -1,0 +1,545 @@
+Issue Id,Summary,Issue Type,Parent,Priority,Story point estimate,Labels,Labels,Labels,Labels,Description
+1,HU-016: Programar una sesión de capacitación,Tarea,,High,5,hu-016,propuesta,enunciado,ag-c01,"## Historia de usuario
+
+Como Administrador, quiero programar una sesión de una capacitación interna publicada con fecha, hora de inicio y de fin, modalidad (presencial o virtual), lugar o enlace y cupo, para planificar la oferta formativa y saber cuántas personas caben.
+
+**Impacto AG-C01 esperado (hipótesis, por validar):** AG-C01.01 (hipótesis por validar): ordenar la oferta formativa y evitar sesiones sin cupo o sin lugar.
+
+## Necesidad y evidencia
+
+Función de referencia del enunciado IF614 (gestión de capacitaciones: programar con fecha, horario y cupo). Hoy el sistema solo guarda el contenido (slides); no hay fecha, lugar ni cupo. No proviene de conversatorios con usuarios: es una hipótesis por validar.
+
+## Criterios de aceptación
+
+1. **Crear:** dado una capacitación PUBLICADA de ámbito INTERNO (supuesto, decisión D6), cuando el administrador registra fecha futura, hora de inicio y de fin (el fin posterior al inicio), modalidad, lugar (presencial) o enlace https (virtual) y un cupo entero ≥ 1, entonces la sesión queda PROGRAMADA y aparece en el listado ordenada por fecha. Las horas se interpretan en America/Lima.
+2. **Validación:** dado fecha pasada, fin ≤ inicio, cupo < 1, presencial sin lugar o virtual sin enlace https válido, cuando envía el formulario, entonces la API responde 400, nombra cada campo con error y no crea nada.
+3. **Editar:** dado una sesión con inscritos, cuando el administrador cambia fecha, hora, lugar o enlace, entonces se guarda y el valor anterior queda en el historial de la sesión; si reduce el cupo por debajo de los inscritos activos, entonces se rechaza. El aviso a los inscritos es de HU-021.
+4. **Cancelar:** dado una sesión PROGRAMADA, cuando el administrador la cancela indicando el motivo, entonces pasa a CANCELADA, conserva sus datos e historial, deja de admitir inscripciones y no puede borrarse si tuvo inscripciones.
+5. **Permisos:** dado una persona sin sesión o un colaborador, cuando intenta crear, editar o cancelar una sesión, entonces recibe 401 o 403 y no se modifica nada.
+
+## Requisitos no funcionales aplicables
+
+RNF-001, RNF-002, RNF-005, RNF-008, RNF-009 (se administra sin tocar código), RNF-010 (historial; sin borrado con inscripciones). RNF-003 es global. (propuesta; se confirma al refinar, como la matriz de docs/REQUISITOS_APLICADOS.md).
+
+## Dependencias y riesgo
+
+* bloquea a HU-017
+* bloquea a HU-018
+* bloquea a HU-021
+* bloquea a HU-022
+* Riesgo: R14 (alcance mayor que el tiempo), R12 (requisito sin validar).
+* Decisión del PO pendiente: D1 (ampliar alcance), D6 (¿solo capacitaciones INTERNO?).
+
+## Prioridad
+
+**High** (MoSCoW: Must). Propuesta; confirmar con el Product Owner durante el refinamiento.
+
+## Nota técnica
+
+Nombre del modelo: `SesionCapacitacion`. El modelo `Sesion` ya existe y es la sesión de inicio de sesión (JWT); reutilizar ese nombre mezclaría ambos conceptos en código y en la interfaz.
+
+## Tareas técnicas
+
+* **T1: RED - Pruebas automáticas de aceptación BDD (HU-016):** pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas.
+* **T2: GREEN - Implementación funcional y persistencia (HU-016):** servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1.
+* **T3: REFACTOR - Optimización, modularización y calidad (HU-016):** capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive.
+* **T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-016):** evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona.
+
+## DoD
+
+Verificar cada criterio con evidencia; ejecutar `npm test`, `npm run lint` y `tsc` (y `npm run build` si toca rutas, configuración o dependencias); comprobar los RNF declarados; obtener aprobación de una persona distinta del autor; integrar en `main` con Squash and merge; enlazar Jira, PR y commit (docs/definition-of-done.md).
+
+**Estado: propuesta del equipo, no aprobada por el Product Owner.** El sprint y el responsable asignados en Jira son una propuesta, sin fechas; los confirma el PO. Los puntos son una estimación inicial que se confirma con Planning Poker."
+2,T1: RED - Pruebas automáticas de aceptación BDD (HU-016),Subtask,1,Medium,,,,,,"Pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas."
+3,T2: GREEN - Implementación funcional y persistencia (HU-016),Subtask,1,Medium,,,,,,"Servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1."
+4,"T3: REFACTOR - Optimización, modularización y calidad (HU-016)",Subtask,1,Medium,,,,,,"Capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive."
+5,T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-016),Subtask,1,Medium,,,,,,"Evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona."
+6,HU-017: Inscribir colaboradores en una sesión,Tarea,,High,5,hu-017,propuesta,enunciado,ag-c01,"## Historia de usuario
+
+Como Administrador, quiero inscribir a un colaborador activo en una sesión con cupo y cancelar su inscripción, para asegurar su participación sin superar el cupo.
+
+**Impacto AG-C01 esperado (hipótesis, por validar):** AG-C01.01 (hipótesis por validar): participación planificada. AG-C01.02: la lista de inscritos contiene datos personales y solo la ve quien debe.
+
+## Necesidad y evidencia
+
+Función de referencia del enunciado IF614 (gestión de participantes: registrar e inscribir). HU-009 registra colaboradores; falta vincularlos a una sesión. Hipótesis por validar.
+
+## Criterios de aceptación
+
+1. **Inscribir:** dado una sesión PROGRAMADA con cupo libre y un colaborador activo, cuando el administrador lo inscribe, entonces la inscripción queda ACTIVA y los cupos libres disminuyen en 1.
+2. **Cupo atómico:** dado que el cupo está lleno, entonces se rechaza con 409; dado una sola plaza libre y dos solicitudes simultáneas, entonces solo una se acepta y los inscritos activos nunca superan el cupo (prueba concurrente).
+3. **Sin duplicados:** dado un colaborador ya inscrito en la sesión, cuando se intenta inscribirlo otra vez, entonces se rechaza y no se crea un segundo registro; si su inscripción estaba CANCELADA, se reactiva la misma.
+4. **Cancelar:** dado una inscripción ACTIVA en una sesión que aún no empezó, cuando el administrador la cancela, entonces queda CANCELADA con fecha y quién la canceló, y el cupo se libera; si la sesión ya empezó, se rechaza.
+5. **Estados no inscribibles:** dado una sesión CANCELADA o ya iniciada, o un colaborador inactivo o inexistente, entonces la inscripción se rechaza con el motivo.
+6. **Privacidad:** dado la lista de inscritos (nombre y correo), entonces solo la ve el administrador; un colaborador o una persona sin sesión recibe 403 o 401. (El acceso del capacitador es de HU-018.)
+
+## Requisitos no funcionales aplicables
+
+RNF-001, RNF-002, RNF-005, RNF-007 (la lista muestra solo nombre y correo), RNF-008, RNF-010 (cupo e historial). (propuesta; se confirma al refinar, como la matriz de docs/REQUISITOS_APLICADOS.md).
+
+## Dependencias y riesgo
+
+* está bloqueada por HU-016
+* está bloqueada por HU-009 (CGB-41)
+* bloquea a HU-019
+* bloquea a HU-021
+* bloquea a HU-022
+* Riesgo: R07 (permisos), R14.
+* Decisión del PO pendiente: D1.
+
+## Prioridad
+
+**High** (MoSCoW: Must). Propuesta; confirmar con el Product Owner durante el refinamiento.
+
+## Nota técnica
+
+La confirmación por correo de la inscripción se movió a HU-021: HU-017 está en el sprint anterior y no puede depender del correo, que hoy no existe en `main`.
+
+## Tareas técnicas
+
+* **T1: RED - Pruebas automáticas de aceptación BDD (HU-017):** pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas.
+* **T2: GREEN - Implementación funcional y persistencia (HU-017):** servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1.
+* **T3: REFACTOR - Optimización, modularización y calidad (HU-017):** capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive.
+* **T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-017):** evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona.
+
+## DoD
+
+Verificar cada criterio con evidencia; ejecutar `npm test`, `npm run lint` y `tsc` (y `npm run build` si toca rutas, configuración o dependencias); comprobar los RNF declarados; obtener aprobación de una persona distinta del autor; integrar en `main` con Squash and merge; enlazar Jira, PR y commit (docs/definition-of-done.md).
+
+**Estado: propuesta del equipo, no aprobada por el Product Owner.** El sprint y el responsable asignados en Jira son una propuesta, sin fechas; los confirma el PO. Los puntos son una estimación inicial que se confirma con Planning Poker."
+7,T1: RED - Pruebas automáticas de aceptación BDD (HU-017),Subtask,6,Medium,,,,,,"Pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas."
+8,T2: GREEN - Implementación funcional y persistencia (HU-017),Subtask,6,Medium,,,,,,"Servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1."
+9,"T3: REFACTOR - Optimización, modularización y calidad (HU-017)",Subtask,6,Medium,,,,,,"Capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive."
+10,T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-017),Subtask,6,Medium,,,,,,"Evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona."
+11,HU-018: Registrar capacitadores y asignarlos a sesiones,Tarea,,High,5,hu-018,propuesta,enunciado,ag-c01,"## Historia de usuario
+
+Como Administrador, quiero asignar el rol Capacitador a una cuenta activa y designarla responsable de una sesión, para que cada sesión tenga un responsable que vea a sus inscritos y registre la asistencia.
+
+**Impacto AG-C01 esperado (hipótesis, por validar):** AG-C01.02: mínimo privilegio; el capacitador solo ve lo de sus sesiones. AG-C01.01 (hipótesis por validar): responsabilidad clara por sesión.
+
+## Necesidad y evidencia
+
+Función de referencia del enunciado IF614 (gestión de capacitadores: registrar y asignar). Hoy solo existen los roles ADMINISTRADOR y COLABORADOR. Hipótesis por validar.
+
+## Criterios de aceptación
+
+1. **Asignar el rol:** dado una cuenta activa, cuando el administrador le asigna el rol Capacitador, entonces conserva su acceso a Mi Onboarding como colaborador y obtiene acceso a «Mis sesiones».
+2. **Asignar a una sesión:** dado una sesión PROGRAMADA y un capacitador, cuando se asigna, entonces la sesión muestra a su responsable; dado que el capacitador ya tiene otra sesión PROGRAMADA que se solapa en horario, entonces se rechaza con 409 e indica la sesión en conflicto.
+3. **Alcance:** dado un capacitador, cuando abre «Mis sesiones», entonces ve solo las sesiones que se le asignaron y a sus inscritos (nombre y correo); cuando consulta otra sesión, entonces recibe 403.
+4. **Mínimo privilegio:** dado un capacitador, cuando intenta crear, editar o publicar capacitaciones, programar sesiones, inscribir o entrar a /admin, entonces recibe 403 en cada ruta de administración.
+5. **Sin regresión:** dado el conjunto de pruebas de acceso existente (HU-001), cuando se agrega el rol, entonces siguen pasando y un colaborador o un administrador sin el rol se comportan igual que hoy.
+
+## Requisitos no funcionales aplicables
+
+RNF-001, RNF-002, RNF-005 (acceso por rol), RNF-007 (datos mínimos del capacitador), RNF-008, RNF-010 (conflicto de horario). (propuesta; se confirma al refinar, como la matriz de docs/REQUISITOS_APLICADOS.md).
+
+## Dependencias y riesgo
+
+* está bloqueada por HU-016
+* bloquea a HU-019
+* Riesgo: R07 (permisos mal aplicados), R03.
+* Decisión del PO pendiente: D2 (¿se crea el rol Capacitador?). Alternativa si no: el capacitador es un registro sin cuenta (nombre, correo, especialidad) y el administrador marca la asistencia; HU-018 baja a 3 SP y HU-019 cambia de actor.
+
+## Prioridad
+
+**High** (MoSCoW: Must). Propuesta; confirmar con el Product Owner durante el refinamiento.
+
+## Nota técnica
+
+El rol hoy es una cadena única (`User.role`) y la lista de roles válidos está repetida en `src/lib/autenticacion.ts` (autenticar, verificarToken, resolverSesion) y en `destinoPorRol`. Agregar el rol toca ese núcleo sin cambiar la historia HU-001; por eso se estima en 5 SP y se exige el criterio «Sin regresión».
+
+## Tareas técnicas
+
+* **T1: RED - Pruebas automáticas de aceptación BDD (HU-018):** pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas.
+* **T2: GREEN - Implementación funcional y persistencia (HU-018):** servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1.
+* **T3: REFACTOR - Optimización, modularización y calidad (HU-018):** capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive.
+* **T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-018):** evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona.
+
+## DoD
+
+Verificar cada criterio con evidencia; ejecutar `npm test`, `npm run lint` y `tsc` (y `npm run build` si toca rutas, configuración o dependencias); comprobar los RNF declarados; obtener aprobación de una persona distinta del autor; integrar en `main` con Squash and merge; enlazar Jira, PR y commit (docs/definition-of-done.md).
+
+**Estado: propuesta del equipo, no aprobada por el Product Owner.** El sprint y el responsable asignados en Jira son una propuesta, sin fechas; los confirma el PO. Los puntos son una estimación inicial que se confirma con Planning Poker."
+12,T1: RED - Pruebas automáticas de aceptación BDD (HU-018),Subtask,11,Medium,,,,,,"Pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas."
+13,T2: GREEN - Implementación funcional y persistencia (HU-018),Subtask,11,Medium,,,,,,"Servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1."
+14,"T3: REFACTOR - Optimización, modularización y calidad (HU-018)",Subtask,11,Medium,,,,,,"Capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive."
+15,T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-018),Subtask,11,Medium,,,,,,"Evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona."
+16,HU-019: Registrar y consultar la asistencia,Tarea,,High,3,hu-019,propuesta,enunciado,ag-c01,"## Historia de usuario
+
+Como Capacitador de una sesión, quiero marcar la asistencia de los inscritos, para llevar el control de participación; el colaborador consulta la suya y el administrador ve el resumen por sesión.
+
+**Impacto AG-C01 esperado (hipótesis, por validar):** AG-C01.02: la asistencia es un dato personal que podría usarse para evaluar o sancionar (R16); se limita quién la ve. AG-C01.01 (hipótesis por validar): control de participación.
+
+## Necesidad y evidencia
+
+Función de referencia del enunciado IF614 (control de asistencia: registrar y consultar). No existe hoy. Hipótesis por validar.
+
+## Criterios de aceptación
+
+1. **Marcar:** dado una sesión cuyo inicio ya ocurrió y un inscrito ACTIVO, cuando el capacitador asignado marca PRESENTE, AUSENTE o JUSTIFICADO, entonces se guarda con fecha y hora y con quién lo registró; si la sesión aún no empezó, se rechaza.
+2. **Corregir:** dado una asistencia ya marcada, cuando se corrige, entonces rige el valor nuevo y el anterior se conserva en el historial con fecha y autor.
+3. **Alcance:** dado otro capacitador, un colaborador o una persona sin sesión, cuando intenta marcar la asistencia de esa sesión, entonces recibe 403 o 401; solo pueden marcarse personas inscritas en esa sesión.
+4. **Consulta propia:** dado un colaborador, cuando abre «Mi asistencia», entonces ve solo sus sesiones con su estado de asistencia y nunca las de otra persona.
+5. **Resumen:** dado una sesión, cuando el administrador la consulta, entonces ve presentes, ausentes, justificados y el porcentaje de asistencia = presentes ÷ inscritos activos × 100, redondeado al entero; sin inscritos muestra 0 % y la fórmula es visible.
+
+## Requisitos no funcionales aplicables
+
+RNF-001, RNF-002, RNF-005, RNF-007, RNF-008, RNF-010 (historial de correcciones). (propuesta; se confirma al refinar, como la matriz de docs/REQUISITOS_APLICADOS.md).
+
+## Dependencias y riesgo
+
+* está bloqueada por HU-017
+* está bloqueada por HU-018
+* bloquea a HU-020
+* bloquea a HU-022
+* Riesgo: R07, R16 (uso del dato en contra de la persona).
+* Decisión del PO pendiente: D1, D2 (si no hay rol Capacitador, el actor pasa a ser el administrador).
+
+## Prioridad
+
+**High** (MoSCoW: Must). Propuesta; confirmar con el Product Owner durante el refinamiento.
+
+## Nota técnica
+
+Tres actores en una historia: el capacitador marca; el colaborador y el administrador solo consultan. Si el refinamiento la juzga grande, separar «consulta» (CA 4 y 5) en otra historia.
+
+## Tareas técnicas
+
+* **T1: RED - Pruebas automáticas de aceptación BDD (HU-019):** pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas.
+* **T2: GREEN - Implementación funcional y persistencia (HU-019):** servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1.
+* **T3: REFACTOR - Optimización, modularización y calidad (HU-019):** capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive.
+* **T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-019):** evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona.
+
+## DoD
+
+Verificar cada criterio con evidencia; ejecutar `npm test`, `npm run lint` y `tsc` (y `npm run build` si toca rutas, configuración o dependencias); comprobar los RNF declarados; obtener aprobación de una persona distinta del autor; integrar en `main` con Squash and merge; enlazar Jira, PR y commit (docs/definition-of-done.md).
+
+**Estado: propuesta del equipo, no aprobada por el Product Owner.** El sprint y el responsable asignados en Jira son una propuesta, sin fechas; los confirma el PO. Los puntos son una estimación inicial que se confirma con Planning Poker."
+17,T1: RED - Pruebas automáticas de aceptación BDD (HU-019),Subtask,16,Medium,,,,,,"Pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas."
+18,T2: GREEN - Implementación funcional y persistencia (HU-019),Subtask,16,Medium,,,,,,"Servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1."
+19,"T3: REFACTOR - Optimización, modularización y calidad (HU-019)",Subtask,16,Medium,,,,,,"Capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive."
+20,T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-019),Subtask,16,Medium,,,,,,"Evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona."
+21,HU-020: Descargar un certificado interno de participación,Tarea,,Medium,8,hu-020,propuesta,enunciado,ag-c01,"## Historia de usuario
+
+Como Colaborador, quiero descargar un certificado interno que acredite mi participación en una sesión o la aprobación de un microtest, para poder demostrarlo ante la institución.
+
+**Impacto AG-C01 esperado (hipótesis, por validar):** AG-C01.01 (hipótesis por validar): reconocer el esfuerzo del personal. AG-C01.03: el documento no debe parecer un título oficial.
+
+## Necesidad y evidencia
+
+Función de referencia del enunciado IF614 (certificados: generar y descargar). Conflicto de alcance: el informe (§3.2) excluía los certificados académicos oficiales y HU-011 CA-05 (Jira) dice que los certificados están excluidos del MVP. Esta historia solo existe si el PO amplía el alcance (D1) y define la condición (D3). Hipótesis por validar.
+
+## Criterios de aceptación
+
+1. **Condición y descarga:** dado que el colaborador cumple la condición que defina el PO (propuesta: asistencia PRESENTE en la sesión o microtest aprobado en esa capacitación), cuando solicita su certificado, entonces descarga un PDF con su nombre, la capacitación, la fecha y un código de verificación.
+2. **Sin derecho:** dado que no cumple la condición, entonces se rechaza con el motivo y no se crea ningún registro; un colaborador no puede descargar el certificado de otra persona.
+3. **Código:** dado un certificado emitido, entonces su código es aleatorio y no secuencial, con al menos 128 bits de entropía, y repetir la solicitud devuelve el mismo código (un certificado por colaborador y capacitación o sesión).
+4. **Verificación pública:** dado el código, cuando se consulta en la página pública, entonces solo confirma que existe, la capacitación y la fecha de emisión, sin nombre, correo ni otro dato personal; un código inexistente da un mensaje genérico y la consulta tiene límite de frecuencia.
+5. **Naturaleza del documento:** dado el PDF, entonces declara «Certificado interno de CGB Academy; no es un título ni una certificación oficial».
+6. **Datos anonimizados:** dado un colaborador anonimizado (HU-024), entonces su certificado ya no puede generarse con su nombre y la verificación sigue sin mostrar datos personales.
+
+## Requisitos no funcionales aplicables
+
+RNF-001, RNF-002, RNF-004 (PDF ligero), RNF-005, RNF-007 (el código y la página pública no llevan datos personales), RNF-008, RNF-010 (código único). (propuesta; se confirma al refinar, como la matriz de docs/REQUISITOS_APLICADOS.md).
+
+## Dependencias y riesgo
+
+* está bloqueada por HU-019
+* está bloqueada por HU-014 (CGB-66)
+* se relaciona con HU-024
+* se relaciona con HU-025
+* Riesgo: R12 (que se confunda con un título oficial), R15.
+* Decisión del PO pendiente: D1, D3 (condición del certificado y aceptar que es interno).
+
+## Prioridad
+
+**Medium** (MoSCoW: Should). Propuesta; confirmar con el Product Owner durante el refinamiento.
+
+## Nota técnica
+
+No hay biblioteca de PDF en `package.json`: agregar una dependencia exige `npm audit` sin altas ni críticas (GC-21). Las dependencias de HU-019 y HU-014 dependen de la condición que elija el PO; mientras D3 siga abierta, el criterio 1 no se puede comprobar y la historia no cumple la Definition of Ready.
+
+## Tareas técnicas
+
+* **T1: RED - Pruebas automáticas de aceptación BDD (HU-020):** pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas.
+* **T2: GREEN - Implementación funcional y persistencia (HU-020):** servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1.
+* **T3: REFACTOR - Optimización, modularización y calidad (HU-020):** capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive.
+* **T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-020):** evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona.
+
+## DoD
+
+Verificar cada criterio con evidencia; ejecutar `npm test`, `npm run lint` y `tsc` (y `npm run build` si toca rutas, configuración o dependencias); comprobar los RNF declarados; obtener aprobación de una persona distinta del autor; integrar en `main` con Squash and merge; enlazar Jira, PR y commit (docs/definition-of-done.md).
+
+**Estado: propuesta del equipo, no aprobada por el Product Owner.** El sprint y el responsable asignados en Jira son una propuesta, sin fechas; los confirma el PO. Los puntos son una estimación inicial que se confirma con Planning Poker."
+22,T1: RED - Pruebas automáticas de aceptación BDD (HU-020),Subtask,21,Medium,,,,,,"Pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas."
+23,T2: GREEN - Implementación funcional y persistencia (HU-020),Subtask,21,Medium,,,,,,"Servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1."
+24,"T3: REFACTOR - Optimización, modularización y calidad (HU-020)",Subtask,21,Medium,,,,,,"Capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive."
+25,T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-020),Subtask,21,Medium,,,,,,"Evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona."
+26,"HU-021: Recibir confirmación, recordatorios y avisos de cambio de sesión",Tarea,,Medium,13,hu-021,propuesta,enunciado,ag-c01,"## Historia de usuario
+
+Como Colaborador inscrito, quiero recibir confirmación de mi inscripción, un recordatorio antes de la sesión y un aviso si cambia o se cancela, para no perderme la sesión.
+
+**Impacto AG-C01 esperado (hipótesis, por validar):** AG-C01.01 (hipótesis por validar): menos ausencias por olvido. AG-C01.02: el correo lleva solo lo necesario.
+
+## Necesidad y evidencia
+
+Función de referencia del enunciado IF614 (notificaciones: recordatorios y avisos). Hoy no existe envío de correo en `main`: lo introduce HU-010 (PR #11, con cambios solicitados). Hipótesis por validar.
+
+## Criterios de aceptación
+
+1. **Confirmación:** dado una inscripción nueva, cuando se registra, entonces el colaborador recibe un correo con la capacitación, la fecha, la hora y el lugar o enlace.
+2. **Recordatorio:** dado una sesión PROGRAMADA que empieza dentro de N horas (propuesta 24 h, decisión D7), cuando corre la tarea programada, entonces cada inscrito ACTIVO recibe un solo recordatorio; si la tarea corre dos veces, no se envía un segundo.
+3. **Cambio o cancelación:** dado una sesión con inscritos, cuando cambian la fecha, la hora, el lugar o el enlace, o se cancela, entonces cada inscrito recibe un aviso con el dato anterior y el nuevo, o con el motivo de la cancelación.
+4. **Fallo de envío:** dado que el envío falla, entonces se reintenta hasta 3 veces con espera creciente y el fallo queda registrado sin datos personales; la operación que lo originó (inscribir, editar, cancelar) no se bloquea ni se revierte.
+5. **Privacidad y baja:** dado un correo de la plataforma, entonces contiene solo lo necesario para asistir; las credenciales del servicio de correo viven solo en variables de entorno; y el colaborador puede desactivar los recordatorios (no los avisos de cambio ni de cancelación), tras lo cual deja de recibirlos.
+
+## Requisitos no funcionales aplicables
+
+RNF-001 (correo legible en móvil), RNF-002, RNF-005, RNF-006 (credenciales del correo fuera del código), RNF-007, RNF-010 (sin duplicados), RNF-003 (la tarea programada necesita un proceso vivo). (propuesta; se confirma al refinar, como la matriz de docs/REQUISITOS_APLICADOS.md).
+
+## Dependencias y riesgo
+
+* está bloqueada por HU-016
+* está bloqueada por HU-017
+* está bloqueada por HU-010 (CGB-46)
+* Riesgo: R10 (VPS), R09, dependencia del proveedor de correo (ARQ-11).
+* Decisión del PO pendiente: D1, D7 (proveedor de correo y valor de N).
+
+## Prioridad
+
+**Medium** (MoSCoW: Should). Propuesta; confirmar con el Product Owner durante el refinamiento.
+
+## Nota técnica
+
+Estimación provisional de 13 SP, sin Planning Poker: es la más grande (adaptador de correo, tarea programada inexistente hoy, reintentos, idempotencia y baja) y la que más probablemente no entre en un sprint. Se recomienda dividirla; si el refinamiento lo confirma, dividir en «avisos inmediatos» (criterios 1, 3, 4) y «recordatorio programado con baja» (criterios 2 y 5). Requiere un adaptador de correo (DIS-01) y una tarea programada; el despliegue en Dokploy mantiene un proceso vivo, pero no hay ningún mecanismo de tareas hoy.
+
+## Tareas técnicas
+
+* **T1: RED - Pruebas automáticas de aceptación BDD (HU-021):** pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas.
+* **T2: GREEN - Implementación funcional y persistencia (HU-021):** servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1.
+* **T3: REFACTOR - Optimización, modularización y calidad (HU-021):** capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive.
+* **T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-021):** evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona.
+
+## DoD
+
+Verificar cada criterio con evidencia; ejecutar `npm test`, `npm run lint` y `tsc` (y `npm run build` si toca rutas, configuración o dependencias); comprobar los RNF declarados; obtener aprobación de una persona distinta del autor; integrar en `main` con Squash and merge; enlazar Jira, PR y commit (docs/definition-of-done.md).
+
+**Estado: propuesta del equipo, no aprobada por el Product Owner.** El sprint y el responsable asignados en Jira son una propuesta, sin fechas; los confirma el PO. Los puntos son una estimación inicial que se confirma con Planning Poker."
+27,T1: RED - Pruebas automáticas de aceptación BDD (HU-021),Subtask,26,Medium,,,,,,"Pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas."
+28,T2: GREEN - Implementación funcional y persistencia (HU-021),Subtask,26,Medium,,,,,,"Servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1."
+29,"T3: REFACTOR - Optimización, modularización y calidad (HU-021)",Subtask,26,Medium,,,,,,"Capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive."
+30,T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-021),Subtask,26,Medium,,,,,,"Evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona."
+31,"HU-022: Consultar estadísticas de sesiones, inscripción y asistencia",Tarea,,Medium,5,hu-022,propuesta,enunciado,ag-c01,"## Historia de usuario
+
+Como Administrador, quiero un panel con las sesiones, los inscritos, la asistencia y la aprobación por capacitación y por unidad, y poder exportarlo a CSV, para decidir con datos.
+
+**Impacto AG-C01 esperado (hipótesis, por validar):** AG-C01.01 (hipótesis por validar): decisiones con datos. AG-C01.02: solo agregados, sin datos personales de inscritos.
+
+## Necesidad y evidencia
+
+Función de referencia del enunciado IF614 (reportes: capacitaciones, participantes y asistencia). Complementa HU-015 (avance de colaboradores en la ruta de onboarding): HU-022 cubre las sesiones; no repite el reporte de avance, los filtros ni el exportador de HU-015 CA-04. Hipótesis por validar.
+
+## Criterios de aceptación
+
+1. **Indicadores:** dado un rango de fechas (America/Lima), cuando el administrador abre el panel, entonces ve por capacitación y por unidad: sesiones programadas, realizadas y canceladas, inscritos, porcentaje de asistencia y porcentaje de aprobación del microtest.
+2. **Fórmulas y corte:** dado cada indicador, entonces muestra su fórmula y la fecha y hora de corte; dado un grupo sin inscritos, entonces muestra «sin datos» y nunca NaN ni una división por cero.
+3. **Coherencia:** dado datos de prueba conocidos de inscripciones (HU-017), asistencia (HU-019) e intentos (HU-014), entonces los totales del panel coinciden con ellos.
+4. **Exportar:** dado el panel, cuando el administrador exporta, entonces obtiene un CSV con las mismas filas y rango que ve, generado por el mismo exportador de HU-015, y toda celda que empiece por =, +, - o @ se neutraliza para que una hoja de cálculo no la ejecute como fórmula.
+5. **Permisos y minimización:** dado un capacitador, un colaborador o una persona sin sesión, entonces recibe 403 o 401; el panel y el CSV no incluyen DNI, contraseña ni listas con nombres de inscritos.
+
+## Requisitos no funcionales aplicables
+
+RNF-001, RNF-002, RNF-004 (consulta agregada; comprobar el tiempo con datos reales), RNF-005, RNF-007, RNF-008, RNF-010. (propuesta; se confirma al refinar, como la matriz de docs/REQUISITOS_APLICADOS.md).
+
+## Dependencias y riesgo
+
+* está bloqueada por HU-015 (CGB-71)
+* está bloqueada por HU-017
+* está bloqueada por HU-019
+* está bloqueada por HU-014 (CGB-66)
+* está bloqueada por HU-016
+* Riesgo: R16 (uso del progreso para evaluar o sancionar), R07.
+* Decisión del PO pendiente: D1. Opcional: ocultar grupos con menos de cinco personas; se retiró del borrador porque el administrador ya ve el detalle individual en HU-015 CA-03 y no existe otro rol que lo necesite.
+
+## Prioridad
+
+**Medium** (MoSCoW: Should). Propuesta; confirmar con el Product Owner durante el refinamiento.
+
+## Nota técnica
+
+Depende de HU-015, que hoy está en «Tareas por hacer» y sin código. HU-015 nombra al «Jefe de Área», un actor que no es parte de los roles acordados (REQUISITOS_APLICADOS §4, conflicto 7).
+
+## Tareas técnicas
+
+* **T1: RED - Pruebas automáticas de aceptación BDD (HU-022):** pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas.
+* **T2: GREEN - Implementación funcional y persistencia (HU-022):** servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1.
+* **T3: REFACTOR - Optimización, modularización y calidad (HU-022):** capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive.
+* **T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-022):** evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona.
+
+## DoD
+
+Verificar cada criterio con evidencia; ejecutar `npm test`, `npm run lint` y `tsc` (y `npm run build` si toca rutas, configuración o dependencias); comprobar los RNF declarados; obtener aprobación de una persona distinta del autor; integrar en `main` con Squash and merge; enlazar Jira, PR y commit (docs/definition-of-done.md).
+
+**Estado: propuesta del equipo, no aprobada por el Product Owner.** El sprint y el responsable asignados en Jira son una propuesta, sin fechas; los confirma el PO. Los puntos son una estimación inicial que se confirma con Planning Poker."
+32,T1: RED - Pruebas automáticas de aceptación BDD (HU-022),Subtask,31,Medium,,,,,,"Pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas."
+33,T2: GREEN - Implementación funcional y persistencia (HU-022),Subtask,31,Medium,,,,,,"Servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1."
+34,"T3: REFACTOR - Optimización, modularización y calidad (HU-022)",Subtask,31,Medium,,,,,,"Capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive."
+35,T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-022),Subtask,31,Medium,,,,,,"Evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona."
+36,HU-023: Aceptar el aviso de privacidad,Tarea,,High,3,hu-023,propuesta,ag-c01,etica-legal,"## Historia de usuario
+
+Como usuario interno autenticado (Colaborador o Administrador), quiero leer qué datos personales trata CGB Academy, para qué, quién los ve y por cuánto tiempo, y aceptarlo, para decidir con información y que quede constancia.
+
+**Impacto AG-C01 esperado (hipótesis, por validar):** AG-C01.02 y AG-C01.03: transparencia y consentimiento sobre datos personales (riesgo R15, nivel Alto en el informe).
+
+## Necesidad y evidencia
+
+Riesgo R15 del informe (tratamiento de datos sin consentimiento claro, Ley N.º 29733). El sistema ya guarda nombre, correo y avance, y no informa nada de eso. No hay entrevista que lo respalde: es una necesidad ética y legal, no de usuario. Norma de referencia: Ley N.º 29733 y su reglamento (verificar el decreto vigente; no es asesoría jurídica).
+
+## Criterios de aceptación
+
+1. **Acceso condicionado:** dado un usuario que inició sesión y no aceptó la versión vigente del aviso, cuando abre cualquier ruta privada (/admin, /colaborador o una API privada), entonces ve la pantalla del aviso (o recibe 403 en la API) y no accede a nada más hasta aceptar.
+2. **Contenido:** dado el aviso, entonces muestra los datos que se tratan (nombre, correo, puesto, avance, intentos de microtest y, si HU-009 lo conserva, DNI), la finalidad, quién accede, el plazo de conservación, los derechos y cómo ejercerlos (HU-024) y el contacto del titular, más su versión y fecha.
+3. **Aceptar:** dado que el usuario acepta, entonces se guardan su identificador, la versión del aviso y la fecha y hora; no vuelve a verlo hasta que cambie la versión, y al subir la versión todos deben aceptar de nuevo.
+4. **No aceptar:** dado que no acepta, entonces puede cerrar sesión pero no usar el sistema y no se guarda ninguna aceptación.
+5. **Catálogo y navegador:** dado el catálogo público (/capacitaciones y /api/public), entonces no pide datos personales, no envía cookies (sin Set-Cookie) ni carga scripts de terceros; y el aviso informa que «Recordar mi correo en este equipo» guarda el correo en el navegador y cómo borrarlo.
+
+## Requisitos no funcionales aplicables
+
+RNF-001, RNF-002, RNF-005, RNF-007, RNF-008. (propuesta; se confirma al refinar, como la matriz de docs/REQUISITOS_APLICADOS.md).
+
+## Dependencias y riesgo
+
+* se relaciona con HU-024
+* Riesgo: R15.
+* Decisión del PO pendiente: D4 (titular del banco de datos, contacto, plazos, revisión legal del texto).
+
+## Prioridad
+
+**High** (MoSCoW: Must). Propuesta; confirmar con el Product Owner durante el refinamiento.
+
+## Nota técnica
+
+El login (HU-001) no cambia, pero la comprobación no cabe en `src/proxy.ts`: ahí solo se verifica la firma del JWT y no hay acceso a la base de datos. Debe hacerse en el layout y en la capa de permisos. El criterio 5 (sin cookies en el catálogo) no se comprobó hoy: se verifica en T1. El texto del aviso queda pendiente de revisión legal; la DoD no puede darse por cumplida sin ella.
+
+## Tareas técnicas
+
+* **T1: RED - Pruebas automáticas de aceptación BDD (HU-023):** pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas.
+* **T2: GREEN - Implementación funcional y persistencia (HU-023):** servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1.
+* **T3: REFACTOR - Optimización, modularización y calidad (HU-023):** capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive.
+* **T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-023):** evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona.
+
+## DoD
+
+Verificar cada criterio con evidencia; ejecutar `npm test`, `npm run lint` y `tsc` (y `npm run build` si toca rutas, configuración o dependencias); comprobar los RNF declarados; obtener aprobación de una persona distinta del autor; integrar en `main` con Squash and merge; enlazar Jira, PR y commit (docs/definition-of-done.md).
+
+**Estado: propuesta del equipo, no aprobada por el Product Owner.** El sprint y el responsable asignados en Jira son una propuesta, sin fechas; los confirma el PO. Los puntos son una estimación inicial que se confirma con Planning Poker."
+37,T1: RED - Pruebas automáticas de aceptación BDD (HU-023),Subtask,36,Medium,,,,,,"Pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas."
+38,T2: GREEN - Implementación funcional y persistencia (HU-023),Subtask,36,Medium,,,,,,"Servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1."
+39,"T3: REFACTOR - Optimización, modularización y calidad (HU-023)",Subtask,36,Medium,,,,,,"Capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive."
+40,T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-023),Subtask,36,Medium,,,,,,"Evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona."
+41,HU-024: Ejercer mis derechos sobre mis datos y gestionar bajas,Tarea,,High,8,hu-024,propuesta,ag-c01,etica-legal,"## Historia de usuario
+
+Como Colaborador, quiero ver y descargar mis datos y pedir su corrección, cancelación u oposición; y como Administrador, resolver esas solicitudes y dar de baja a quien ya no pertenece a CGB Academy, para ejercer mis derechos y no guardar datos de más.
+
+**Impacto AG-C01 esperado (hipótesis, por validar):** AG-C01.02 y AG-C01.03: acceso, rectificación, cancelación y oposición sobre datos personales (riesgo R15).
+
+## Necesidad y evidencia
+
+Riesgo R15 del informe (Ley N.º 29733: derechos de acceso, rectificación, cancelación y oposición). Hoy no hay forma de ver lo que se guarda ni de dar de baja a una persona. Es una necesidad ética y legal, no de entrevista. Norma de referencia: verificar el decreto vigente; no es asesoría jurídica.
+
+## Criterios de aceptación
+
+1. **Mis datos:** dado un colaborador autenticado, cuando abre «Mis datos», entonces ve y descarga en JSON todo lo que se guarda de él (nombre, correo, DNI si existe, puesto, avance, intentos de microtest, y inscripciones, asistencia y aceptaciones si existen), sin contraseña ni su hash; el endpoint no acepta un identificador, solo la sesión.
+2. **Aislamiento:** dado dos colaboradores, cuando A intenta obtener los datos de B por cualquier ruta, entonces recibe 403 o 404 y no se filtra ningún dato.
+3. **Solicitud:** dado un colaborador, cuando pide rectificación, cancelación u oposición con un detalle, entonces queda registrada con fecha, tipo y estado PENDIENTE y él puede ver su estado; el administrador la resuelve como ATENDIDA o RECHAZADA con motivo y queda la fecha de resolución.
+4. **Baja:** dado un administrador, cuando desactiva a un colaborador, entonces no puede iniciar sesión, sus sesiones activas se eliminan (su cookie da 401 en la siguiente petición) y su historial se conserva; la baja se distingue de «pendiente de activación».
+5. **Anonimización:** dado un colaborador desactivado, cuando el administrador ejecuta «Anonimizar» pasado el plazo de conservación (D4), entonces su nombre, correo y DNI se reemplazan por un identificador anónimo irreversible, no puede reactivarse y los agregados no cambian; antes del plazo se rechaza.
+
+## Requisitos no funcionales aplicables
+
+RNF-001, RNF-002, RNF-005, RNF-007, RNF-008, RNF-010 (el historial se conserva). (propuesta; se confirma al refinar, como la matriz de docs/REQUISITOS_APLICADOS.md).
+
+## Dependencias y riesgo
+
+* está bloqueada por HU-009 (CGB-41)
+* se relaciona con HU-023
+* se relaciona con HU-020
+* Riesgo: R15.
+* Decisión del PO pendiente: D4 (plazos de atención y de conservación), D8 (anonimización manual o automática; se propone manual).
+
+## Prioridad
+
+**High** (MoSCoW: Must). Propuesta; confirmar con el Product Owner durante el refinamiento.
+
+## Nota técnica
+
+Hoy `User.activo` es un booleano con valor por defecto falso, así que «pendiente de activación» y «desactivado» no se distinguen; la rama de HU-009 (PR #18) introduce un estado y debe ser la dueña del modelo (DIS-15). La desactivación ya corta el acceso en cada petición porque `resolverSesion` revisa `activo` (src/lib/autenticacion.ts:82). Se propone anonimizar con una acción del administrador y no con una tarea programada, para no depender de infraestructura que no existe. `ProgresoCapacitacion` e `IntentoEvaluacion` usan `Restrict`: por eso se anonimiza y no se borra.
+
+## Tareas técnicas
+
+* **T1: RED - Pruebas automáticas de aceptación BDD (HU-024):** pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas.
+* **T2: GREEN - Implementación funcional y persistencia (HU-024):** servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1.
+* **T3: REFACTOR - Optimización, modularización y calidad (HU-024):** capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive.
+* **T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-024):** evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona.
+
+## DoD
+
+Verificar cada criterio con evidencia; ejecutar `npm test`, `npm run lint` y `tsc` (y `npm run build` si toca rutas, configuración o dependencias); comprobar los RNF declarados; obtener aprobación de una persona distinta del autor; integrar en `main` con Squash and merge; enlazar Jira, PR y commit (docs/definition-of-done.md).
+
+**Estado: propuesta del equipo, no aprobada por el Product Owner.** El sprint y el responsable asignados en Jira son una propuesta, sin fechas; los confirma el PO. Los puntos son una estimación inicial que se confirma con Planning Poker."
+42,T1: RED - Pruebas automáticas de aceptación BDD (HU-024),Subtask,41,Medium,,,,,,"Pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas."
+43,T2: GREEN - Implementación funcional y persistencia (HU-024),Subtask,41,Medium,,,,,,"Servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1."
+44,"T3: REFACTOR - Optimización, modularización y calidad (HU-024)",Subtask,41,Medium,,,,,,"Capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive."
+45,T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-024),Subtask,41,Medium,,,,,,"Evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona."
+46,HU-025: Proteger el acceso contra abuso de credenciales,Tarea,,Highest,5,hu-025,propuesta,ag-c01,seguridad,"## Historia de usuario
+
+Como Administrador, quiero que el sistema resista el abuso de credenciales y no dependa de secretos escritos en el código, para proteger las cuentas internas.
+
+**Impacto AG-C01 esperado (hipótesis, por validar):** AG-C01.02: seguridad de la información y ciberseguridad.
+
+## Necesidad y evidencia
+
+Hallazgos verificados en `main` (3c6200c, 21/12/2026): (1) `obtenerSecretoAuth()` devuelve un secreto fijo escrito en el repositorio cuando AUTH_SECRET falta o mide menos de 32 bytes (src/lib/autenticacion.ts:30-36); (2) el login no limita intentos (src/app/api/auth/login/route.ts); (3) `next.config.ts` no define cabeceras de seguridad; (4) el job «Seguridad» de CI no bloquea (.github/workflows/ci.yml:69, `|| echo`). Riesgos R06 y R08 del informe; el abuso por fuerza bruta no figura en la matriz.
+
+## Criterios de aceptación
+
+1. **Sin secreto de reserva:** dado que AUTH_SECRET falta o mide menos de 32 bytes, cuando el servidor firma o verifica una sesión, entonces `obtenerSecretoAuth()` lanza un error en cualquier entorno, el login responde 503 y no existe ningún secreto por defecto en el código; `npm run build` y la CI siguen sin necesitar el secreto; los tokens firmados con el valor que estuvo en el repositorio dejan de ser válidos.
+2. **Límite de intentos:** dado N intentos fallidos consecutivos del mismo correo desde el mismo origen dentro de una ventana T (propuesta N = 5, T = 15 min, decisión D5), cuando llega otro, entonces responde 429 con Retry-After y el mismo mensaje genérico de «Credenciales inválidas», sin revelar si la cuenta existe; durante el bloqueo ni una contraseña correcta inicia sesión; un acceso correcto antes del umbral reinicia el contador y pasada la ventana se permite de nuevo.
+3. **Sin bloqueo cruzado:** dado el bloqueo de un correo desde un origen, entonces el mismo correo desde otro origen no queda bloqueado, para que un tercero no deje fuera al administrador (la política exacta la decide D5).
+4. **Cabeceras:** dado cualquier respuesta de páginas y API, entonces incluye X-Content-Type-Options: nosniff, Referrer-Policy, protección contra incrustación (frame-ancestors 'none'), Permissions-Policy y Content-Security-Policy, y HSTS cuando APP_URL es https; el login, el panel de administración y el visor siguen funcionando sin violaciones de CSP en la consola.
+5. **CI bloqueante:** dado un PR que introduce una vulnerabilidad alta o crítica en las dependencias de producción, cuando corre el job «Seguridad», entonces falla y bloquea la fusión (se quita el `|| echo` y el comentario obsoleto sobre next y zod); hoy hay 0 altas o críticas y 1 moderada (semver, dependencia de sharp), que no bloquea.
+
+## Requisitos no funcionales aplicables
+
+RNF-005 (acceso interno), RNF-006 (credenciales), RNF-003 (la configuración de cabeceras y secretos es parte de la entrega). (propuesta; se confirma al refinar, como la matriz de docs/REQUISITOS_APLICADOS.md).
+
+## Dependencias y riesgo
+
+* se relaciona con HU-020
+* Riesgo: R06, R08; proponer R19 «Abuso de credenciales por fuerza bruta» en la matriz del informe.
+* Decisión del PO pendiente: D5 (umbral, ventana y política de bloqueo).
+
+## Prioridad
+
+**Highest** (MoSCoW: Must). Propuesta; confirmar con el Product Owner durante el refinamiento.
+
+## Nota técnica
+
+No modifica la historia HU-001: la cookie ya es HttpOnly, SameSite=Lax y Secure bajo HTTPS, y el login ya compara contra un hash falso para no revelar si la cuenta existe. El PR #6 (`auth-secret-fix`, cerrado sin fusionar el 07/10) ya propuso exigir el secreto: revisar por qué se cerró y reutilizarlo. Contador de intentos: no depender de la memoria del proceso (se pierde al reiniciar); definir el almacenamiento en el diseño. Detrás del proxy de Dokploy el origen sale de una cabecera reenviada: usar solo la del proxy de confianza. Introducir CSP primero en modo Report-Only si rompe el visor.
+
+## Tareas técnicas
+
+* **T1: RED - Pruebas automáticas de aceptación BDD (HU-025):** pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas.
+* **T2: GREEN - Implementación funcional y persistencia (HU-025):** servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1.
+* **T3: REFACTOR - Optimización, modularización y calidad (HU-025):** capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive.
+* **T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-025):** evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona.
+
+## DoD
+
+Verificar cada criterio con evidencia; ejecutar `npm test`, `npm run lint` y `tsc` (y `npm run build` si toca rutas, configuración o dependencias); comprobar los RNF declarados; obtener aprobación de una persona distinta del autor; integrar en `main` con Squash and merge; enlazar Jira, PR y commit (docs/definition-of-done.md).
+
+**Estado: propuesta del equipo, no aprobada por el Product Owner.** El sprint y el responsable asignados en Jira son una propuesta, sin fechas; los confirma el PO. Los puntos son una estimación inicial que se confirma con Planning Poker."
+47,T1: RED - Pruebas automáticas de aceptación BDD (HU-025),Subtask,46,Medium,,,,,,"Pruebas por criterio, casos límite, errores, permisos y aislamiento entre cuentas."
+48,T2: GREEN - Implementación funcional y persistencia (HU-025),Subtask,46,Medium,,,,,,"Servicio, repositorio, endpoint y modelo de datos mínimos para pasar T1."
+49,"T3: REFACTOR - Optimización, modularización y calidad (HU-025)",Subtask,46,Medium,,,,,,"Capas n→n-1, controlador delgado, sin HTTP en el modelo, interfaz accesible y responsive."
+50,T4: VALIDACIÓN E INTEGRACIÓN - Verificación de criterios y PR (HU-025),Subtask,46,Medium,,,,,,"Evidencia por criterio, npm test/lint/tsc/build, PR hacia main, revisión por otra persona."
