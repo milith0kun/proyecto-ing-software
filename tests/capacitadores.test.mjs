@@ -1,0 +1,638 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { hash } from 'bcryptjs';
+import { NextRequest } from 'next/server';
+import { prisma } from '../src/lib/prisma.ts';
+import {
+  autenticar,
+  crearToken,
+  destinoPorRol,
+  NOMBRE_COOKIE,
+  puedeAccederRutaAdmin,
+  puedeConsultarMiOnboarding,
+  resolverSesion,
+  verificarToken,
+} from '../src/lib/autenticacion.ts';
+import { proxy } from '../src/proxy.ts';
+import { GET as consultarMiOnboardingHttp } from '../src/app/api/colaborador/mi-onboarding/route.ts';
+import { POST as crearCapacitacionHttp } from '../src/app/api/capacitaciones/route.ts';
+import { POST as registrarColaboradorHttp } from '../src/app/api/colaboradores/route.ts';
+import {
+  detectarConflictoHorarioCapacitador,
+  ErrorCapacitadores,
+  seSolapanHorarios,
+  validarAsignacionRolCapacitador,
+} from '../src/lib/capacitadores.ts';
+import {
+  manejarAsignarRolCapacitadorHttp,
+  manejarDesignarSesionHttp,
+  manejarDetalleMiSesionHttp,
+  manejarListarCapacitadoresHttp,
+  manejarMisSesionesHttp,
+} from '../src/lib/controlador-capacitadores.ts';
+
+const SECRETO = 'secreto-pruebas-hu018-capacitadores-2026-minimo-32b';
+const CLAVE = 'ClaveSegura2026!';
+const HASH_CLAVE = await hash(CLAVE, 10);
+
+function crearRepositorioMemoria() {
+  const cuentas = new Map([
+    [
+      '507f1f77bcf86cd799439021',
+      {
+        id: '507f1f77bcf86cd799439021',
+        email: 'admin@cgb.latam',
+        name: 'Admin CGB',
+        role: 'ADMINISTRADOR',
+        activo: true,
+        passwordHash: HASH_CLAVE,
+      },
+    ],
+    [
+      '507f1f77bcf86cd799439022',
+      {
+        id: '507f1f77bcf86cd799439022',
+        email: 'carla@cgb.latam',
+        name: 'Carla Quispe',
+        role: 'COLABORADOR',
+        activo: true,
+        passwordHash: HASH_CLAVE,
+      },
+    ],
+    [
+      '507f1f77bcf86cd799439023',
+      {
+        id: '507f1f77bcf86cd799439023',
+        email: 'marco@cgb.latam',
+        name: 'Marco Salas',
+        role: 'CAPACITADOR',
+        activo: true,
+        passwordHash: HASH_CLAVE,
+      },
+    ],
+    [
+      '507f1f77bcf86cd799439024',
+      {
+        id: '507f1f77bcf86cd799439024',
+        email: 'inactivo@cgb.latam',
+        name: 'Cuenta Pendiente',
+        role: 'COLABORADOR',
+        activo: false,
+        passwordHash: null,
+      },
+    ],
+  ]);
+
+  const sesionesCapacitacion = new Map([
+    [
+      'ses_001',
+      {
+        id: 'ses_001',
+        capacitacionId: 'cap_001',
+        capacitacionTitulo: 'Seguridad e Inducción GEOMINA',
+        estado: 'PROGRAMADA',
+        inicio: new Date('2026-12-28T14:00:00.000Z'),
+        fin: new Date('2026-12-28T16:00:00.000Z'),
+        modalidad: 'VIRTUAL',
+        lugarOEnlace: 'https://meet.cgb.latam/geomina',
+        capacitadorId: '507f1f77bcf86cd799439023',
+        capacitadorNombre: 'Marco Salas',
+        inscritosActivos: [
+          {
+            nombre: 'Carla Quispe',
+            email: 'carla@cgb.latam',
+            dni: '99999999',
+            passwordHash: 'no-exponer',
+          },
+        ],
+      },
+    ],
+    [
+      'ses_002',
+      {
+        id: 'ses_002',
+        capacitacionId: 'cap_002',
+        capacitacionTitulo: 'Protocolo Clínico BIOMEDIC',
+        estado: 'PROGRAMADA',
+        inicio: new Date('2026-12-28T15:00:00.000Z'),
+        fin: new Date('2026-12-28T17:00:00.000Z'),
+        modalidad: 'PRESENCIAL',
+        lugarOEnlace: 'Sala Cusco A',
+        capacitadorId: null,
+        capacitadorNombre: null,
+        inscritosActivos: [],
+      },
+    ],
+    [
+      'ses_003',
+      {
+        id: 'ses_003',
+        capacitacionId: 'cap_003',
+        capacitacionTitulo: 'Gestión Documental CIIP',
+        estado: 'PROGRAMADA',
+        inicio: new Date('2026-12-28T16:00:00.000Z'),
+        fin: new Date('2026-12-28T18:00:00.000Z'),
+        modalidad: 'VIRTUAL',
+        lugarOEnlace: 'https://meet.cgb.latam/ciip',
+        capacitadorId: null,
+        capacitadorNombre: null,
+        inscritosActivos: [],
+      },
+    ],
+    [
+      'ses_cancelada',
+      {
+        id: 'ses_cancelada',
+        capacitacionId: 'cap_004',
+        capacitacionTitulo: 'Sesión Cancelada',
+        estado: 'CANCELADA',
+        inicio: new Date('2026-12-28T16:30:00.000Z'),
+        fin: new Date('2026-12-28T17:30:00.000Z'),
+        modalidad: 'VIRTUAL',
+        lugarOEnlace: 'https://meet.cgb.latam/cancelada',
+        capacitadorId: '507f1f77bcf86cd799439023',
+        capacitadorNombre: 'Marco Salas',
+        inscritosActivos: [],
+      },
+    ],
+  ]);
+
+  const repo = {
+    async listarCuentasInternas() {
+      return [...cuentas.values()].map(({ passwordHash: _ph, ...resto }) => resto);
+    },
+    async buscarCuentaPorId(id) {
+      const c = cuentas.get(id);
+      if (!c) return null;
+      const { passwordHash: _ph, ...resto } = c;
+      return resto;
+    },
+    async actualizarRolCuenta(id, rol) {
+      const c = cuentas.get(id);
+      if (!c) throw new Error('Cuenta inexistente');
+      const actualizada = { ...c, role: rol };
+      cuentas.set(id, actualizada);
+      const { passwordHash: _ph, ...resto } = actualizada;
+      return resto;
+    },
+    async buscarSesionPorId(sesionId) {
+      const s = sesionesCapacitacion.get(sesionId);
+      return s ? { ...s } : null;
+    },
+    async listarSesionesPorCapacitador(capacitadorId) {
+      return [...sesionesCapacitacion.values()]
+        .filter((s) => s.capacitadorId === capacitadorId)
+        .map((s) => ({ ...s }));
+    },
+    async asignarCapacitadorASesion(sesionId, capacitadorId) {
+      const s = sesionesCapacitacion.get(sesionId);
+      const cap = cuentas.get(capacitadorId);
+      if (!s) throw new Error('Sesión inexistente');
+      const actualizada = {
+        ...s,
+        capacitadorId,
+        capacitadorNombre: cap?.name ?? cap?.email ?? null,
+      };
+      sesionesCapacitacion.set(sesionId, actualizada);
+      return { ...actualizada };
+    },
+  };
+
+  return { cuentas, sesionesCapacitacion, repo };
+}
+
+function crearReq(url, { method = 'GET', token = '', body, headers = {} } = {}) {
+  const cabeceras = new Headers(headers);
+  if (token) cabeceras.set('cookie', `${NOMBRE_COOKIE}=${token}`);
+  if (method !== 'GET' && !cabeceras.has('origin')) {
+    cabeceras.set('origin', 'http://localhost:3000');
+  }
+  if (body !== undefined) {
+    cabeceras.set('content-type', 'application/json');
+  }
+  return new NextRequest(url, {
+    method,
+    headers: cabeceras,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+}
+
+test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesiones', async (t) => {
+  await t.test('HU-018 CA-01: administrador asigna rol CAPACITADOR a cuenta activa; conserva Mi Onboarding y acceso a Mis sesiones', async () => {
+    const { cuentas, repo } = crearRepositorioMemoria();
+    process.env.AUTH_SECRET = SECRETO;
+
+    const admin = cuentas.get('507f1f77bcf86cd799439021');
+    const tokenAdmin = await crearToken(admin, 'sid_admin_hu18', SECRETO);
+
+    const findSesionOriginal = prisma.sesion.findUnique;
+    const findUserOriginal = prisma.user.findUnique;
+    try {
+      const mapaSesionesAuth = new Map([
+        ['sid_admin_hu18', '507f1f77bcf86cd799439021'],
+        ['sid_carla_hu18', '507f1f77bcf86cd799439022'],
+      ]);
+      prisma.sesion.findUnique = async ({ where }) => {
+        const uid = mapaSesionesAuth.get(where.id);
+        if (!uid) return null;
+        return {
+          usuarioId: uid,
+          expiraEn: new Date(Date.now() + 60_000),
+          usuario: cuentas.get(uid),
+        };
+      };
+      prisma.user.findUnique = async ({ where }) => {
+        const c = cuentas.get(where.id);
+        if (!c) return null;
+        return {
+          ...c,
+          colaborador: {
+            rutaOnboarding: {
+              id: 'ruta_01',
+              nombre: 'Ruta General',
+              pasos: [],
+            },
+          },
+          progresos: [],
+        };
+      };
+
+      // Admin asigna rol CAPACITADOR a Carla (cuenta activa)
+      const resRol = await manejarAsignarRolCapacitadorHttp(
+        crearReq('http://localhost:3000/api/capacitadores/507f1f77bcf86cd799439022/rol', {
+          method: 'PATCH',
+          token: tokenAdmin,
+          body: { rol: 'CAPACITADOR' },
+        }),
+        '507f1f77bcf86cd799439022',
+        { repositorio: repo },
+      );
+      assert.equal(resRol.status, 200);
+      const cuerpoRol = await resRol.json();
+      assert.equal(cuerpoRol.ok, true);
+      assert.equal(cuerpoRol.cuenta.role, 'CAPACITADOR');
+
+      // Autenticación, JWT y resolverSesion aceptan CAPACITADOR
+      const carlaActualizada = cuentas.get('507f1f77bcf86cd799439022');
+      const sesionLogin = await autenticar(
+        { correo: carlaActualizada.email, contrasena: CLAVE },
+        async () => carlaActualizada,
+      );
+      assert.equal(sesionLogin.role, 'CAPACITADOR');
+      assert.equal(destinoPorRol(sesionLogin.role), '/colaborador');
+      assert.equal(puedeConsultarMiOnboarding('CAPACITADOR'), true);
+
+      const tokenCarla = await crearToken(carlaActualizada, 'sid_carla_hu18', SECRETO);
+      assert.equal((await verificarToken(tokenCarla, SECRETO))?.rol, 'CAPACITADOR');
+      const resuelta = await resolverSesion(tokenCarla, SECRETO, async (sid) =>
+        prisma.sesion.findUnique({ where: { id: sid } }),
+      );
+      assert.equal(resuelta?.role, 'CAPACITADOR');
+
+      // Conserva acceso a Mi Onboarding (200)
+      const resOnboarding = await consultarMiOnboardingHttp(
+        crearReq('http://localhost:3000/api/colaborador/mi-onboarding', { token: tokenCarla }),
+      );
+      assert.equal(resOnboarding.status, 200);
+      assert.equal((await resOnboarding.json()).ok, true);
+
+      // Y obtiene acceso a Mis sesiones (200)
+      const resMisSesiones = await manejarMisSesionesHttp(
+        crearReq('http://localhost:3000/api/colaborador/mis-sesiones', { token: tokenCarla }),
+        { repositorio: repo },
+      );
+      assert.equal(resMisSesiones.status, 200);
+
+      // Rechaza asignar rol CAPACITADOR a cuenta inactiva (400), inexistente (404) o administradora (409)
+      const resInactiva = await manejarAsignarRolCapacitadorHttp(
+        crearReq('http://localhost:3000/api/capacitadores/507f1f77bcf86cd799439024/rol', {
+          method: 'PATCH',
+          token: tokenAdmin,
+          body: { rol: 'CAPACITADOR' },
+        }),
+        '507f1f77bcf86cd799439024',
+        { repositorio: repo },
+      );
+      assert.equal(resInactiva.status, 400);
+
+      const resInexistente = await manejarAsignarRolCapacitadorHttp(
+        crearReq('http://localhost:3000/api/capacitadores/507f1f77bcf86cd799439099/rol', {
+          method: 'PATCH',
+          token: tokenAdmin,
+          body: { rol: 'CAPACITADOR' },
+        }),
+        '507f1f77bcf86cd799439099',
+        { repositorio: repo },
+      );
+      assert.equal(resInexistente.status, 404);
+
+      const resAdmin = await manejarAsignarRolCapacitadorHttp(
+        crearReq('http://localhost:3000/api/capacitadores/507f1f77bcf86cd799439021/rol', {
+          method: 'PATCH',
+          token: tokenAdmin,
+          body: { rol: 'CAPACITADOR' },
+        }),
+        '507f1f77bcf86cd799439021',
+        { repositorio: repo },
+      );
+      assert.equal(resAdmin.status, 409);
+    } finally {
+      prisma.sesion.findUnique = findSesionOriginal;
+      prisma.user.findUnique = findUserOriginal;
+    }
+  });
+
+  await t.test('HU-018 CA-02: asigna capacitador a sesión PROGRAMADA y rechaza con 409 indicando la sesión en conflicto si se solapa', async () => {
+    const { cuentas, repo } = crearRepositorioMemoria();
+    process.env.AUTH_SECRET = SECRETO;
+    const admin = cuentas.get('507f1f77bcf86cd799439021');
+    const tokenAdmin = await crearToken(admin, 'sid_admin_ca02', SECRETO);
+
+    const findSesionOriginal = prisma.sesion.findUnique;
+    try {
+      prisma.sesion.findUnique = async () => ({
+        usuarioId: admin.id,
+        expiraEn: new Date(Date.now() + 60_000),
+        usuario: admin,
+      });
+
+      // ses_002 (15:00–17:00) se solapa con ses_001 (14:00–16:00) de Marco -> 409 + sesionConflicto
+      const resSolape = await manejarDesignarSesionHttp(
+        crearReq('http://localhost:3000/api/capacitadores/sesiones/ses_002', {
+          method: 'PUT',
+          token: tokenAdmin,
+          body: { capacitadorId: '507f1f77bcf86cd799439023' },
+        }),
+        'ses_002',
+        { repositorio: repo },
+      );
+      assert.equal(resSolape.status, 409);
+      const datosSolape = await resSolape.json();
+      assert.equal(datosSolape.ok, false);
+      assert.equal(datosSolape.sesionConflicto.id, 'ses_001');
+      assert.equal(datosSolape.sesionConflicto.capacitacionTitulo, 'Seguridad e Inducción GEOMINA');
+
+      // ses_003 (16:00–18:00) empieza justo cuando termina ses_001 (16:00) y solo coincide con ses_cancelada -> 200 OK
+      const resValida = await manejarDesignarSesionHttp(
+        crearReq('http://localhost:3000/api/capacitadores/sesiones/ses_003', {
+          method: 'PUT',
+          token: tokenAdmin,
+          body: { capacitadorId: '507f1f77bcf86cd799439023' },
+        }),
+        'ses_003',
+        { repositorio: repo },
+      );
+      assert.equal(resValida.status, 200);
+      const datosValida = await resValida.json();
+      assert.equal(datosValida.sesion.capacitadorId, '507f1f77bcf86cd799439023');
+      assert.equal(datosValida.sesion.capacitadorNombre, 'Marco Salas');
+
+      // Rechaza asignar en sesión CANCELADA (409) o cuenta sin rol CAPACITADOR (400)
+      const resCancelada = await manejarDesignarSesionHttp(
+        crearReq('http://localhost:3000/api/capacitadores/sesiones/ses_cancelada', {
+          method: 'PUT',
+          token: tokenAdmin,
+          body: { capacitadorId: '507f1f77bcf86cd799439023' },
+        }),
+        'ses_cancelada',
+        { repositorio: repo },
+      );
+      assert.equal(resCancelada.status, 409);
+
+      const resNoCapacitador = await manejarDesignarSesionHttp(
+        crearReq('http://localhost:3000/api/capacitadores/sesiones/ses_002', {
+          method: 'PUT',
+          token: tokenAdmin,
+          body: { capacitadorId: '507f1f77bcf86cd799439022' },
+        }),
+        'ses_002',
+        { repositorio: repo },
+      );
+      assert.equal(resNoCapacitador.status, 400);
+    } finally {
+      prisma.sesion.findUnique = findSesionOriginal;
+    }
+  });
+
+  await t.test('HU-018 CA-03: Mis sesiones devuelve solo las sesiones del capacitador con inscritos mínimos (nombre y correo) y 403 en sesiones ajenas', async () => {
+    const { cuentas, repo } = crearRepositorioMemoria();
+    process.env.AUTH_SECRET = SECRETO;
+    const marco = cuentas.get('507f1f77bcf86cd799439023');
+    const tokenMarco = await crearToken(marco, 'sid_marco_ca03', SECRETO);
+
+    const findSesionOriginal = prisma.sesion.findUnique;
+    try {
+      prisma.sesion.findUnique = async () => ({
+        usuarioId: marco.id,
+        expiraEn: new Date(Date.now() + 60_000),
+        usuario: marco,
+      });
+
+      const resLista = await manejarMisSesionesHttp(
+        crearReq('http://localhost:3000/api/colaborador/mis-sesiones', { token: tokenMarco }),
+        { repositorio: repo },
+      );
+      assert.equal(resLista.status, 200);
+      const cuerpo = await resLista.json();
+      assert.equal(cuerpo.ok, true);
+      assert.ok(cuerpo.sesiones.every((s) => s.capacitadorId === marco.id));
+      assert.equal(cuerpo.sesiones.some((s) => s.id === 'ses_002'), false);
+
+      // RNF-007: solo nombre y correo en inscritos (sin DNI ni hashes)
+      const ses001 = cuerpo.sesiones.find((s) => s.id === 'ses_001');
+      assert.deepEqual(ses001.inscritos, [{ nombre: 'Carla Quispe', email: 'carla@cgb.latam' }]);
+
+      // Consultar sesión propia -> 200
+      const resPropia = await manejarDetalleMiSesionHttp(
+        crearReq('http://localhost:3000/api/colaborador/mis-sesiones/ses_001', { token: tokenMarco }),
+        'ses_001',
+        { repositorio: repo },
+      );
+      assert.equal(resPropia.status, 200);
+
+      // Consultar otra sesión no asignada a Marco -> 403
+      const resAjena = await manejarDetalleMiSesionHttp(
+        crearReq('http://localhost:3000/api/colaborador/mis-sesiones/ses_002', { token: tokenMarco }),
+        'ses_002',
+        { repositorio: repo },
+      );
+      assert.equal(resAjena.status, 403);
+    } finally {
+      prisma.sesion.findUnique = findSesionOriginal;
+    }
+  });
+
+  await t.test('HU-018 CA-04: mínimo privilegio — un capacitador recibe 403 al entrar a /admin o invocar rutas de administración', async () => {
+    const { cuentas, repo } = crearRepositorioMemoria();
+    process.env.AUTH_SECRET = SECRETO;
+    const marco = cuentas.get('507f1f77bcf86cd799439023');
+    const tokenMarco = await crearToken(marco, 'sid_marco_ca04', SECRETO);
+
+    assert.equal(puedeAccederRutaAdmin('CAPACITADOR', '/admin/capacitaciones'), false);
+
+    // Entrar a /admin y /admin/capacitaciones vía proxy devuelve 403
+    const resProxyAdmin = await proxy(
+      crearReq('http://localhost:3000/admin', { token: tokenMarco }),
+    );
+    assert.equal(resProxyAdmin.status, 403);
+
+    const resProxyCap = await proxy(
+      crearReq('http://localhost:3000/admin/capacitaciones', { token: tokenMarco }),
+    );
+    assert.equal(resProxyCap.status, 403);
+
+    const findSesionOriginal = prisma.sesion.findUnique;
+    try {
+      prisma.sesion.findUnique = async () => ({
+        usuarioId: marco.id,
+        expiraEn: new Date(Date.now() + 60_000),
+        usuario: marco,
+      });
+
+      // Crear capacitación -> 403
+      const resCrearCap = await crearCapacitacionHttp(
+        crearReq('http://localhost:3000/api/capacitaciones', {
+          method: 'POST',
+          token: tokenMarco,
+          body: { titulo: 'Intento no autorizado', descripcion: 'Descripción larga de prueba' },
+        }),
+      );
+      assert.equal(resCrearCap.status, 403);
+
+      // Registrar colaborador -> 403
+      const resCrearColab = await registrarColaboradorHttp(
+        crearReq('http://localhost:3000/api/colaboradores', {
+          method: 'POST',
+          token: tokenMarco,
+          body: { nombre: 'Nuevo', email: 'nuevo@cgb.latam', puestoId: '507f1f77bcf86cd799439011' },
+        }),
+      );
+      assert.equal(resCrearColab.status, 403);
+
+      // Administrar capacitadores o asignar sesiones -> 403
+      const resListarCap = await manejarListarCapacitadoresHttp(
+        crearReq('http://localhost:3000/api/capacitadores', { token: tokenMarco }),
+        { repositorio: repo },
+      );
+      assert.equal(resListarCap.status, 403);
+
+      const resDesignar = await manejarDesignarSesionHttp(
+        crearReq('http://localhost:3000/api/capacitadores/sesiones/ses_002', {
+          method: 'PUT',
+          token: tokenMarco,
+          body: { capacitadorId: marco.id },
+        }),
+        'ses_002',
+        { repositorio: repo },
+      );
+      assert.equal(resDesignar.status, 403);
+    } finally {
+      prisma.sesion.findUnique = findSesionOriginal;
+    }
+  });
+
+  await t.test('HU-018 CA-05 y PRU-05: sin regresión en ADMINISTRADOR y COLABORADOR (tabla de decisión rol × recurso)', async () => {
+    const { cuentas, repo } = crearRepositorioMemoria();
+    process.env.AUTH_SECRET = SECRETO;
+
+    const admin = cuentas.get('507f1f77bcf86cd799439021');
+    const colab = cuentas.get('507f1f77bcf86cd799439022');
+    const cap = cuentas.get('507f1f77bcf86cd799439023');
+
+    const tokenAdmin = await crearToken(admin, 'sid_adm_ca05', SECRETO);
+    const tokenColab = await crearToken(colab, 'sid_col_ca05', SECRETO);
+    const tokenCap = await crearToken(cap, 'sid_cap_ca05', SECRETO);
+
+    // COLABORADOR en /admin sigue redirigiendo a /colaborador como en HU-001; ADMINISTRADOR pasa
+    const proxyColab = await proxy(crearReq('http://localhost:3000/admin/capacitaciones', { token: tokenColab }));
+    assert.equal(proxyColab.status, 307);
+    assert.equal(new URL(proxyColab.headers.get('location')).pathname, '/colaborador');
+
+    const proxyAdmin = await proxy(crearReq('http://localhost:3000/admin/capacitaciones', { token: tokenAdmin }));
+    assert.equal(proxyAdmin.status, 200);
+
+    // Tabla de decisión para /api/colaborador/mis-sesiones y /api/capacitadores
+    const findSesionOriginal = prisma.sesion.findUnique;
+    try {
+      const mapa = new Map([
+        ['sid_adm_ca05', admin],
+        ['sid_col_ca05', colab],
+        ['sid_cap_ca05', cap],
+      ]);
+      prisma.sesion.findUnique = async ({ where }) => {
+        const u = mapa.get(where.id);
+        return u ? { usuarioId: u.id, expiraEn: new Date(Date.now() + 60_000), usuario: u } : null;
+      };
+
+      const tablaMisSesiones = [
+        ['', 401],
+        [tokenColab, 403],
+        [tokenAdmin, 403],
+        [tokenCap, 200],
+      ];
+      for (const [tok, esperado] of tablaMisSesiones) {
+        const r = await manejarMisSesionesHttp(
+          crearReq('http://localhost:3000/api/colaborador/mis-sesiones', { token: tok }),
+          { repositorio: repo },
+        );
+        assert.equal(r.status, esperado);
+      }
+
+      const tablaAdminCapacitadores = [
+        ['', 401],
+        [tokenColab, 403],
+        [tokenCap, 403],
+        [tokenAdmin, 200],
+      ];
+      for (const [tok, esperado] of tablaAdminCapacitadores) {
+        const r = await manejarListarCapacitadoresHttp(
+          crearReq('http://localhost:3000/api/capacitadores', { token: tok }),
+          { repositorio: repo },
+        );
+        assert.equal(r.status, esperado);
+      }
+    } finally {
+      prisma.sesion.findUnique = findSesionOriginal;
+    }
+  });
+
+  await t.test('HU-018 PRU-04: valores límite al milisegundo en solapamiento de horarios [inicio, fin)', () => {
+    const baseInicio = new Date('2026-12-28T14:00:00.000Z');
+    const baseFin = new Date('2026-12-28T16:00:00.000Z');
+
+    // Exactamente contiguas al milisegundo (finA === inicioB o finB === inicioA): NO se solapan
+    assert.equal(
+      seSolapanHorarios(baseInicio, baseFin, new Date('2026-12-28T16:00:00.000Z'), new Date('2026-12-28T18:00:00.000Z')),
+      false,
+    );
+    assert.equal(
+      seSolapanHorarios(baseInicio, baseFin, new Date('2026-12-28T12:00:00.000Z'), new Date('2026-12-28T14:00:00.000Z')),
+      false,
+    );
+
+    // 1 milisegundo de intersección: SÍ se solapan
+    assert.equal(
+      seSolapanHorarios(baseInicio, baseFin, new Date('2026-12-28T15:59:59.999Z'), new Date('2026-12-28T18:00:00.000Z')),
+      true,
+    );
+    assert.equal(
+      seSolapanHorarios(baseInicio, baseFin, new Date('2026-12-28T12:00:00.000Z'), new Date('2026-12-28T14:00:00.001Z')),
+      true,
+    );
+
+    // La misma sesión consigo misma al reasignar no genera falso conflicto
+    const sesion = {
+      id: 'ses_misma',
+      capacitacionId: 'cap_1',
+      capacitacionTitulo: 'Curso 1',
+      estado: 'PROGRAMADA',
+      inicio: baseInicio,
+      fin: baseFin,
+      capacitadorId: 'cap_usr',
+    };
+    assert.equal(detectarConflictoHorarioCapacitador(sesion, [sesion]), null);
+
+    // Validación pura de rol
+    assert.throws(() => validarAsignacionRolCapacitador(null, 'CAPACITADOR'), (e) => e instanceof ErrorCapacitadores && e.status === 404);
+  });
+});
