@@ -41,6 +41,11 @@ export default async function PaginaColaborador() {
             <p>Explora las capacitaciones abiertas de CIIP, GEOMINA y BIOMEDIC.</p>
             <Link href="/capacitaciones" className="boton-primario">Explorar capacitaciones</Link>
           </article>
+          <article className="tarjeta-cgb">
+            <h2>Mis datos y privacidad</h2>
+            <p>Consulta o descarga en JSON tus datos personales y gestiona solicitudes ARCO.</p>
+            <Link href="/colaborador/mis-datos" className="boton-secundario">Ver mis datos</Link>
+          </article>
         </section>
 
         <MiOnboardingPanel />
