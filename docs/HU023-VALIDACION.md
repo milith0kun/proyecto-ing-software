@@ -24,7 +24,7 @@ La comprobación está en `lib/permisos.ts` (API) y en `usuarioConAviso()` (pág
 
 ## Pendiente
 
-- Decisión D4 y revisión legal del texto; sin ella la DoD no se cumple.
+- Decisión D4 y revisión legal del texto; sin ella la DoD no se cumple. Titular, contacto y plazo se configuran con `AVISO_TITULAR`, `AVISO_CONTACTO` y `AVISO_PLAZO_CONSERVACION`; al definirlos hay que subir la versión del aviso.
 - `npx prisma db push` en Atlas (índice único de `aceptaciones_aviso`).
 - Prueba en navegador con capturas; RNF-001, RNF-002, RNF-005, RNF-007 y RNF-008 sin medir.
 - `/api/auth/activar` y `/activar-cuenta` quedan libres: aún no hay sesión. Si deben mostrar el aviso antes de activar, lo decide el Product Owner.
