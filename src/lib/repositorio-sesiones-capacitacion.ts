@@ -18,15 +18,16 @@ export const repositorioSesiones: RepositorioSesiones = {
   crear: datos => prisma.sesionCapacitacion.create({ data: datos }),
   actualizar: async (id, leidoEn, datos, cambios) =>
     (await prisma.sesionCapacitacion.updateMany({ where: { id, updatedAt: leidoEn }, data: { ...datos, historial: { push: cambios } } })).count,
-  // shortcut: aún no existen inscripciones; HU-017 debe contar aquí las activas.
-  contarInscritosActivos: async () => 0,
+  contarInscritosActivos: sesionId => prisma.inscripcionSesion.count({
+    where: { sesionId, estado: 'ACTIVA' },
+  }),
   buscarSolapeCapacitador: async (capacitadorId, excluirSesionId, inicio, fin) => {
     const sesiones = await listarSesionesAsignadasACapacitador(capacitadorId);
     const conflicto = sesiones.find(
-      s =>
-        s.id !== excluirSesionId &&
-        s.estado === 'PROGRAMADA' &&
-        seSolapanHorarios(inicio, fin, s.inicio, s.fin),
+      sesion =>
+        sesion.id !== excluirSesionId &&
+        sesion.estado === 'PROGRAMADA' &&
+        seSolapanHorarios(inicio, fin, sesion.inicio, sesion.fin),
     );
     return conflicto
       ? {
