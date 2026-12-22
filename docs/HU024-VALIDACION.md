@@ -19,12 +19,12 @@ Atiende el riesgo ético-legal **R15** (Ley N.º 29733 — derechos de acceso, r
 ## Decisiones del PO y Base de Datos
 
 - **Decisión D8 (22/12/2026 en Jira `CGB-121`):** la anonimización es **manual**, ejecutada por un administrador tras solicitud documentada; no hay tareas programadas automáticas en este incremento.
-- **Decisión D4 (plazo de conservación):** parametrizado vía `PLAZO_CONSERVACION_DIAS` (valor por defecto `30` días, entero `>= 0`) para no fijar en código un plazo legal que defina el titular.
-- **Base de datos compartida (Atlas):** no se ejecutó `prisma db push` desde esta rama; tras fusionar a `main`, quien administre Atlas aplicará el esquema (`SolicitudDerechos` e índices, más campos opcionales `desactivadoEn`, `motivoBaja`, `anonimizadoEn` en `Colaborador`).
+- **Decisión D4 (plazo de conservación):** parametrizado vía `PLAZO_CONSERVACION_DIAS` con valor por defecto **`365` días** (vínculo + 12 meses, coherente con el aviso de privacidad de `HU-023` y las decisiones registradas en `CGB-116` y `CGB-121`).
+- **Base de datos compartida (Atlas):** no se ejecutó `prisma db push` desde esta rama; tras fusionar a `main`, quien administre Atlas aplicará el esquema (`SolicitudDerechos` e índices, más campos opcionales `desactivadoEn`, `motivoBaja`, `anonimizadoEn` en `Colaborador`). La transacción Prisma de baja (`tx.sesion.deleteMany`) se verificó con repositorio en memoria y no contra Atlas en vivo.
 
 ## Requisitos No Funcionales (RNF) comprobados por ID
 
-- **RNF-001 (Responsive):** vistas `/colaborador/mis-datos` y `/admin/derechos-datos` construidas con layout adaptativo (`grid` / `flex-wrap`) y compiladas en `npx next build --webpack`. *(Captura visual en navegador contra Atlas pendiente hasta `db push` de `solicitudes_derechos`.)*
+- **RNF-001 (Responsive):** vistas `/colaborador/mis-datos` y `/admin/derechos-datos` construidas con layout adaptativo (`grid` / `flex-wrap`) y compiladas en `npm run build`. *(Captura visual en navegador contra Atlas pendiente hasta `db push` de `solicitudes_derechos`.)*
 - **RNF-002 (Español):** etiquetas, alertas `role="alert"`/`role="status"`, opciones de formulario y mensajes de `ErrorDerechosDatos` 100 % en español.
 - **RNF-005 (Acceso interno):** todas las rutas exigen `exigirSesionInterna` (con validación de aviso vigente de `HU-023` y verificación `Same-Origin` en mutaciones) y las rutas administrativas exigen rol `ADMINISTRADOR`.
 - **RNF-007 (Minimización y privacidad):** saneamiento explícito sin `passwordHash` ni `tokenActivacion`, aislamiento estricto por sesión y anonimización irreversible (`anon-<hex>@anonimizado.cgb.invalid`).
@@ -36,4 +36,4 @@ Atiende el riesgo ético-legal **R15** (Ley N.º 29733 — derechos de acceso, r
 - **T1 RED:** `tests/derechos-datos.test.mjs` ejecutada antes de implementar (`ERR_MODULE_NOT_FOUND`).
 - **T2 GREEN:** esquema Prisma, dominio puro (`src/lib/derechos-datos.ts`), adaptador (`src/lib/repositorio-derechos-datos.ts`), controlador (`src/lib/controlador-derechos-datos.ts`) y 7 rutas `route.ts` delgadas (`5/5` en verde).
 - **T3 REFACTOR:** cliente HTTP (`src/lib/derechos-datos-cliente.ts`) y vistas accesibles `/colaborador/mis-datos` y `/admin/derechos-datos`.
-- **Uso de IA:** Se utilizó Antigravity / Gemini como apoyo en redacción de pruebas TDD, implementación en 4 capas y documentación; todas las propuestas fueron revisadas contra los criterios de `CGB-121` y verificadas con ejecución local de `npx prisma generate`, `npm test`, `npm run lint`, `npx tsc --noEmit` y `npx next build --webpack`.
+- **Uso de IA:** Se utilizó Antigravity / Gemini como apoyo en redacción de pruebas TDD, implementación en 4 capas y documentación; todas las propuestas fueron revisadas contra los criterios de `CGB-121` y verificadas con ejecución local de `npx prisma generate`, `npm test`, `npm run lint`, `npx tsc --noEmit` y `npm run build`.

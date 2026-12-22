@@ -27,7 +27,7 @@ function etiquetaEstadoColaborador(estado: string) {
 export function PanelAdminDerechosDatos() {
   const [solicitudes, setSolicitudes] = useState<SolicitudDerechosAdminDto[]>([]);
   const [colaboradores, setColaboradores] = useState<ColaboradorGestionDto[]>([]);
-  const [plazoDias, setPlazoDias] = useState(30);
+  const [plazoDias, setPlazoDias] = useState(365);
   const [filtroEstado, setFiltroEstado] = useState('TODAS');
   const [motivosSol, setMotivosSol] = useState<Record<string, string>>({});
   const [motivosBaja, setMotivosBaja] = useState<Record<string, string>>({});

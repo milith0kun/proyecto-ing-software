@@ -517,7 +517,8 @@ test('HU-024 CA-05 límites: anonimización manual exige baja previa y plazo exa
   const servicio = crearServicioDerechosDatos(repo);
   const admin = { id: '507f1f77bcf86cd799439099', email: 'admin@cgb.latam', name: 'Admin CGB', role: 'ADMINISTRADOR' };
 
-  assert.equal(obtenerPlazoConservacionDias({ PLAZO_CONSERVACION_DIAS: '30' }), 30);
+  assert.equal(obtenerPlazoConservacionDias({}), 365);
+  assert.equal(obtenerPlazoConservacionDias({ PLAZO_CONSERVACION_DIAS: '365' }), 365);
   assert.equal(obtenerPlazoConservacionDias({ PLAZO_CONSERVACION_DIAS: '0' }), 0);
 
   // 1. Colaborador activo no puede anonimizarse -> 409
@@ -566,4 +567,36 @@ test('HU-024 CA-05 límites: anonimización manual exige baja previa y plazo exa
     crearGuardias({ usuario: admin, esAdmin: true }),
   );
   assert.equal(resReAnon.status, 409);
+});
+
+// HU-024 (PRU-03/PRU-04): fronteras de longitud y tipo inválido que hoy no detecta ninguna prueba.
+test('HU-024 CA-03 límite: tipo inválido se rechaza y el detalle admite hasta 1000 caracteres', async () => {
+  const servicio = crearServicioDerechosDatos(crearRepositorioDerechosEnMemoria());
+  const ana = '507f1f77bcf86cd799439011';
+  await assert.rejects(
+    servicio.crearSolicitud(ana, { tipo: 'BORRAR_TODO', detalle: 'detalle suficiente' }),
+    e => e.status === 400,
+  );
+  await assert.doesNotReject(
+    servicio.crearSolicitud(ana, { tipo: 'RECTIFICACION', detalle: 'a'.repeat(1000) }),
+  );
+  await assert.rejects(
+    servicio.crearSolicitud(ana, { tipo: 'RECTIFICACION', detalle: 'a'.repeat(1001) }),
+    e => e.status === 400,
+  );
+});
+
+test('HU-024 CA-04 límite: el motivo de baja admite de 5 a 500 caracteres', async () => {
+  const idColaborador = '607f1f77bcf86cd799439011';
+  for (const [largo, ok] of [
+    [4, false],
+    [501, false],
+    [5, true],
+    [500, true],
+  ]) {
+    const servicio = crearServicioDerechosDatos(crearRepositorioDerechosEnMemoria());
+    const intento = servicio.darDeBajaColaborador(idColaborador, 'm'.repeat(largo));
+    if (ok) await assert.doesNotReject(intento, `motivo de ${largo}`);
+    else await assert.rejects(intento, e => e.status === 400, `motivo de ${largo}`);
+  }
 });

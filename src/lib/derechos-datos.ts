@@ -10,7 +10,7 @@ export const ESTADOS_RESOLUCION = ['ATENDIDA', 'RECHAZADA'] as const;
 export type EstadoResolucion = (typeof ESTADOS_RESOLUCION)[number];
 
 export const DIA_MS = 1000 * 60 * 60 * 24;
-export const PLAZO_CONSERVACION_DIAS_POR_DEFECTO = 30;
+export const PLAZO_CONSERVACION_DIAS_POR_DEFECTO = 365;
 export const MIN_DETALLE_SOLICITUD = 10;
 export const MAX_DETALLE_SOLICITUD = 1000;
 export const MIN_MOTIVO = 5;
