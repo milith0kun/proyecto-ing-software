@@ -7,7 +7,12 @@ import { PieCgb } from '@/components/institucional/PieCgb';
 import { UnidadesCgb } from '@/components/institucional/UnidadesCgb';
 
 export default async function PaginaColaborador() {
-  const usuario = await sesionActual();
+  let usuario = null;
+  try {
+    usuario = await sesionActual();
+  } catch {
+    usuario = null;
+  }
   if (!usuario) redirect('/login');
 
   const nombre = usuario.name || usuario.email;

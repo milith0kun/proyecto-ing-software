@@ -3,7 +3,12 @@ import { sesionActual } from '@/lib/sesion';
 import { CerrarSesion } from '@/components/cerrar-sesion';
 
 export default async function LayoutAdministracion({ children }: { children: React.ReactNode }) {
-  const usuario = await sesionActual();
+  let usuario = null;
+  try {
+    usuario = await sesionActual();
+  } catch {
+    usuario = null;
+  }
   if (!usuario) redirect('/login');
   if (usuario.role !== 'ADMINISTRADOR') redirect('/colaborador');
 

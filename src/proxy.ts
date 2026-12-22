@@ -3,7 +3,12 @@ import { NOMBRE_COOKIE, verificarToken, destinoPorRol, obtenerSecretoAuth } from
 
 // Primera barrera. Los layouts y endpoints verifican también la sesión persistida.
 export async function proxy(solicitud: NextRequest) {
-  const token = await verificarToken(solicitud.cookies.get(NOMBRE_COOKIE)?.value, obtenerSecretoAuth());
+  let token = null;
+  try {
+    token = await verificarToken(solicitud.cookies.get(NOMBRE_COOKIE)?.value, obtenerSecretoAuth());
+  } catch {
+    token = null;
+  }
   if (!token) return NextResponse.redirect(new URL('/login', solicitud.url));
   if (solicitud.nextUrl.pathname.startsWith('/admin') && token.rol !== 'ADMINISTRADOR') {
     return NextResponse.redirect(new URL(destinoPorRol(token.rol), solicitud.url));

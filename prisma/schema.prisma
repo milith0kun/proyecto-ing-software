@@ -216,3 +216,17 @@ model PasoRuta {
   @@unique([rutaId, capacitacionId])
   @@map("pasos_ruta")
 }
+
+// Control persistido de intentos fallidos de acceso por hash SHA-256 de correo y origen (HU-025 / CGB-126).
+// No persiste correos ni direcciones IP en claro (RNF-007).
+model IntentoAcceso {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  clave          String    @unique
+  fallos         Int       @default(0)
+  ventanaDesde   DateTime
+  bloqueadoHasta DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@map("intentos_acceso")
+}
