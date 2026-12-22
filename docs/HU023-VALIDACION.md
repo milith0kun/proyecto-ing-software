@@ -1,6 +1,6 @@
 # HU-023 — Aceptar el aviso de privacidad (CGB-116)
 
-Rama: `feature/CGB-116-aviso-privacidad`, desde `main` (`fa1c6b2`). La historia es una propuesta aún no aprobada por el Product Owner; su definición está en `docs/PROCESO_HU_ETICAS_LEGALES.md` (PR #27).
+Rama: `feature/CGB-116-aviso-privacidad`, con `main` hasta `b0755dc` integrado. La historia es una propuesta aún no aprobada por el Product Owner; su definición está en `docs/PROCESO_HU_ETICAS_LEGALES.md` (PR #27).
 
 ## Criterios y evidencia
 
@@ -20,14 +20,14 @@ La comprobación está en `lib/permisos.ts` (API) y en `usuarioConAviso()` (pág
 
 ## Verificación (22 de diciembre de 2026)
 
-`npm test` 141/141, `npx tsc --noEmit`, `npx eslint src tests` y `npm run build` sin errores.
+`npm test`, `npx tsc --noEmit`, `npm run lint` y `npm run build` sin errores sobre la rama con `main` integrado.
 
 ## Pendiente
 
 - Decisión D4 y revisión legal del texto; sin ella la DoD no se cumple.
 - `npx prisma db push` en Atlas (índice único de `aceptaciones_aviso`).
 - Prueba en navegador con capturas; RNF-001, RNF-002, RNF-005, RNF-007 y RNF-008 sin medir.
-- Al integrar HU-014 (#13), sus páginas y API usan ya estos controles; repetir las pruebas tras traer `main`.
+- `/api/auth/activar` y `/activar-cuenta` quedan libres: aún no hay sesión. Si deben mostrar el aviso antes de activar, lo decide el Product Owner.
 
 ## Uso de IA
 

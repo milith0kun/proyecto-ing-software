@@ -1,12 +1,13 @@
 import { usuarioConAviso } from '@/lib/sesion';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import EditorContenido from './EditorContenido';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PaginaContenido({ params }: { params: Promise<{ id: string }> }) {
-  await usuarioConAviso();
+  const usuario = await usuarioConAviso();
+  if (usuario.role !== 'ADMINISTRADOR') redirect('/admin/colaboradores');
   const { id } = await params;
   if (!/^[a-f\d]{24}$/i.test(id)) notFound();
 

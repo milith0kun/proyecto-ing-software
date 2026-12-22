@@ -4,8 +4,9 @@ import { NextRequest } from 'next/server';
 import { prisma } from '../src/lib/prisma.ts';
 import { crearToken } from '../src/lib/autenticacion.ts';
 import { AVISO } from '../src/lib/aviso-privacidad.ts';
-import { exigirAdministrador, exigirSesionInterna, esAdministrador } from '../src/lib/permisos.ts';
+import { exigirAdministrador, exigirSesionInterna, exigirGestorColaboradores, esAdministrador } from '../src/lib/permisos.ts';
 import { POST as aceptar } from '../src/app/api/aviso-privacidad/route.ts';
+import { GET as miOnboarding } from '../src/app/api/colaborador/mi-onboarding/route.ts';
 import { GET as catalogo } from '../src/app/api/public/capacitaciones/route.ts';
 
 // HU-023 / CGB-116: aceptar el aviso de privacidad.
@@ -54,6 +55,8 @@ test('HU-023 CA-01 Sin aceptar, las API privadas responden 403', async () => {
   assert.equal((await exigirSesionInterna(solicitud('ana'))).respuesta.status, 403);
   assert.equal((await exigirAdministrador(solicitud('admin'))).status, 403);
   assert.equal(await esAdministrador(solicitud('admin')), false);
+  assert.equal((await exigirGestorColaboradores(solicitud('admin'))).status, 403);
+  assert.equal((await miOnboarding(solicitud('ana'))).status, 403);
 });
 
 test('HU-023 CA-02 El aviso declara versión, fecha y los datos tratados', () => {

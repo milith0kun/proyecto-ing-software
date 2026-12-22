@@ -1,0 +1,199 @@
+\section{Anexos}
+
+\subsection*{Anexo A. Código fuente y repositorio}
+\addcontentsline{toc}{subsection}{Anexo A. Código fuente y repositorio}
+\begin{itemize}[leftmargin=*]
+  \item Repositorio: \url{https://github.com/milith0kun/proyecto-ing-software} (rama integradora \texttt{main}).
+  \item Estructura: \texttt{src/app} (vistas y rutas de API), \texttt{src/lib} (dominio, servicios, repositorios y adaptadores), \texttt{prisma/schema.prisma}, \texttt{tests/} (17 archivos de prueba), \texttt{docs/}, \texttt{informe/}.
+  \item Comandos: \texttt{npm ci}, \texttt{npm run lint}, \texttt{npm test}, \texttt{npm run build}, \texttt{npm run seed}.
+  \item Última verificación registrada: 145 pruebas aprobadas, 0 errores de ESLint y compilación correcta (Laboratorio~12).
+\end{itemize}
+
+\subsection*{Anexo B. Manual técnico}
+\addcontentsline{toc}{subsection}{Anexo B. Manual técnico}
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{5.4cm} Y}
+\toprule
+\textbf{Documento} & \textbf{Contenido} \\
+\midrule
+\texttt{docs/ARQUITECTURA.md} & Capas, propiedad de datos, integridad y comprobaciones. \\
+\texttt{docs/FLUJO\_DE\_TRABAJO.md} & GitHub Flow, ramas, commits, Pull Requests y revisión. \\
+\texttt{docs/definition-of-done.md} & Definition of Done con evidencia mínima. \\
+\texttt{docs/configuracion.md} & Gestión de configuración, CI y líneas base. \\
+\texttt{docs/REQUISITOS\_APLICADOS.md} & Matriz RNF por historia, ocho conflictos y caso de uso de incorporación. \\
+\texttt{docs/HU0xx-VALIDACION.md} y \texttt{evidencias-hu0xx/} & Validación y capturas de HU-001, 004, 007, 008, 012 y 013. \\
+\texttt{docs/PROCESO\_HU\_ETICAS\_LEGALES.md} & Cobertura del enunciado y diez historias propuestas. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection*{Anexo C. Herramientas de seguimiento Scrum}
+\addcontentsline{toc}{subsection}{Anexo C. Herramientas de seguimiento Scrum}
+\figura{capturas/tablero_kanban_cgb.png}{Tablero Kanban del Sprint~1 (Laboratorio~6).}{0.85}
+\figura{capturas/cfd_sprint1_cgb.png}{Diagrama de flujo acumulado del Sprint~1 (Laboratorio~6).}{0.85}
+\figura{capturas/captura_jira_tablero_16nov.png}{Tablero de Jira del Sprint~2 al 16/11/2026.}{0.85}
+
+\subsection*{Anexo D. Historias de usuario, Product Backlog y cobertura del enunciado}
+\addcontentsline{toc}{subsection}{Anexo D. Historias de usuario, Product Backlog y cobertura del enunciado}
+Las quince historias originales están en la sección~2.1. Esta tabla muestra cómo se cubre cada función que pide el enunciado.
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.7cm} >{\raggedright\arraybackslash}p{4.4cm} Y}
+\toprule
+\textbf{Función del enunciado} & \textbf{Cobertura al 07/12} & \textbf{Historia nueva} \\
+\midrule
+Usuarios, inicio de sesión, roles & Cubierto (HU-001; HU-009 con PR) & Rol de capacitador en HU-018 \\
+Crear, editar, eliminar y consultar capacitaciones & Cubierto (HU-002 a HU-006) & Programar sesión: HU-016 \\
+Registrar e inscribir participantes & Registrar (HU-009, PR) & Inscribir: HU-017 \\
+Registrar y asignar capacitadores & No existe & HU-018 \\
+Registrar y consultar asistencia & No existe & HU-019 \\
+Evaluaciones y calificaciones & Cubierto (HU-013; HU-014 con PR) & — \\
+Generar y descargar certificados & No existe (excluido del alcance original) & HU-020 \\
+Recordatorios y avisos & Solo correo de activación (HU-010) & HU-021 \\
+Estadísticas de capacitaciones, participantes y asistencia & HU-015, sin código & HU-022 \\
+\bottomrule
+\end{tabularx}
+\caption{Cobertura de las funciones de referencia del enunciado.}
+\end{table}
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.4cm} Y p{0.7cm} p{1.5cm} p{1.7cm}}
+\toprule
+\textbf{HU} & \textbf{Título} & \textbf{SP (provisional)} & \textbf{Prioridad} & \textbf{Sprint} \\
+\midrule
+HU-016 & Programar una sesión de capacitación & 5 & Must & 3 \\
+HU-017 & Inscribir colaboradores en una sesión & 5 & Must & 4 \\
+HU-018 & Registrar capacitadores y asignarlos a sesiones & 5 & Must & 4 \\
+HU-019 & Registrar y consultar la asistencia & 3 & Must & 4 \\
+HU-025 & Proteger el acceso contra abuso & 5 & Must & 3 \\
+HU-023 & Aceptar el aviso de privacidad & 3 & Must & 3 \\
+HU-024 & Ejercer mis derechos sobre mis datos y gestionar bajas & 8 & Must & 4 \\
+HU-020 & Descargar un certificado interno de participación & 8 & Should & Backlog \\
+HU-021 & Recibir confirmación, recordatorios y avisos de cambio de sesión & 13 & Should & Backlog \\
+HU-022 & Consultar estadísticas de sesiones, inscripción y asistencia & 5 & Should & Backlog \\
+\midrule
+ & \textbf{Total} & \textbf{60} & & \\
+\bottomrule
+\end{tabularx}
+\caption{Historias nuevas propuestas (no aprobadas por el PO). Los SP son una estimación provisional del asistente, sin Planning Poker del equipo. Cargadas en Jira el 21/12/2026 y asignadas a los Sprints 3 (22/12/2026 a 05/01/2027) y 4 (05/01 a 19/01/2027) o dejadas en el backlog (HU-020, HU-021 y HU-022), con un responsable propuesto: HU-016 = CGB-81, HU-017 = CGB-86, HU-018 = CGB-91, HU-019 = CGB-96, HU-020 = CGB-101, HU-021 = CGB-106, HU-022 = CGB-111, HU-023 = CGB-116, HU-024 = CGB-121 y HU-025 = CGB-126, cada una con cuatro subtareas T1 a T4. Criterios completos en \texttt{docs/PROCESO\_HU\_ETICAS\_LEGALES.md}; el CSV \texttt{docs/jira-importacion-hu-016-025.csv} es solo respaldo.}
+\end{table}
+
+\textbf{Proceso de captación ética y legal en seis pasos:} detectar con ocho preguntas por historia; decidir si merece historia (solo lo importante: datos de personas, seguridad de acceso o exigencia del enunciado); redactar con plantilla; validar con el PO; priorizar y estimar; verificar con la Definition of Done. Se evaluaron y se dejaron fuera por prescindibles la accesibilidad, las licencias del contenido, la bitácora de auditoría y los indicadores de impacto.
+
+\textbf{Decisiones pendientes del Product Owner:} (1) ampliar el alcance a programación, inscripción, capacitadores, asistencia y certificados; (2) crear el rol Capacitador; (3) condición y carácter del certificado; (4) titular del banco de datos, plazos y revisión legal; (5) umbral de bloqueo por intentos fallidos; (6) si las sesiones solo se programan para capacitaciones internas; (7) proveedor de correo y antelación de los recordatorios; (8) si la anonimización de bajas es manual o automática.
+
+\subsection*{Anexo E. Evidencias de Sprint Reviews y Retrospectives}
+\addcontentsline{toc}{subsection}{Anexo E. Evidencias de Sprint Reviews y Retrospectives}
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.8cm} Y}
+\toprule
+\textbf{Ceremonia} & \textbf{Evidencia} \\
+\midrule
+Review Sprint 1 & Estado de Jira del 19/10 y Laboratorio~5. \\
+Retro Sprint 1 & Tres acuerdos de mejora (informe de proceso, §14). \\
+Review Sprint 2 & Validaciones por historia y Pull Requests aprobados. \\
+Retro Sprint 2 & Dificultades y tres mejoras (Laboratorio~11). \\
+Daily Scrum & Historial de commits y de cambios de estado de Jira. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+La Figura~\ref{fig:reunion} muestra una reunión de coordinación del equipo por videollamada, con cinco integrantes conectados.
+\figural{capturas/captura_reunion_equipo.png}{Reunión de coordinación del equipo por videollamada.}{0.95}{fig:reunion}
+
+\subsection*{Anexo F. Encuestas, entrevistas y retroalimentación}
+\addcontentsline{toc}{subsection}{Anexo F. Encuestas, entrevistas y retroalimentación}
+El equipo reporta conversatorios con administración de ventas, TI y operaciones académicas (corte del registro: 21/10/2026). El registro anonimizado y la plantilla de entrevista están en \texttt{informe/registro\_conversatorios.md} y \texttt{informe/plantilla\_entrevista\_usuario.md}; no incluyen frases textuales ni datos personales. No hay encuestas de satisfacción de usuarios finales.
+
+\subsection*{Anexo G. Matriz de riesgos y medidas de mitigación}
+\addcontentsline{toc}{subsection}{Anexo G. Matriz de riesgos y medidas de mitigación}
+Probabilidad (P) e impacto (I) de 1 a 5; nivel = P$\times$I: Crítico $\geq$ 20, Alto $\geq$ 12, Medio $\geq$ 6 (Laboratorio~9).
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.9cm} >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{4.9cm} c c c >{\raggedright\arraybackslash}p{3.8cm}}
+\toprule
+\textbf{ID} & \textbf{Categoría} & \textbf{Riesgo} & \textbf{P} & \textbf{I} & \textbf{Nivel} & \textbf{Mitigación} \\
+\midrule
+\endhead
+R01 & Tiempo & Sprint 2 no se completa por exceso de compromiso & 5 & 4 & Crítico & Priorizar; mover lo que no entra; actualizar Jira a diario \\
+R02 & Equipo & Cuello de botella en revisión (WIP 2) & 4 & 3 & Alto & Revisión rotativa; PR pequeños \\
+R03 & Equipo & Conocimiento concentrado en pocas personas & 3 & 4 & Alto & Revisión cruzada; documentación \\
+R04 & Tecnología & Cambios de Next.js 16 & 3 & 3 & Medio & Leer su documentación; pruebas \\
+R05 & Tecnología & Deuda técnica de capas (12 archivos) & 4 & 3 & Alto & Migrar gradualmente; verificar con \texttt{git grep} \\
+R06 & Seguridad & Vulnerabilidades en dependencias & 4 & 4 & Alto & \texttt{npm audit}; PR de actualización \\
+R07 & Seguridad & Acceso indebido por permisos mal aplicados & 3 & 5 & Alto & Identidad desde la sesión; pruebas por rol \\
+R08 & Seguridad & Fuga de credenciales o del secreto de sesión & 2 & 5 & Alto & Secretos en entorno; hash de contraseñas \\
+R09 & Infraestructura & Caída o límite de MongoDB Atlas; cambios de esquema sin migración & 3 & 5 & Alto & Copias de seguridad; registrar cada \texttt{db push} \\
+R10 & Infraestructura & Caída del VPS o \emph{build} que depende de la red & 3 & 4 & Alto & Recursos locales; CI; plan de retorno \\
+R11 & Usuarios & Baja adopción de la inducción & 3 & 4 & Alto & Rutas claras; métricas de progreso \\
+R12 & Usuarios & Requisitos mal entendidos por falta de validación & 3 & 4 & Alto & Validar criterios con el PO \\
+R13 & Usuarios & Poca experiencia digital o conectividad limitada & 3 & 3 & Medio & Interfaz simple y responsive \\
+R14 & Tiempo & Alcance mayor que el tiempo del semestre & 4 & 4 & Alto & Dividir historias; congelar alcance \\
+R15 & Ético/Legal & Tratamiento de datos sin consentimiento claro (Ley 29733) & 3 & 5 & Alto & HU-023 y HU-024 (propuestas) \\
+R16 & Ético/Legal & Uso del progreso para evaluar o sancionar sin aviso & 2 & 4 & Medio & Declarar el propósito; acceso por rol \\
+R17 & Ético/Legal & Contenido con derechos de autor de terceros & 3 & 3 & Medio & Revisar el contenido antes de publicar \\
+R18 & Ético/Legal & Falta de accesibilidad & 3 & 4 & Alto & Mejora futura (fuera de esta etapa) \\
+\bottomrule
+\end{longtable}
+
+\subsection*{Anexo H. Checklist de cumplimiento legal y de seguridad}
+\addcontentsline{toc}{subsection}{Anexo H. Checklist de cumplimiento legal y de seguridad}
+\emph{Cumple} = comprobado en el código o en pruebas; \emph{Parcial} = existe con brechas; \emph{No} = no existe. Esta lista no es una certificación legal.
+\begin{longtable}{>{\raggedright\arraybackslash}p{6.6cm} >{\centering\arraybackslash}p{1.6cm} >{\raggedright\arraybackslash}p{6cm}}
+\toprule
+\textbf{Control} & \textbf{Estado} & \textbf{Evidencia o historia} \\
+\midrule
+\endhead
+Contraseñas con hash unidireccional & Cumple & \texttt{bcryptjs} (\texttt{autenticacion.ts}, \texttt{seed.mjs}) \\
+Sesión firmada con vencimiento y revocable & Cumple & JWT HS256, 8 h, tabla \texttt{sesiones} \\
+Cookie \texttt{httpOnly}, \texttt{sameSite}, \texttt{Secure} bajo HTTPS & Cumple & \texttt{opcionesCookie} \\
+Roles verificados en servidor & Cumple & \texttt{permisos.ts}, \texttt{proxy.ts} \\
+Identidad desde la sesión, no desde la petición & Cumple & Pruebas de HU-012 \\
+Aislamiento del avance entre cuentas & Cumple & Pruebas de HU-012 (CA-04) \\
+Respuesta correcta no enviada antes de calificar & Cumple & Modelo \texttt{PreguntaEvaluacion} (HU-013) \\
+Minimización de datos & Parcial & DNI retirado en la rama de CGB-46; confirmar en \texttt{main} \\
+Integridad de historial (\texttt{Restrict}) & Cumple & \texttt{schema.prisma} \\
+Dependencias auditadas & Cumple & CI con \texttt{npm audit}; CGB-79 \\
+Secretos fuera del repositorio & Parcial & \texttt{.env} ignorado; secreto de reserva en el código; el PR \#6 que exigía la clave se cerró sin fusionar (HU-025) \\
+Límite de intentos de inicio de sesión & No & HU-025 \\
+Cabeceras de seguridad (CSP) & No & HU-025 \\
+Aviso de privacidad y consentimiento & No & HU-023 \\
+Derechos sobre los datos personales y baja & No & HU-024 \\
+Contenido sin datos personales en el área pública & Cumple & Catálogo público sin cuentas \\
+Accesibilidad auditada & No & Mejora futura \\
+Licencia del contenido publicado & No & Mejora futura \\
+\bottomrule
+\end{longtable}
+
+\subsection*{Anexo I. Cronograma real frente al planificado}
+\addcontentsline{toc}{subsection}{Anexo I. Cronograma real frente al planificado}
+El calendario real de los Pull Requests de cada historia, comparado con la ventana del Sprint~2 y con la exposición, está en la figura~\ref{fig:lineapr} (capítulo~III).
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{3.2cm} Y}
+\toprule
+\textbf{Hito} & \textbf{Planificado} & \textbf{Real} \\
+\midrule
+Entrega 1 (capítulo I y bosquejo del II) & Semana 6 & Informe de proceso del 07/10 con 16 secciones. \\
+Entrega 2 (capítulos I a II, bosquejo del III; sistema al 50\,\%) & Semana 12 & Sprint 2 hasta el 23/11; 10 de 15 historias en \texttt{main} (67\,\%) al 07/12. \\
+Entrega 3 (informe completo; sistema al 100\,\% desplegado) & Semana 16 & Este informe; las cuatro historias del Sprint 2 integradas el 22/12/2026, HU-015 sin código y URL de despliegue sin registrar. \\
+Carga de HU-016 a HU-025 en Jira & No planificado & 21/12/2026: diez tareas y cuarenta subtareas (CGB-81 a CGB-130), asignadas a los Sprints 3 (22/12/2026 a 05/01/2027) y 4 (05/01 a 19/01/2027) o dejadas en el backlog, con responsable propuesto y sin aprobación del PO. \\
+Exposición & 23/12/2026 & Por realizar. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection*{Anexo J. Uso de herramientas de inteligencia artificial}
+\addcontentsline{toc}{subsection}{Anexo J. Uso de herramientas de inteligencia artificial}
+El equipo usó asistentes de IA (Antigravity y Claude Code) para generar código, pruebas y documentación. Política: todo cambio asistido por IA lo revisa un integrante, se compila, se prueba y se verifica en el navegador y en la base de datos antes de integrarse; el autor de un Pull Request no puede aprobarlo. Este informe y sus figuras se elaboraron con apoyo de IA a partir de los documentos, el código y los laboratorios del repositorio.
+
+\begin{thebibliography}{9}
+\bibitem{iso29148} ISO/IEC/IEEE 29148:2018. \emph{Systems and software engineering -- Life cycle processes -- Requirements engineering}.
+\bibitem{iso25010} ISO/IEC 25010:2023. \emph{Systems and software engineering -- SQuaRE -- Product quality model}.
+\bibitem{cohn} Cohn, M. (2004). \emph{User Stories Applied}. Addison-Wesley.
+\bibitem{scrum} Schwaber, K. y Sutherland, J. (2020). \emph{La Guía de Scrum}.
+\bibitem{swebok} IEEE Computer Society (2024). \emph{SWEBOK Guide V4.0}.
+\bibitem{ley29733} Congreso de la República del Perú. Ley N.º 29733, Ley de Protección de Datos Personales, y su reglamento.
+\bibitem{dl822} Decreto Legislativo N.º 822, Ley sobre el Derecho de Autor.
+\bibitem{wcag} W3C. \emph{Web Content Accessibility Guidelines (WCAG) 2.1}.
+\end{thebibliography}

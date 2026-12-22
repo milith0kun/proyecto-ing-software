@@ -7,17 +7,25 @@ import { esSolicitudMismoOrigen } from './origen';
 
 const sinAviso = () => NextResponse.json({ ok: false, error: 'Debes aceptar el aviso de privacidad' }, { status: 403 });
 
-export async function exigirAdministrador(solicitud: NextRequest) {
+async function exigirRoles(solicitud: NextRequest, rolesPermitidos: string[]) {
   if (solicitud.method !== 'GET' && !esSolicitudMismoOrigen(solicitud)) {
     return NextResponse.json({ ok: false, error: 'Solicitud no permitida' }, { status: 403 });
   }
   try {
     const usuario = await obtenerSesion(solicitud.cookies.get(NOMBRE_COOKIE)?.value);
     if (!usuario) return NextResponse.json({ ok: false, error: 'Debes iniciar sesión' }, { status: 401 });
-    if (usuario.role !== 'ADMINISTRADOR') return NextResponse.json({ ok: false, error: 'No tienes permiso para esta acción' }, { status: 403 });
+    if (!rolesPermitidos.includes(usuario.role)) return NextResponse.json({ ok: false, error: 'No tienes permiso para esta acción' }, { status: 403 });
     if (!(await aceptoAvisoVigente(usuario.id))) return sinAviso();
     return null;
   } catch { return NextResponse.json({ ok: false, error: 'No pudimos verificar tu sesión' }, { status: 503 }); }
+}
+
+export async function exigirAdministrador(solicitud: NextRequest) {
+  return exigirRoles(solicitud, ['ADMINISTRADOR']);
+}
+
+export async function exigirGestorColaboradores(solicitud: NextRequest) {
+  return exigirRoles(solicitud, ['ADMINISTRADOR']);
 }
 
 export async function esAdministrador(solicitud: NextRequest) {
