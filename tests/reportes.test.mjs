@@ -239,3 +239,20 @@ test('HU-015 CA-04: escapa comillas y neutraliza fórmulas al exportar CSV', () 
   const csvComillas = generarCsvReporte(calcularMetricasReporte([registro]));
   assert.match(csvComillas, /"Ana ""Técnica"""/);
 });
+
+// HU-015 CA-02 (PRU-04): los instantes exactos de inicio y fin del rango cuentan; un milisegundo fuera, no.
+test('HU-015 CA-02 límite: actividad en el primer y último instante del rango cuenta y un milisegundo fuera no', () => {
+  const conCompletada = fecha => ({
+    ...colaboradores[0],
+    user: { progresos: [{ capacitacionId: 'cap-1', estado: 'COMPLETADA', completadaEn: new Date(fecha) }], intentosEvaluacion: [] },
+  });
+  const filtros = { desde: '2026-12-10', hasta: '2026-12-10' };
+  assert.equal(agregarFiltrosReporte([conCompletada('2026-12-10T00:00:00.000Z')], filtros).length, 1);
+  assert.equal(agregarFiltrosReporte([conCompletada('2026-12-10T23:59:59.999Z')], filtros).length, 1);
+  assert.equal(agregarFiltrosReporte([conCompletada('2026-12-09T23:59:59.999Z')], filtros).length, 0);
+  assert.equal(agregarFiltrosReporte([conCompletada('2026-12-11T00:00:00.000Z')], filtros).length, 0);
+});
+
+test('HU-015 CA-02 límite: un rango de un solo día (desde igual a hasta) es válido', () => {
+  assert.equal(validarFiltrosReporte({ desde: '2026-12-10', hasta: '2026-12-10' }), null);
+});

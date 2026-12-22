@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { prisma } from '../src/lib/prisma.ts';
-import { crearToken, NOMBRE_COOKIE } from '../src/lib/autenticacion.ts';
+import { crearToken } from '../src/lib/autenticacion.ts';
 
 // HU-023 CA-01: redirecciones de las páginas privadas.
 process.env.AUTH_SECRET = 'clave-exclusiva-de-pruebas-de-redireccion-2026';
