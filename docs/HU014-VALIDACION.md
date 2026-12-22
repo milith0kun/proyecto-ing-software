@@ -33,6 +33,8 @@ Capacitación temporal `[DEMO] Microtest HU-014` en MongoDB Atlas, con la cuenta
 
 ## Diseño por capas
 
+Este documento cumple el rol de documento de diseño y trazabilidad de HU-014: no hay un `HU014-DISENO-Y-TRAZABILIDAD.md` aparte.
+
 | Capa | Módulo |
 |---|---|
 | Presentación | `MicrotestInterno.tsx`, `VisorCapacitacionInterna.tsx`, `SlideViewer.tsx`, página `colaborador/capacitaciones/[id]` |
@@ -70,9 +72,19 @@ Los commits siguen `tipo(CGB-66): descripción`. Jira: CGB-66 con vínculos *Blo
 ## Verificación (18 de noviembre de 2026)
 
 - Con `main` hasta `3c6200c`: `npm test` 156 pasan y 0 fallan (incluye 22 de HU-014 y 2 de arquitectura), `npx tsc --noEmit`, `npx eslint src tests` y `next build` sin errores.
+- 21 de diciembre de 2026, con la prueba del cierre interrumpido: `npm test` 157 pasan y 0 fallan.
+
+## Uso de IA
+
+| Propuesta de Claude Code | Qué pasó | Evidencia |
+|---|---|---|
+| Diseño por capas, código y pruebas iniciales | Aceptados en parte: se revisó el diff y se validó con pruebas, `tsc`, lint y build | PR #13 |
+| HTTP dentro del servicio de evaluación | Modificada tras la revisión: pasa a `controlador-evaluacion.ts` | commit `8700fab` |
+| El repositorio de evaluación escribía el avance | Rechazada tras la revisión: el avance lo cierra `servicio-progreso` (CGB-56) | commit `8700fab` |
 
 ## Pendiente
 
 - Los modelos de la HU los creó CGB-61; su `prisma db push` queda registrado en el PR #17. Esta HU no cambia el esquema. El flujo completo (reprobar, reintentar, agotar intentos, aprobar y reanudar) se probó en navegador contra Atlas el 18 de noviembre de 2026 con el código ya refactorizado; las capturas están en `docs/evidencias-hu014/`. Los datos `[DEMO]` creados para la prueba se borraron al terminar.
 - No hay E2E automatizado (T4 de Jira).
+- RNF-004 (rendimiento) y accesibilidad (contraste, controles de 44 px): no medidos. Responsable: Héctor Barazorda; fecha: 23 de diciembre de 2026.
 - Revisión por pares y aprobación del PR #13; DoD del equipo (PR #12, ya en `main`).
