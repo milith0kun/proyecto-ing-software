@@ -16,7 +16,11 @@ import {
 import { proxy } from '../src/proxy.ts';
 import { GET as consultarMiOnboardingHttp } from '../src/app/api/colaborador/mi-onboarding/route.ts';
 import { POST as crearCapacitacionHttp } from '../src/app/api/capacitaciones/route.ts';
+import { PUT as editarCapacitacionHttp } from '../src/app/api/capacitaciones/[id]/route.ts';
+import { POST as publicarCapacitacionHttp } from '../src/app/api/capacitaciones/[id]/publicar/route.ts';
+import { POST as programarSesionHttp } from '../src/app/api/sesiones/route.ts';
 import { POST as registrarColaboradorHttp } from '../src/app/api/colaboradores/route.ts';
+import { repositorioCapacitadoresPrisma } from '../src/lib/repositorio-capacitadores.ts';
 import {
   detectarConflictoHorarioCapacitador,
   ErrorCapacitadores,
@@ -508,7 +512,7 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
         usuario: marco,
       });
 
-      // Crear capacitación -> 403
+      // Crear, editar y publicar capacitación -> 403
       const resCrearCap = await crearCapacitacionHttp(
         crearReq('http://localhost:3000/api/capacitaciones', {
           method: 'POST',
@@ -517,6 +521,43 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
         }),
       );
       assert.equal(resCrearCap.status, 403);
+
+      const resEditarCap = await editarCapacitacionHttp(
+        crearReq('http://localhost:3000/api/capacitaciones/507f1f77bcf86cd799439011', {
+          method: 'PUT',
+          token: tokenMarco,
+          body: { titulo: 'Edición bloqueada' },
+        }),
+        { params: Promise.resolve({ id: '507f1f77bcf86cd799439011' }) },
+      );
+      assert.equal(resEditarCap.status, 403);
+
+      const resPublicarCap = await publicarCapacitacionHttp(
+        crearReq('http://localhost:3000/api/capacitaciones/507f1f77bcf86cd799439011/publicar', {
+          method: 'POST',
+          token: tokenMarco,
+        }),
+        { params: Promise.resolve({ id: '507f1f77bcf86cd799439011' }) },
+      );
+      assert.equal(resPublicarCap.status, 403);
+
+      // Programar sesiones -> 403
+      const resProgramarSesion = await programarSesionHttp(
+        crearReq('http://localhost:3000/api/sesiones', {
+          method: 'POST',
+          token: tokenMarco,
+          body: {
+            capacitacionId: '507f1f77bcf86cd799439011',
+            fecha: '2099-05-10',
+            horaInicio: '09:00',
+            horaFin: '11:00',
+            modalidad: 'PRESENCIAL',
+            lugar: 'Aula 1',
+            cupo: 10,
+          },
+        }),
+      );
+      assert.equal(resProgramarSesion.status, 403);
 
       // Registrar colaborador -> 403
       const resCrearColab = await registrarColaboradorHttp(
@@ -653,5 +694,117 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
 
     // Validación pura de rol
     assert.throws(() => validarAsignacionRolCapacitador(null, 'CAPACITADOR'), (e) => e instanceof ErrorCapacitadores && e.status === 404);
+  });
+
+  await t.test('HU-018 ARQ-14: integración con SesionCapacitacion detecta edición concurrente (409) y rechaza origen externo (403)', async () => {
+    const { cuentas } = crearRepositorioMemoria();
+    process.env.AUTH_SECRET = SECRETO;
+    const admin = cuentas.get('507f1f77bcf86cd799439021');
+    const marco = cuentas.get('507f1f77bcf86cd799439023');
+    const tokenAdmin = await crearToken(admin, 'sid_adm_arq14', SECRETO);
+
+    const origSesion = prisma.sesion.findUnique;
+    const origUserFind = prisma.user.findUnique;
+    const origCapSesionFind = prisma.sesionCapacitacion.findUnique;
+    const origCapSesionMany = prisma.sesionCapacitacion.findMany;
+    const origCapSesionUpdate = prisma.sesionCapacitacion.updateMany;
+
+    try {
+      prisma.sesion.findUnique = async () => ({
+        usuarioId: admin.id,
+        expiraEn: new Date(Date.now() + 60_000),
+        usuario: admin,
+      });
+      prisma.user.findUnique = async ({ where }) => cuentas.get(where.id) ?? null;
+
+      const sesionId = '507f1f77bcf86cd799439088';
+      const leidoEn = new Date('2026-12-22T15:00:00.000Z');
+      prisma.sesionCapacitacion.findUnique = async ({ where }) =>
+        where.id === sesionId
+          ? {
+              id: sesionId,
+              capacitacionId: '507f1f77bcf86cd799439011',
+              estado: 'PROGRAMADA',
+              inicio: new Date('2099-06-10T14:00:00.000Z'),
+              fin: new Date('2099-06-10T16:00:00.000Z'),
+              modalidad: 'VIRTUAL',
+              lugar: null,
+              enlace: 'https://meet.cgb.latam/sala',
+              capacitadorId: null,
+              updatedAt: leidoEn,
+              capacitacion: { titulo: 'Inducción Corporativa' },
+              capacitador: null,
+            }
+          : null;
+      prisma.sesionCapacitacion.findMany = async () => [];
+
+      // Origen externo en mutación -> 403
+      const resOrigenAjeno = await manejarDesignarSesionHttp(
+        crearReq(`http://localhost:3000/api/capacitadores/sesiones/${sesionId}`, {
+          method: 'PUT',
+          token: tokenAdmin,
+          headers: { origin: 'https://atacante.example' },
+          body: { capacitadorId: marco.id },
+        }),
+        sesionId,
+        { repositorio: repositorioCapacitadoresPrisma },
+      );
+      assert.equal(resOrigenAjeno.status, 403);
+
+      // Si otro proceso alteró la sesión entre lectura y escritura (count === 0) -> 409
+      prisma.sesionCapacitacion.updateMany = async () => ({ count: 0 });
+      const resConcurrente = await manejarDesignarSesionHttp(
+        crearReq(`http://localhost:3000/api/capacitadores/sesiones/${sesionId}`, {
+          method: 'PUT',
+          token: tokenAdmin,
+          body: { capacitadorId: marco.id },
+        }),
+        sesionId,
+        { repositorio: repositorioCapacitadoresPrisma },
+      );
+      assert.equal(resConcurrente.status, 409);
+
+      // Con count === 1 persiste y devuelve el responsable asignado (200)
+      prisma.sesionCapacitacion.updateMany = async ({ where, data }) => {
+        assert.equal(where.id, sesionId);
+        assert.equal(where.updatedAt.getTime(), leidoEn.getTime());
+        assert.equal(data.capacitadorId, marco.id);
+        prisma.sesionCapacitacion.findUnique = async () => ({
+          id: sesionId,
+          capacitacionId: '507f1f77bcf86cd799439011',
+          estado: 'PROGRAMADA',
+          inicio: new Date('2099-06-10T14:00:00.000Z'),
+          fin: new Date('2099-06-10T16:00:00.000Z'),
+          modalidad: 'VIRTUAL',
+          lugar: null,
+          enlace: 'https://meet.cgb.latam/sala',
+          capacitadorId: marco.id,
+          updatedAt: new Date(leidoEn.getTime() + 1),
+          capacitacion: { titulo: 'Inducción Corporativa' },
+          capacitador: { id: marco.id, name: marco.name, email: marco.email },
+        });
+        return { count: 1 };
+      };
+
+      const resOk = await manejarDesignarSesionHttp(
+        crearReq(`http://localhost:3000/api/capacitadores/sesiones/${sesionId}`, {
+          method: 'PUT',
+          token: tokenAdmin,
+          body: { capacitadorId: marco.id },
+        }),
+        sesionId,
+        { repositorio: repositorioCapacitadoresPrisma },
+      );
+      assert.equal(resOk.status, 200);
+      const datosOk = await resOk.json();
+      assert.equal(datosOk.sesion.capacitadorId, marco.id);
+      assert.equal(datosOk.sesion.capacitadorNombre, marco.name);
+    } finally {
+      prisma.sesion.findUnique = origSesion;
+      prisma.user.findUnique = origUserFind;
+      prisma.sesionCapacitacion.findUnique = origCapSesionFind;
+      prisma.sesionCapacitacion.findMany = origCapSesionMany;
+      prisma.sesionCapacitacion.updateMany = origCapSesionUpdate;
+    }
   });
 });

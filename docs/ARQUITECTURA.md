@@ -63,9 +63,10 @@ Cada colección tiene **un módulo dueño**; los demás la leen a través de su 
 | `areas`, `puestos_trabajo` | CGB-31 (HU-007) | En `main` |
 | `rutas_onboarding`, `pasos_ruta` | CGB-36 (HU-008) | En `main` |
 | `progreso_capacitaciones` | CGB-56 (HU-012) | En `main` |
-| `colaboradores` | CGB-41 (HU-009) | Propuesto; PR #18 |
-| `evaluaciones`, `intentos_evaluacion` | CGB-61 (HU-013) | Propuesto; PR #17 |
-| `intentos_acceso` | CGB-126 (HU-025) | En rama `feature/CGB-126-proteger-acceso-credenciales` |
+| `colaboradores` | CGB-41 (HU-009) | En `main` |
+| `evaluaciones`, `intentos_evaluacion` | CGB-61 (HU-013) | En `main` |
+| `intentos_acceso` | CGB-126 (HU-025) | En `main` |
+| `sesiones_capacitacion` | CGB-81 (HU-016), ampliada con `capacitadorId` en CGB-91 (HU-018) | En `main` (`repositorio-sesiones-capacitacion.ts`) |
 
 Una historia que necesita datos de otro módulo llama a su servicio. No define una segunda colección para el mismo concepto ni escribe en la ajena.
 
