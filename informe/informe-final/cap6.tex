@@ -1,0 +1,113 @@
+\section{Manual de usuario básico}
+
+\subsection{Requisitos de instalación o acceso}
+\textbf{Para usar el sistema} (público, colaborador o administrador): un navegador actual (Chrome, Edge, Firefox o Safari) y conexión a internet. La interfaz funciona desde 360 px de ancho, en teléfono, tableta o computadora.
+\pendiente{Registrar aquí la URL pública del sistema una vez verificado el despliegue.}
+
+\textbf{Para ejecutarlo en una computadora de desarrollo:}
+\begin{lstlisting}
+git clone https://github.com/milith0kun/proyecto-ing-software
+cd proyecto-ing-software
+npm ci                      # instala dependencias (Node 20.9 o superior)
+# crear .env con DATABASE_URL (MongoDB Atlas) y AUTH_SECRET (32 bytes o mas)
+npm run seed                # carga datos de ejemplo
+npm run dev                 # http://localhost:3000
+\end{lstlisting}
+Las credenciales de ejemplo y los secretos no se publican en este informe ni en el repositorio; se entregan por un canal seguro.
+
+\subsection{Módulos y pantallas principales}
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{3.4cm} Y}
+\toprule
+\textbf{Módulo} & \textbf{Quién y ruta} & \textbf{Para qué sirve} \\
+\midrule
+Catálogo público & Cualquier persona, \texttt{/capacitaciones} & Explorar y filtrar capacitaciones públicas y abrir una. \\
+Visor de capacitación & Cualquier persona, \texttt{/capacitaciones/[id]} & Recorrer los slides con teclado, gesto táctil y barra de progreso. \\
+Inicio de sesión & Personal interno, \texttt{/login} & Entrar con correo y contraseña. \\
+Capacitaciones y slides & Administrador, \texttt{/admin/capacitaciones} & Crear, editar, construir slides, previsualizar y publicar. \\
+Organización & Administrador, \texttt{/admin/organizacion} & Áreas y puestos de trabajo. \\
+Rutas de onboarding & Administrador, \texttt{/admin/rutas} & Crear una ruta y ordenar sus capacitaciones; activarla. \\
+Microtests & Administrador, \texttt{/admin/microtests} & Configurar preguntas, nota mínima, intentos y tiempo. \\
+Mi onboarding / mis capacitaciones & Colaborador, \texttt{/colaborador} & Ver su ruta, abrir capacitaciones internas y retomar su avance. \\
+\bottomrule
+\end{tabularx}
+\caption{Módulos del sistema. Los de colaboradores (registro, activación, panel completo y ejecución del microtest) están en Pull Requests al corte.}
+\end{table}
+
+\subsection{Pasos para utilizar el sistema}
+
+\subsubsection{Consultar una capacitación pública (sin cuenta)}
+\begin{enumerate}[leftmargin=*]
+  \item Abra la página de inicio y entre al catálogo de capacitaciones.
+  \item Filtre por unidad (CIIP, GEOMINA, BIOMEDIC o General) o por categoría.
+  \item Abra la capacitación y avance con los botones, las flechas del teclado o deslizando en el teléfono.
+\end{enumerate}
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\textwidth}\centering\includegraphics[width=\linewidth]{capturas/captura_app_catalogo.png}\\{\small Catálogo público}\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}\centering\includegraphics[width=\linewidth]{capturas/captura_app_capacitacion.png}\\{\small Visor de slides}\end{minipage}
+\caption{Consulta pública.}
+\end{figure}
+
+\subsubsection{Iniciar sesión}
+\begin{enumerate}[leftmargin=*]
+  \item Entre a \texttt{/login} y escriba su correo institucional y su contraseña.
+  \item El sistema le lleva al panel de administración o a su espacio de colaborador según su rol.
+  \item Si el mensaje dice «Credenciales inválidas», revise el correo y la contraseña; por seguridad no indica cuál falló.
+  \item Para salir, use «Cerrar sesión»: la sesión se revoca en el servidor.
+\end{enumerate}
+\figura{capturas/captura_app_login.png}{Pantalla de inicio de sesión.}{0.45}
+
+\subsubsection{Crear y publicar una capacitación (administrador)}
+\begin{enumerate}[leftmargin=*]
+  \item En \texttt{/admin/capacitaciones} cree una capacitación con título, descripción, unidad, ámbito (público o interno) y categoría. Queda en Borrador.
+  \item Abra su contenido y agregue slides: texto, imágenes, listas, avisos y botones; ordénelos.
+  \item Use la vista previa para ver exactamente lo que verá el participante, sin modificar nada.
+  \item Publique. Se requiere al menos un slide completo; si no, el sistema lo rechaza con un mensaje.
+\end{enumerate}
+\figura{../../docs/evidencias-hu004/vista-previa.jpg}{Vista previa antes de publicar.}{0.6}
+
+\subsubsection{Definir áreas, puestos y rutas (administrador)}
+\begin{enumerate}[leftmargin=*]
+  \item En \texttt{/admin/organizacion} cree áreas y, dentro de cada una, sus puestos. Un área no se borra si tiene puestos: se desactiva.
+  \item En \texttt{/admin/rutas} cree una ruta para un área o puesto, agregue capacitaciones publicadas en el orden deseado y actívela. Una ruta activa ya no cambia de orden.
+\end{enumerate}
+
+\subsubsection{Completar una capacitación interna (colaborador)}
+\begin{enumerate}[leftmargin=*]
+  \item Entre a su espacio y abra la capacitación que le toca.
+  \item Avance slide por slide: el sistema guarda su posición y lo informa en pantalla.
+  \item Si cierra y vuelve, retoma en el último slide guardado. Si falla el guardado, aparece «Reintentar».
+  \item Al confirmar todos los slides, la capacitación queda Completada.
+\end{enumerate}
+\figura{../../docs/evidencias-hu012/06-capacitacion-completada.png}{Capacitación completada.}{0.6}
+
+\subsubsection{Configurar un microtest (administrador)}
+En \texttt{/admin/microtests} elija la capacitación, escriba las preguntas con sus alternativas y la retroalimentación de cada una, y defina la nota mínima, los intentos máximos y, si lo desea, el tiempo límite. El microtest es formativo: busca que la persona aprenda, no sancionarla.
+
+\subsection{Flujos principales}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Público:} catálogo $\rightarrow$ filtro $\rightarrow$ capacitación.
+  \item \textbf{Administrador:} inicio de sesión $\rightarrow$ crear capacitación $\rightarrow$ slides $\rightarrow$ vista previa $\rightarrow$ publicar $\rightarrow$ áreas y puestos $\rightarrow$ ruta $\rightarrow$ activar.
+  \item \textbf{Colaborador:} recibe enlace de activación $\rightarrow$ define su contraseña $\rightarrow$ inicia sesión $\rightarrow$ su ruta $\rightarrow$ completa capacitaciones $\rightarrow$ microtest (en Pull Request al corte).
+\end{itemize}
+El diagrama de actividades completo está en la figura~\ref{fig:actividad}.
+
+\subsection{Consideraciones de seguridad para el uso del sistema}
+\begin{itemize}[leftmargin=*]
+  \item Use una contraseña larga y única; no la comparta. Cierre sesión en computadoras compartidas.
+  \item No active «Recordar correo» en equipos de uso común: guarda su correo en el navegador.
+  \item El enlace de activación es personal y de un solo uso; no lo reenvíe.
+  \item Su avance y sus resultados son datos personales: solo usted y quien administra la formación pueden verlos.
+  \item Si observa un comportamiento extraño o cree que su cuenta fue usada por otra persona, avise de inmediato al administrador.
+\end{itemize}
+
+\subsection{Información de soporte}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Código y errores técnicos:} repositorio de GitHub (\url{https://github.com/milith0kun/proyecto-ing-software}), sección \emph{Issues}.
+  \item \textbf{Backlog y solicitudes de cambio:} Jira, proyecto CGB.
+  \item \textbf{Documentación técnica:} carpeta \texttt{docs/} del repositorio.
+\end{itemize}
+\pendiente{Canal y horario de soporte para usuarios finales (correo o formulario), que debe definir el Product Owner.}

@@ -1,0 +1,159 @@
+\section{Método Scrum aplicado}
+
+\subsection{Product Backlog}
+
+\subsubsection{Requisitos funcionales y no funcionales}
+Los quince requisitos funcionales se redactaron según ISO/IEC/IEEE 29148 y los diez no funcionales se clasificaron según ISO/IEC 25010. La numeración RF-00n coincide con HU-00n.
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.3cm} >{\raggedright\arraybackslash}p{4.7cm} Y}
+\toprule
+\textbf{Código} & \textbf{Requisito funcional} & \textbf{Descripción} \\
+\midrule
+RF-001 & Autenticación y sesión segura & Acceso con credenciales, sesión firmada y redirección según rol. \\
+RF-002 & Gestión de capacitaciones & Crear, editar, listar y eliminar; estado inicial Borrador. \\
+RF-003 & Constructor de slides & Texto, imágenes, listas, avisos y botones; orden editable. \\
+RF-004 & Vista previa y publicación & Previsualizar y publicar con al menos un slide. \\
+RF-005 & Catálogo público & Listado y filtro por unidad y categoría sin iniciar sesión. \\
+RF-006 & Visor de slides & Navegación por teclado y táctil, barra de progreso. \\
+RF-007 & Áreas y puestos & Estructura jerárquica con integridad referencial. \\
+RF-008 & Rutas de onboarding & Secuencia ordenada de capacitaciones por puesto o área. \\
+RF-009 & Registro de colaboradores & Alta con asignación automática de la ruta del puesto. \\
+RF-010 & Activación por token & Enlace de un solo uso con caducidad y contraseña propia. \\
+RF-011 & Panel \emph{Mi Onboarding} & Ruta personal con porcentaje de avance. \\
+RF-012 & Avance persistente & Slides confirmados, reanudación y estado Completada. \\
+RF-013 & Constructor de microtests & Preguntas de opción múltiple con retroalimentación. \\
+RF-014 & Ejecución de microtests & Resolución con retroalimentación inmediata e intentos limitados. \\
+RF-015 & Supervisión y reportes & Panel de avance por área y por colaborador. \\
+\bottomrule
+\end{tabularx}
+\caption{Requisitos funcionales del MVP.}
+\end{table}
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.5cm} >{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}p{3.2cm} Y}
+\toprule
+\textbf{Código} & \textbf{Requisito no funcional} & \textbf{ISO/IEC 25010} & \textbf{Métrica o verificación} \\
+\midrule
+RNF-001 & Diseño responsive & Usabilidad & Uso correcto desde 360 px; capturas a 375 px en las evidencias. \\
+RNF-002 & Idioma español & Usabilidad & Interfaz y mensajes 100\,\% en español. \\
+RNF-003 & Infraestructura objetivo & Eficiencia & Operar en 2 vCPU y 8 GB de RAM. \\
+RNF-004 & Contenido ligero & Eficiencia & Carga inicial menor de 1,5 s en 4G; sin video pesado. \\
+RNF-005 & Seguridad de acceso interno & Seguridad & Rutas privadas con sesión; respuestas 401 o 403 a anónimos. \\
+RNF-006 & Protección de credenciales & Seguridad & Contraseñas con \emph{hash} (bcrypt) y tokens de un solo uso. \\
+RNF-007 & Minimización de datos & Seguridad y privacidad & Solo nombre, correo institucional y rol; sin DNI, teléfono ni dirección. \\
+RNF-008 & Consistencia visual & Mantenibilidad & Componentes bajo el manual de marca. \\
+RNF-009 & Administración sin código & Usabilidad & Slides creados por interfaz gráfica. \\
+RNF-010 & Integridad de información & Fiabilidad & No borrar áreas o puestos con colaboradores; \texttt{Restrict} en historial. \\
+\bottomrule
+\end{tabularx}
+\caption{Requisitos no funcionales.}
+\end{table}
+
+\subsubsection{Historias de usuario priorizadas}
+La prioridad la fija el Product Owner en Jira (Highest para HU-011 y HU-012 en el Sprint 2). Los puntos provienen del Planning Poker del Laboratorio 5.
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.45cm} Y p{0.8cm} p{1cm} p{3.2cm}}
+\toprule
+\textbf{HU (Jira)} & \textbf{Historia} & \textbf{SP} & \textbf{Sprint} & \textbf{Estado al 07/12} \\
+\midrule
+HU-001 (CGB-6) & Acceder al área interna & 3 & 1 & Integrada \\
+HU-002 (CGB-1) & Crear una capacitación & 5 & 1 & Integrada \\
+HU-003 (CGB-11) & Construir contenido mediante slides & 5 & 1 & Integrada \\
+HU-004 (CGB-16) & Previsualizar y publicar & 3 & 1 & Integrada \\
+HU-005 (CGB-21) & Explorar capacitaciones públicas & 3 & 1 & Integrada \\
+HU-006 (CGB-26) & Consultar una capacitación pública & 2 & 1 & Integrada \\
+HU-007 (CGB-31) & Crear área y puestos de trabajo & 3 & 2 & Integrada (17/11) \\
+HU-008 (CGB-36) & Crear y secuenciar ruta de onboarding & 5 & 2 & Integrada (18/11) \\
+HU-009 (CGB-41) & Registrar colaboradores y asignar rutas & 3 & 2 & PR \#18 abierto \\
+HU-010 (CGB-46) & Activar cuenta mediante token & 3 & 2 & PR \#11 abierto \\
+HU-011 (CGB-51) & Consultar panel \emph{Mi Onboarding} & 5 & 2 & PR \#26 abierto \\
+HU-012 (CGB-56) & Completar capacitación y registrar avance & 3 & 2 & Integrada (18/11) \\
+HU-013 (CGB-61) & Configurar microtest formativo & 5 & 2 & Integrada (18/11) \\
+HU-014 (CGB-66) & Realizar microtest formativo & 5 & 2 & PR \#13 abierto \\
+HU-015 (CGB-71) & Consultar avance de colaboradores & 5 & 3 & Planificada \\
+\midrule
+ & \textbf{Total} & \textbf{58} & & \textbf{37 SP integrados (64\,\%)} \\
+\bottomrule
+\end{tabularx}
+\caption{Product Backlog original. Fuentes: Jira (extracciones del 09/11 y 16/11), GitHub (consulta del 07/12) y Laboratorios 5, 7 y 11.}
+\end{table}
+\figura{figuras/fig_estado_backlog.png}{Estado del Product Backlog; Pull Requests verificados en GitHub el 21/12/2026.}{0.82}
+\nota{Consulta a GitHub del 21/12/2026: los Pull Requests \#11 (HU-010), \#13 (HU-014), \#18 (HU-009) y \#26 (HU-011) \textbf{siguen abiertos}, por lo que el estado de la tabla no cambió. Las historias HU-007, HU-008, HU-012 y HU-013 se integraron el 18/11/2026. Jira se consultó de nuevo el 21/12/2026 solo para lo siguiente: los Sprints~1 y 2 siguen en estado \emph{activo} con sus fechas vencidas, el Sprint~3 es futuro, sin fechas, y contiene solo HU-015; HU-009 figura en «DESARROLLO», HU-010 y HU-014 en «Revisión» y HU-015 en «Tareas por hacer». El resto del estado en Jira posterior al 16/11 no se verificó.}
+
+\textbf{Historias nuevas propuestas.} Al comparar el backlog con las funciones que pide el enunciado quedaron sin cubrir la programación de sesiones, la inscripción, los capacitadores, la asistencia, los certificados, los avisos y las estadísticas de asistencia; y del análisis ético, legal y de seguridad resultaron tres brechas importantes: el consentimiento informado, los derechos sobre los datos personales y la protección del acceso contra abuso. Para no reabrir ningún sprint, \textbf{las historias HU-001 a HU-015 no se modifican}: lo que falta se cubre con diez historias nuevas (HU-016 a HU-025, 60 SP, de 3 a 13 cada una: estimación provisional hecha por el asistente comparando cada historia con una equivalente de HU-001 a HU-015, aún sin Planning Poker del equipo). Todo lo demás (accesibilidad, licencias de contenido, bitácora de auditoría, indicadores de impacto) se evaluó y se declara prescindible para esta etapa. \textbf{Son propuestas}: no están aprobadas por el PO. El 21/12/2026 se cargaron en Jira (CGB-81 a CGB-130: diez tareas y cuarenta subtareas, con prioridad, puntos, etiquetas y vínculos de bloqueo) y se distribuyeron, junto con HU-015, en dos sprints futuros y sin fechas: «Sprint 3: Supervisión, sesiones y privacidad» (18 SP, que ya existía y solo contenía HU-015) y «Sprint 4: Inscripción, asistencia y derechos de datos» (21 SP). Las tres historias restantes (HU-020, HU-021 y HU-022, 26 SP) quedaron en el \emph{backlog}, sin sprint, porque dependen de todo lo anterior y de decisiones abiertas del Product Owner. Cada historia y sus cuatro subtareas quedaron con un responsable propuesto; es una propuesta de reparto que el equipo debe confirmar. Se detallan en el Anexo~D y en \texttt{docs/PROCESO\_HU\_ETICAS\_LEGALES.md}; el CSV de importación queda solo como respaldo.
+
+\subsubsection{Criterios de aceptación con aspectos éticos, legales, de privacidad y seguridad}
+Cada historia lleva criterios en formato \emph{Dado / Cuando / Entonces}. Para cubrir lo que exige el enunciado, el proceso agrega una lista de ocho preguntas por historia (datos personales, finalidad, consentimiento, derechos, acceso, uso justo, inclusión, impacto y legalidad). La tabla resume los criterios de este tipo que ya existen y los que faltan.
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.6cm} Y >{\raggedright\arraybackslash}p{3.4cm}}
+\toprule
+\textbf{Historia} & \textbf{Criterio ético, legal, de privacidad o seguridad} & \textbf{Situación} \\
+\midrule
+HU-001 & Mensaje único de error; sesión con vencimiento de 8 h; cierre de sesión que la revoca en el servidor. & Cumple (verificado en el código) \\
+HU-001 & Bloqueo temporal tras intentos fallidos y secreto de firma obligatorio. & No existe; lo cubre la nueva HU-025 sin modificar HU-001 \\
+HU-007 & No se borra un área o puesto que tenga historial (\texttt{Restrict}). & Cumple \\
+HU-009 & Solo nombre, correo y puesto; el DNI se retiró por decisión del PO registrada en la rama de CGB-46. & Por confirmar en \texttt{main} \\
+HU-010 & Token de un solo uso con caducidad; contraseña con \emph{hash}. & PR abierto \\
+HU-012 & El avance se asocia a la sesión, nunca al cuerpo de la petición; una cuenta no ve el avance de otra. & Cumple \\
+HU-013 / 014 & La respuesta correcta no viaja al navegador antes de calificar; resultado formativo sin ranking. & Cumple (HU-013); HU-014 con PR \\
+Transversal & Aviso de privacidad, consentimiento y derechos sobre los datos personales. & No existe; lo cubren las nuevas HU-023 y HU-024 \\
+\bottomrule
+\end{tabularx}
+\caption{Criterios éticos, legales, de privacidad y seguridad.}
+\end{table}
+
+\subsection{Sprints realizados}
+\subsubsection{Número total de sprints}
+Se ejecutaron \textbf{dos sprints completos} (Sprint~1 y Sprint~2). El Sprint~3 tiene planificada HU-015 y, al corte, no tiene código; en Jira se le sumaron tres historias nuevas propuestas. Los Sprints 3 (parte nueva) y 4 son una \textbf{propuesta} de plan (sección~\ref{sec:sprint45}). La exposición final es el 23/12/2026; no hay tiempo calendario para ejecutar sprints de dos semanas antes de esa fecha, por eso se presentan como plan.
+
+\subsubsection{Duración de cada sprint}
+Sprint de dos semanas. Sprint~2: del 09/11 al 23/11/2026 (documentado en Jira). El cierre exacto del Sprint~1 no consta como fecha única; el desarrollo se observa del 01/10 al 07/10 en Git y la revisión de Jira del 19/10 aún mostraba HU-004 y HU-006 en Revisión.
+
+\subsubsection{Objetivos y entregables}
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.6cm} >{\raggedright\arraybackslash}p{4.2cm} Y}
+\toprule
+\textbf{Sprint} & \textbf{Objetivo} & \textbf{Entregables} \\
+\midrule
+1 (21 SP) & Núcleo de capacitaciones y acceso público. & Login por roles; CRUD de capacitaciones; editor de slides; vista previa y publicación; catálogo público; visor. \\
+2 (32 SP) & Onboarding: áreas, rutas, colaboradores, avance y microtest. & Áreas y puestos; rutas secuenciadas; avance persistente; configuración de microtests. Registro, activación, panel y ejecución de microtest quedaron en Pull Requests. \\
+3 (HU-015, 5 SP; con la propuesta, 18 SP) & Supervisión de avance, sesiones y privacidad. & HU-015 (planificada) y cierre de los Pull Requests pendientes; propuestas: programar sesiones (HU-016), proteger el acceso (HU-025) y aviso de privacidad (HU-023). \\
+4 (propuesta, 21 SP) & Inscripción, capacitadores, asistencia y derechos de datos. & Inscribir (HU-017), capacitadores (HU-018), asistencia (HU-019) y derechos sobre los datos y bajas (HU-024). \\
+Backlog (sin sprint, 26 SP) & Certificación, avisos y estadísticas. & Certificado (HU-020), confirmación, recordatorios y avisos (HU-021) y estadísticas (HU-022); el Product Owner decide cuándo entran en un sprint. \\
+\bottomrule
+\end{tabularx}
+\caption{Objetivos y entregables por sprint.}
+\end{table}
+\figura{figuras/fig_velocidad.png}{Compromiso y entrega por sprint. Los puntos son los de Jira; el estado de integración es el de GitHub al 21/12/2026.}{0.74}
+
+\subsection{Herramientas de colaboración utilizadas}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Jira Cloud (proyecto CGB):} backlog, sprints, estimación en puntos, subtareas T1 a T4 por historia (RED, GREEN, REFACTOR, validación), tablero Kanban con límite de 4 en desarrollo y 2 en revisión.
+  \item \textbf{GitHub:} ramas cortas \texttt{tipo/CGB-nn-resumen}, Pull Requests con plantilla, \emph{Squash and merge}, protección de \texttt{main} (una aprobación de otra persona, conversaciones resueltas).
+  \item \textbf{GitHub Actions:} \texttt{npm ci}, \texttt{lint}, pruebas, \emph{build} y \texttt{npm audit} en cada Pull Request.
+  \item \textbf{SonarQube Community (Docker) y ESLint:} medición de duplicación, complejidad y nombres (Laboratorio 12).
+  \item \textbf{Planning Poker digital:} estimación del Laboratorio 5.
+  \item \textbf{Asistentes de IA (Antigravity y Claude Code):} apoyo a la generación de código, pruebas y documentación bajo validación humana obligatoria; el equipo ejecuta pruebas y \emph{build} y revisa cada cambio antes de integrarlo.
+  \item \textbf{LaTeX, Python y matplotlib:} informes y gráficos.
+\end{itemize}
+Las herramientas citadas en el enunciado que \emph{no} se usaron: Trello, Slack, Figma y Notion. El diseño de interfaz se hizo directamente en código.
+
+\subsection{Definition of Done}
+La Definition of Done vigente (\texttt{docs/definition-of-done.md}) tiene seis condiciones; la cuarta y la sexta cubren privacidad, seguridad y requisitos no funcionales.
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Aceptación comprobada:} cada criterio verificado con evidencia reproducible.
+  \item \textbf{Calidad técnica:} pruebas pertinentes, \texttt{npm test}, \texttt{npm run lint} y, si aplica, \emph{build}, con comando y resultado registrados.
+  \item \textbf{Revisión por otra persona:} el autor no se aprueba a sí mismo; sin comentarios pendientes.
+  \item \textbf{Cambio completo y seguro:} documentación y configuración actualizadas; sin secretos ni archivos ajenos; se evalúan privacidad, seguridad, accesibilidad e impacto AG-C01.
+  \item \textbf{Integrado y trazable:} PR integrado en \texttt{main}; Jira enlaza necesidad, issue, PR y commit.
+  \item \textbf{Requisitos no funcionales comprobados:} los RNF que la historia declara se verifican con su métrica o por inspección; los que no se pudieron comprobar se declaran pendientes.
+\end{enumerate}
+\textbf{Mejora propuesta.} Agregar a la condición 4 una verificación explícita de las ocho preguntas del proceso AG-C01 y actualizar el checklist de cumplimiento del Anexo~H en cada historia con datos personales.

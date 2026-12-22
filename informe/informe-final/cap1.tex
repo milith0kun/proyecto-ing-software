@@ -1,0 +1,119 @@
+\section{Datos generales del proyecto}
+
+\subsection{Título del proyecto}
+\textbf{Diseño e Implementación de un Sistema de Gestión de Capacitaciones}, materializado como \textbf{CGB Academy -- Centro de Capacitación e Inducción}: una plataforma web que permite crear, publicar y supervisar capacitaciones para la inducción de colaboradores y la orientación pública de estudiantes y docentes de CIIP LATAM, GEOMINA LATAM y BIOMEDIC.
+
+\subsection{Objetivo general y objetivos específicos}
+\textbf{Objetivo general.} Desarrollar un sistema de gestión de capacitaciones que permita planificar, organizar, publicar y hacer seguimiento de actividades formativas, centralizando la información de capacitaciones, contenidos, rutas de aprendizaje, participantes y evaluaciones, mediante un proceso ágil basado en Scrum.
+
+\textbf{Objetivos específicos.}
+\begin{enumerate}[leftmargin=*]
+  \item Especificar quince historias de usuario con criterios de aceptación verificables, que incluyan aspectos funcionales, éticos, legales, de privacidad y seguridad cuando correspondan.
+  \item Diseñar una arquitectura web en capas, ligera y mantenible, apta para un servidor de 2 vCPU y 8 GB de RAM.
+  \item Implementar el motor de capacitaciones con \emph{slides} interactivos, publicación y catálogo público sin necesidad de cuenta.
+  \item Implementar el módulo de onboarding: áreas, puestos, rutas secuenciadas, activación de cuenta, avance y microtests formativos.
+  \item Aplicar Scrum con tablero Kanban, límites de trabajo en curso, desarrollo guiado por pruebas, revisión de pares y una Definition of Done común.
+  \item Analizar y evaluar el impacto de la solución en la sociedad, la economía, el ambiente, la privacidad, la seguridad, el marco legal, el gobierno corporativo y el emprendimiento (rúbrica AG-C01).
+\end{enumerate}
+
+\subsection{Descripción del problema identificado}
+El enunciado describe una gestión de capacitaciones dispersa y manual. La tabla muestra cómo el proyecto responde a cada problema detectado y hasta dónde llega hoy.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} Y p{2.6cm}}
+\toprule
+\textbf{Problema del enunciado} & \textbf{Respuesta del sistema} & \textbf{Estado} \\
+\midrule
+Gestión desorganizada de capacitaciones & Capacitaciones con estados Borrador y Publicada, ámbito público o interno, unidad (CIIP, GEOMINA, BIOMEDIC, General) y categoría (HU-002, HU-004). & Verificado en \texttt{main} \\
+Información dispersa & Una sola base de datos con capacitaciones, slides, áreas, puestos, rutas, avances y evaluaciones. & Verificado \\
+Comunicación deficiente con los participantes & Correo de activación de cuenta (HU-010). Recordatorios y avisos de sesión: propuesta HU-021. & Parcial: PR abierto; resto propuesta \\
+Seguimiento limitado del aprendizaje & Avance por slide con punto de reanudación (HU-012) y panel \emph{Mi Onboarding} (HU-011). Supervisión por el administrador: HU-015. & HU-012 verificada; HU-011 con PR; HU-015 planificada \\
+Ausencia de evaluación y certificación & Microtests formativos (HU-013, HU-014). Los certificados oficiales están fuera del alcance; certificado interno: propuesta HU-020. & HU-013 verificada; HU-014 con PR \\
+Falta de reportes & Panel de avance (HU-015); estadísticas de capacitaciones, participantes y asistencia: propuesta HU-022. & Planificada \\
+Gestión reactiva & Estadísticas de uso (propuesta HU-022); la identificación de necesidades de capacitación queda fuera de esta etapa. & Propuesta \\
+\bottomrule
+\end{tabularx}
+\caption{Problemas del enunciado y respuesta del proyecto (corte al 07/12/2026).}
+\end{table}
+
+\subsection{Justificación del proyecto}
+\textbf{Impacto social.} La orientación sobre las plataformas de las tres unidades queda disponible sin registro para estudiantes y docentes, y la inducción de los colaboradores se estandariza en lugar de depender de explicaciones verbales repetidas. El proyecto se alinea con el ODS~4 (educación de calidad) y el ODS~8 (trabajo decente); es una alineación declarada, no medida. Una limitación social es la accesibilidad: hoy no se ha auditado con lectores de pantalla y se deja como mejora futura.
+
+\textbf{Impacto económico.} El supuesto es que una inducción asincrónica reduce horas de personal dedicadas a explicar procesos. \emph{Es una hipótesis}: no se midió el tiempo de inducción antes ni después. Para medirla servirán las estadísticas de HU-015 y la propuesta HU-022 (porcentaje de colaboradores que completan su ruta y asistencia). El costo operativo es bajo porque el sistema excluye video pesado y funciona en un servidor pequeño.
+
+\textbf{Impacto ambiental y desarrollo sostenible.} La plataforma sustituye PDF impresos y sesiones presenciales repetidas por contenido digital reutilizable, y el diseño ligero (imágenes comprimidas, sin streaming de video, fuentes servidas localmente) reduce el consumo de datos y de cómputo. El efecto ambiental es positivo pero pequeño y no se cuantificó. El análisis completo está en la sección~\ref{sec:impacto}.
+
+\subsection{Alcance y limitaciones del sistema}
+\textbf{Incluido (MVP).} Autenticación interna por roles; creación, edición y publicación de capacitaciones; constructor de slides con texto, imágenes, listas, avisos y botones; vista previa; catálogo y visor públicos; áreas y puestos; rutas de onboarding secuenciadas; registro y activación de colaboradores; panel personal; avance persistente; microtests formativos; supervisión de avance.
+
+\textbf{Excluido (§3.2 del informe de proceso).} Venta de cursos y pagos; aulas virtuales y videoconferencia; certificados académicos oficiales; video pesado; varios idiomas; migración de datos históricos.
+
+\textbf{Limitaciones.}
+\begin{itemize}[leftmargin=*]
+  \item Al corte, cuatro historias del Sprint 2 (HU-009, 010, 011 y 014) tenían Pull Request abierto sin integrar y HU-015 no tenía código.
+  \item No hay una URL de despliegue documentada: el requisito de sistema desplegado en la web debe verificarse antes de la exposición (\pendiente{Registrar la URL pública y comprobar el sistema en producción.}).
+  \item No hay control de asistencia presencial ni asignación formal de capacitadores: el autor de una capacitación es el administrador que la crea; se usa el avance por slide como proxy de participación.
+  \item La cobertura de pruebas no está medida: SonarQube la reporta en 0\,\% porque no se configuró el reporte de cobertura (Laboratorio 12), aunque existen 145 pruebas automáticas que pasan.
+\end{itemize}
+
+\subsection{Tecnologías utilizadas}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{4.2cm} Y}
+\toprule
+\textbf{Capa} & \textbf{Tecnología (versión)} & \textbf{Uso} \\
+\midrule
+Lenguaje & TypeScript 5 & Tipado de extremo a extremo entre modelos, API y componentes. \\
+Framework & Next.js 16.4 (App Router), React 19.2 & Server Components, Route Handlers y Client Components en un solo proceso. \\
+Base de datos & MongoDB Atlas & Colecciones documentales. \\
+Acceso a datos & Prisma 6.19 & ORM tipado con índices únicos y reglas \texttt{Restrict}/\texttt{Cascade}. \\
+Autenticación & \texttt{jose} 6 (JWT HS256), \texttt{bcryptjs} 3 & Sesión firmada y contraseñas con hash. \\
+Validación & \texttt{zod} 4 & Esquemas de entrada en el servidor. \\
+Estilos & Tailwind CSS 4 & Sistema de diseño de CGB Academy. \\
+Pruebas & \texttt{tsx --test}, Testing Library, happy-dom & Pruebas unitarias, de API y de interfaz (145 aprobadas, Laboratorio 12). \\
+Calidad & ESLint 9, SonarQube Community (Docker) & Reglas de complejidad, tamaño y nombres. \\
+Integración continua & GitHub Actions & \texttt{lint}, pruebas, \emph{build} y \texttt{npm audit} en cada Pull Request. \\
+Gestión & Jira Cloud, GitHub & Backlog, tablero Kanban, ramas y Pull Requests revisados. \\
+Despliegue previsto & Nixpacks, Dokploy sobre un VPS de 2 vCPU y 8 GB & Registrado en la matriz de riesgos (R10); sin URL verificada. \\
+\bottomrule
+\end{tabularx}
+\caption{Tecnologías y herramientas (versiones de \texttt{package.json}).}
+\end{table}
+
+\subsection{Público objetivo y beneficiarios}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.6cm} p{1.6cm} Y}
+\toprule
+\textbf{Actor} & \textbf{Relación} & \textbf{Influencia} & \textbf{Expectativa} \\
+\midrule
+Colaborador de CGB & Usuario interno & Alta & Completar su inducción sin fricción y retomar donde quedó. \\
+Administrador (operaciones académicas) & Gestor de contenidos y personas & Alta & Publicar guías, definir rutas y ver el avance. \\
+Estudiante o docente & Visitante público & Media & Encontrar una guía práctica sin crear cuenta. \\
+Directorio de CGB Academy & Patrocinador & Crítica & Estandarizar procesos y reducir el costo de la inducción. \\
+TI & Soporte técnico & Alta & Proteger datos y rutas privadas; mantener disponible lo público. \\
+Docente evaluador & Evaluador académico & Crítica & Rigor metodológico y software funcional. \\
+\bottomrule
+\end{tabularx}
+\caption{Beneficiarios y partes interesadas.}
+\end{table}
+La captura de necesidades se realizó mediante conversatorios con administración de ventas, TI y operaciones académicas, según lo reportado por el equipo (\texttt{informe/registro\_conversatorios.md}, corte 21/10/2026). El registro conserva el anonimato y no atribuye frases textuales.
+
+\subsection{Roles del equipo Scrum}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.6cm} Y}
+\toprule
+\textbf{Integrante} & \textbf{Rol y responsabilidades} \\
+\midrule
+Saire Bustamante, Edmil Jampier & \textbf{Product Owner} (Sprint 1) y \textbf{Product Owner y Scrum Master} (desde el Sprint 2): prioriza el backlog, valida criterios, aprueba la revisión del sprint y facilita las ceremonias. \\
+Barazorda Cuellar, Hector & \textbf{Scrum Master} en el Sprint 1; desarrollador desde el Sprint 2. \\
+Carpio Hermoza, Alex & Desarrollador: HU-001, HU-004, HU-007 y HU-013. \\
+Quispe Mamani, Domingo de Guzmán & Desarrollador: HU-002, HU-005, HU-008 y HU-010. \\
+Ticona Jancco, Ronaldo & Desarrollador: HU-003, HU-006, HU-009 y HU-011. \\
+\bottomrule
+\end{tabularx}
+\caption{Roles Scrum. Las asignaciones vigentes están en Jira; las de esta tabla reflejan la planificación de los Laboratorios 5 y 7 (HU-012 y HU-014 quedaron con Hector Barazorda).}
+\end{table}
+\nota{\textbf{Nota sobre el tamaño del equipo.} El enunciado indica grupos de cuatro personas; el equipo registrado tiene cinco integrantes (un Product Owner y cuatro desarrolladores). El docente debe confirmar si esto es aceptable para la evaluación individual.}

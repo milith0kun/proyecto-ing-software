@@ -1,0 +1,164 @@
+\section{Desarrollo por sprint}
+
+\subsection{Sprint 1: Capacitación y acceso}
+
+\subsubsection{Objetivo del sprint}
+Construir el núcleo operativo: acceso por roles, creación y publicación de capacitaciones con slides interactivos y consulta pública sin cuenta.
+
+\subsubsection{Sprint Planning}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Historias propuestas:} seis, 21 SP en total: HU-001 (3), HU-002 (5), HU-003 (5), HU-004 (3), HU-005 (3), HU-006 (2).
+  \item \textbf{Historias completadas:} las seis están integradas en \texttt{main}. En la revisión de Jira del 19/10/2026 cuatro figuraban en Hecho y HU-004 y HU-006 seguían en Revisión; el Laboratorio~7 registra una velocidad de 19 SP.
+  \item \textbf{Tareas realizadas:} cada historia se desglosó en cuatro subtareas: T1 pruebas (RED), T2 implementación (GREEN), T3 refactorización y T4 validación y Pull Request. Los commits del repositorio conservan esas etapas (por ejemplo, \texttt{HU-006 T1 RED}, \texttt{T2 GREEN}, \texttt{T3}).
+\end{itemize}
+
+\subsubsection{Desarrollo de las historias de usuario}
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.5cm} Y}
+\toprule
+\textbf{Historia} & \textbf{Funcionalidad implementada y criterios cumplidos} \\
+\midrule
+HU-001 Acceso & Formulario de ingreso con validación, mensaje único ante credenciales inválidas, redirección por rol (Administrador o Colaborador), cierre de sesión que revoca la sesión en el servidor, aviso de Bloq Mayús y opción de recordar el correo. Validación en \texttt{docs/HU001-VALIDACION.md}. \\
+HU-002 Crear capacitación & Panel de administración con creación y edición de capacitaciones (título, descripción, unidad, ámbito, categoría, duración), estado inicial Borrador. \\
+HU-003 Slides & Editor con texto, imágenes (carga y validación), listas, avisos y botones; orden editable; API protegida por rol Administrador. \\
+HU-004 Vista previa y publicación & CA-01 vista idéntica a la del usuario final sin alterar la base de datos; CA-02 publicar con al menos un slide completo y registrar la fecha; CA-03 rechazar publicar con cero slides (HTTP 400); CA-04 publicada y pública queda disponible sin sesión. 67 pruebas aprobadas, 14 nuevas de la historia. \\
+HU-005 Catálogo público & Listado y filtro por unidad y categoría solo con capacitaciones públicas y publicadas, con índice de base de datos para el catálogo. \\
+HU-006 Visor público & Recorrido secuencial con teclado, gesto táctil, barra de progreso y botón de cierre; accesibilidad básica. \\
+\bottomrule
+\end{tabularx}
+\caption{Historias del Sprint 1.}
+\end{table}
+
+\textbf{Impacto social, económico y ambiental.} El catálogo público pone orientación gratuita al alcance de estudiantes y docentes sin que deban crear una cuenta (sociedad). El contenido se crea una vez y se reutiliza, lo que reduce las explicaciones repetidas (economía). El contenido es ligero y no incluye video (ambiente).
+
+\textbf{Privacidad, seguridad y cumplimiento.} El catálogo y el visor públicos no recogen datos personales. El acceso interno usa una cookie \texttt{httpOnly} con un JWT firmado y una sesión persistida y revocable; las contraseñas se guardan con \emph{hash}. \emph{Brechas identificadas:} el inicio de sesión no limita los intentos fallidos y el código conserva un secreto de firma de reserva si falta la variable \texttt{AUTH\_SECRET} (propuesta HU-025). La opción \emph{Recordar correo} guarda el correo en el navegador y debería informarse en el aviso de privacidad (propuesta HU-023).
+
+\subsubsection{Resultados y entregables}
+Seis historias con código en \texttt{main}, esquema de datos con \texttt{User}, \texttt{Sesion}, \texttt{Capacitacion} y \texttt{Slide}, datos de ejemplo de CIIP, GEOMINA y BIOMEDIC, informe de proceso con 16 secciones y presentación del sprint.
+
+\subsubsection{Capturas del sistema}
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.32\textwidth}\centering\includegraphics[width=\linewidth]{capturas/captura_app_login.png}\\{\small Inicio de sesión}\end{minipage}
+\hfill
+\begin{minipage}{0.32\textwidth}\centering\includegraphics[width=\linewidth]{capturas/captura_app_catalogo.png}\\{\small Catálogo público}\end{minipage}
+\hfill
+\begin{minipage}{0.32\textwidth}\centering\includegraphics[width=\linewidth]{capturas/captura_app_capacitacion.png}\\{\small Visor de una capacitación}\end{minipage}
+\caption{Pantallas del Sprint 1.}
+\end{figure}
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\textwidth}\centering\includegraphics[width=\linewidth]{../../docs/evidencias-hu004/vista-previa.jpg}\\{\small Vista previa (HU-004)}\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}\centering\includegraphics[width=\linewidth]{../../docs/evidencias-hu004/atlas-publicada.jpg}\\{\small Capacitación publicada con datos de Atlas}\end{minipage}
+\caption{Evidencias de HU-004.}
+\end{figure}
+
+\subsubsection{Diagramas UML generados}
+Casos de uso (figura~\ref{fig:casouso}), secuencia del inicio de sesión (figura~\ref{fig:seclogin}) y estados de una capacitación (figura~\ref{fig:estados}), en el capítulo~IV.
+
+\subsubsection{Daily Scrum}
+\pendiente{El equipo no conservó actas escritas de los daily scrums. Evidencia indirecta disponible: historial de commits (1 al 7 de octubre) y cambios de estado en Jira. Para la versión final, adjuntar capturas del canal de mensajes del equipo o una tabla fecha, impedimento y acuerdo.}
+
+\subsubsection{Sprint Review}
+La revisión de Jira del 19/10/2026 mostró cuatro historias en Hecho y dos en Revisión, con WIP respetado en la columna Revisión (Laboratorio~5). \pendiente{Fecha de la reunión de revisión, asistentes y retroalimentación textual del Product Owner y de los usuarios.}
+
+\subsubsection{Sprint Retrospective}
+El informe de proceso registra tres acuerdos de mejora para el Sprint~2: (1) prototipar la interfaz directamente en código con el Product Owner el día~2; (2) ampliar las pruebas de API a casos de excepción, esquemas y tokens inválidos; (3) coordinar los esquemas de datos entre historias dependientes durante el Sprint Planning. Se evidencian en el Sprint~2: las pruebas de API crecieron y los modelos se acordaron antes de codificar (\texttt{docs/HU007-VALIDACION.md}).
+
+\subsection{Sprint 2: Onboarding}
+
+\subsubsection{Objetivo del sprint}
+Permitir que el administrador defina áreas, puestos y rutas de onboarding y registre colaboradores; que cada colaborador active su cuenta, consulte \emph{Mi Onboarding} y registre su avance; y dejar configurado el microtest formativo (Laboratorio~7). Duración: del 09/11 al 23/11/2026.
+
+\subsubsection{Sprint Planning}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Historias propuestas:} ocho, 32 SP. HU-013 y HU-014 (10 SP) se adelantaron del Sprint~3 al Sprint~2, con el Sprint~3 reducido a HU-015 (5 SP).
+  \item \textbf{Capacidad:} el Sprint~1 entregó 19 SP con tres desarrolladores (cerca de 6,3 SP por persona); con cuatro, la capacidad estimada es de unos 25 SP, de modo que el compromiso de 32 SP fue un 28\,\% superior (Laboratorio~7). Es un riesgo que la matriz registró como R01.
+  \item \textbf{Historias completadas (integradas en \texttt{main}):} HU-007 el 17/11; HU-008, HU-012 y HU-013 el 18/11: 16 SP de 32.
+  \item \textbf{Historias no integradas:} HU-009, HU-010, HU-011 y HU-014 tenían Pull Request abierto al 07/12 y lo siguen teniendo al 21/12 (16 SP).
+  \item \textbf{Reparto:} Jira concentraba 15 SP en una persona y ninguno en otra; se reasignaron cuatro historias y sus 16 subtareas para equilibrar la carga (Laboratorio~7).
+\end{itemize}
+
+\subsubsection{Desarrollo de las historias de usuario}
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.5cm} Y}
+\toprule
+\textbf{Historia} & \textbf{Funcionalidad y criterios} \\
+\midrule
+HU-007 Áreas y puestos & Alta, edición y desactivación de áreas y puestos con unicidad por nombre normalizado (sin tildes ni mayúsculas, también ante solicitudes simultáneas, HTTP 409) y bloqueo del borrado de un área con puestos (\texttt{Restrict}). Decisión del PO registrada en CGB-31: un área se desactiva, no se borra en cascada (RNF-010). Evidencias de interfaz con datos de Atlas, a 375 px y con rechazo de duplicados. \\
+HU-008 Rutas & CA-01 ruta nueva en Borrador vinculada a un área o puesto; CA-02 secuencia correlativa de capacitaciones publicadas (rechaza borradores y repetidas); CA-03 el paso 2 no inicia hasta completar el paso 1 (regla de dominio); CA-04 activación solo con al menos una capacitación asociada. Una ruta activa no admite cambios de secuencia (decisión de control de cambios, pendiente de ratificar por el PO en Jira). 9 pruebas propias; suite de 77 aprobadas. \\
+HU-012 Avance & CA-01 guardar avance por slide; CA-02 reanudar en el último slide confirmado; CA-03 finalización y prerrequisitos; CA-04 privacidad (sin sesión, aislamiento entre cuentas, origen ajeno); CA-05 integridad (repetir no suma ni duplica; porcentaje máximo 100\,\%), con control de concurrencia. 122 pruebas aprobadas al integrar. \\
+HU-013 Configurar microtest & Preguntas de opción múltiple con retroalimentación, nota mínima, intentos máximos y límite de tiempo opcional; la respuesta correcta nunca se envía al navegador antes de calificar; 134 de 134 pruebas aprobadas, 12 propias. \\
+HU-009 a HU-011, HU-014 & Implementadas en ramas con Pull Request abierto: registro de colaboradores con asignación de ruta, activación mediante token de un solo uso, panel \emph{Mi Onboarding} y ejecución del microtest. \textbf{No se cuentan como completadas.} \\
+\bottomrule
+\end{tabularx}
+\caption{Historias del Sprint 2.}
+\end{table}
+
+\textbf{Impacto social, económico y ambiental.} El onboarding por rutas reemplaza reuniones y documentos sueltos: cada persona recibe la secuencia de su puesto y retoma donde quedó (economía y sociedad). El microtest es formativo y no genera ranking ni sanción (ética). \emph{Hipótesis sin medir:} reducción del tiempo de inducción; se podrá medir con las estadísticas de HU-015 y la propuesta HU-022.
+
+\textbf{Privacidad, seguridad y cumplimiento.} El avance es un dato personal. Se asocia siempre a la sesión (no a lo que envía el navegador), se informa a la persona que su posición se guarda y una cuenta no puede ver el avance de otra. Los datos de personas se minimizan: nombre, correo y puesto; la decisión de retirar el DNI consta en la rama de CGB-46. Las claves externas hacia usuarios, avances y calificaciones usan \texttt{Restrict} para no destruir el historial en silencio. \emph{Brechas:} no hay aviso de privacidad ni consentimiento registrado, ni mecanismo para ejercer derechos sobre los datos (propuestas HU-023 y HU-024).
+
+\subsubsection{Resultados y entregables}
+Cuatro historias integradas (16 SP), cuatro con Pull Request pendiente (16 SP). Documentación de arquitectura, requisitos aplicados, gestión de configuración, Definition of Done, integración continua con \emph{lint}, pruebas, \emph{build} y auditoría de dependencias, y actualización de \texttt{next}, \texttt{zod} y \texttt{happy-dom} por vulnerabilidades (CGB-79). Fuentes servidas localmente para que el \emph{build} no dependa de la red (CGB-80).
+
+\subsubsection{Capturas del sistema}
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\textwidth}\centering\includegraphics[width=\linewidth]{../../docs/evidencias-hu007/01-area-creada.png}\\{\small Área creada (HU-007)}\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}\centering\includegraphics[width=\linewidth]{../../docs/evidencias-hu008/ca02-secuencia.png}\\{\small Secuencia de pasos de una ruta (HU-008)}\end{minipage}
+\caption{Evidencias de HU-007 y HU-008 (navegador con MongoDB Atlas, 18/11/2026).}
+\end{figure}
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\textwidth}\centering\includegraphics[width=\linewidth]{../../docs/evidencias-hu012/03-reanudar-en-slide-2.png}\\{\small Reanudar en el último slide (HU-012)}\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}\centering\includegraphics[width=\linewidth]{../../docs/evidencias-hu013/01-constructor-preguntas.png}\\{\small Constructor de preguntas (HU-013)}\end{minipage}
+\caption{Evidencias de HU-012 y HU-013.}
+\end{figure}
+\figura{capturas/captura_jira_tablero_16nov.png}{Tablero de Jira el 16/11/2026: la columna Hecho corresponde al Sprint~1.}{0.9}
+
+\subsubsection{Diagramas UML generados}
+Secuencia de guardado de avance (figura~\ref{fig:secprog}), actividad del flujo de incorporación (figura~\ref{fig:actividad}) y modelo de clases y de datos (figuras~\ref{fig:clases} y \ref{fig:er}).
+
+\subsubsection{Daily Scrum}
+Evidencia objetiva del seguimiento diario: el historial de Jira muestra que el primer cambio de estado ocurrió el 15/11 (CGB-56 y CGB-66) y que el 16/11 se movieron CGB-31, 36, 41 y 46; entre el 09 y el 14/11 no hubo movimientos. Esto indica que el seguimiento diario no se reflejó en Jira. \pendiente{Actas o capturas de las reuniones diarias del Sprint~2.}
+
+\subsubsection{Sprint Review}
+No hay acta de la revisión con el Product Owner. La revisión técnica consta en los Pull Requests (aprobación de otra persona, comentarios resueltos) y en las validaciones por historia (\texttt{docs/HU007} a \texttt{HU013-VALIDACION.md}). \pendiente{Acta de la Sprint Review: fecha, asistentes, historias aceptadas o rechazadas y retroalimentación.}
+
+\subsubsection{Sprint Retrospective}
+Del Laboratorio~11:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Dificultades:} el trabajo empezó tarde; las historias se integraron en bloque (cuatro en dos días); cuatro quedaron con Pull Request abierto; Jira y GitHub mostraron avances distintos por no actualizar Jira el mismo día.
+  \item \textbf{Mejoras acordadas:} integrar las historias poco a poco durante el sprint; actualizar Jira el mismo día; revisar e integrar los Pull Requests abiertos antes de empezar historias nuevas.
+\end{itemize}
+\figura{figuras/fig_burndown_sprint2.png}{Burndown del Sprint~2 reconstruido con las fechas reales de apertura y fusión de los Pull Requests (GitHub, hora de Lima). La línea de referencia es teórica; no es el burndown de Jira.}{0.9}
+La figura muestra que los ocho Pull Requests del sprint se abrieron en menos de un día (17 y 18/11) y que solo la mitad de los puntos llegó a \texttt{main}. La figura~\ref{fig:lineapr} sitúa cada Pull Request en el calendario y la figura~\ref{fig:prsint} los cuenta por integrante.
+\figural{figuras/fig_linea_tiempo_pr.png}{Vida de cada Pull Request de historia, de su apertura a su fusión o hasta el 21/12/2026 (GitHub). La banda azul es el Sprint~2 registrado en Jira.}{1.0}{fig:lineapr}
+\figural{figuras/fig_prs_integrante.png}{Pull Requests por integrante (26 en total). Es un conteo de GitHub y no mide el esfuerzo ni las revisiones realizadas.}{0.82}{fig:prsint}
+
+\subsection{Sprint 3: supervisión de avance (en curso) y propuesta}
+\textbf{Objetivo.} Cerrar los Pull Requests del Sprint~2 e implementar HU-015 (consultar el avance de colaboradores, 5 SP). \textbf{Estado al corte:} HU-015 sin código; PR \#11, \#13, \#18 y \#26 abiertos. \textbf{Propuesta cargada en Jira (21/12/2026).} El sprint, que solo contenía HU-015, se renombró «Sprint 3: Supervisión, sesiones y privacidad» y se le sumaron HU-016, HU-025 y HU-023 (13 SP nuevos; 18 SP en total), porque no dependen de historias de sprints posteriores. HU-015 no se modificó. \pendiente{Fecha de inicio y de cierre del Sprint~3 (Jira no registra fechas para él al 21/12/2026) y estado de Jira de las historias distintas de HU-009, 010, 014 y 015 posterior al 16/11/2026.}
+
+\subsection{Sprints 3 y 4 y backlog: plan propuesto para las historias nuevas}\label{sec:sprint45}
+Con el enunciado como referencia se levantó una matriz de cobertura funcional (Anexo~D): el sistema cubre usuarios, capacitaciones, evaluaciones formativas y parte de los participantes, pero no programación de sesiones, inscripción, capacitadores, asistencia, certificados, avisos ni estadísticas de asistencia. A eso se suman tres historias éticas y de seguridad importantes. Son diez historias nuevas, 60 SP en total, con pesos de 3 a 13 calibrados contra historias equivalentes de HU-001 a HU-015 (que usan 2, 3 y 5; 8 y 13 superan todo lo hecho hasta ahora) (HU-021, con correo y tarea programada, es la mayor y conviene dividirla). Son estimaciones \textbf{provisionales} hechas por el asistente, todavía sin Planning Poker del equipo, y pueden cambiar. Siete se reparten entre el Sprint~3 existente (18 SP con HU-015) y un Sprint~4 nuevo (21 SP), con una historia por persona y sprint, cerca de la capacidad observada. Las otras tres (HU-020, HU-021 y HU-022, 26 SP) quedan en el \emph{backlog}: dependen de todo lo anterior y de decisiones abiertas del Product Owner, así que no se propone un Sprint~5. Ninguna historia existente se reabre. El orden respeta los bloqueos de Jira: HU-017 y HU-018 dependen de HU-016; HU-019 de HU-017 y HU-018; HU-020, HU-021 y HU-022 de las anteriores.
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.6cm} Y p{1cm}}
+\toprule
+\textbf{Sprint} & \textbf{Historias propuestas} & \textbf{SP} \\
+\midrule
+3 (junto con HU-015, 5 SP) & HU-016 Programar sesión (5), HU-025 Proteger el acceso (5), HU-023 Aviso de privacidad (3) & 13 nuevos (18 en total) \\
+4 & HU-017 Inscribir participantes (5), HU-018 Capacitadores (5), HU-019 Asistencia (3), HU-024 Derechos sobre los datos y baja (8) & 21 \\
+Backlog & HU-020 Certificado (8), HU-021 Confirmación, recordatorios y avisos (13), HU-022 Estadísticas (5) & 26 \\
+\bottomrule
+\end{tabularx}
+\caption{Plan de sprints propuesto (no aprobado por el Product Owner; las historias están cargadas en Jira desde el 21/12/2026 y asignadas a los Sprints 3 y 4, que son futuros y no tienen fechas, o dejadas en el backlog). Los responsables también son una propuesta.}
+\end{table}
+\nota{\textbf{Calendario.} La exposición es el 23/12/2026; dos sprints de dos semanas no caben antes. Este plan se presenta como evolución del Product Backlog. Los responsables asignados en Jira (cuatro desarrolladores, de 3 a 13 SP en los sprints y hasta 13 SP en el backlog; el Product Owner y Scrum Master no tiene historias asignadas) son una propuesta de reparto, no un acuerdo del equipo. El plan se ejecutará solo si el docente concede más tiempo o como trabajo posterior al curso.}

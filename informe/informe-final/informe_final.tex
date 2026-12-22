@@ -1,0 +1,122 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper, top=2.4cm, bottom=2.4cm, left=2.8cm, right=2.4cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.12}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,format=plain}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{pdflscape}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{navy}{HTML}{092A60}
+\definecolor{acero}{HTML}{146287}
+\definecolor{ambar}{HTML}{E0A030}
+\definecolor{claro}{HTML}{F3F6FA}
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small UNSAAC -- IF614 -- Ingeniería de Software I}
+\fancyhead[R]{\small CGB Academy -- Informe final}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{14pt}
+
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{acero}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{navy}}{\thesubsubsection}{0.6em}{}
+
+\lstset{basicstyle=\ttfamily\scriptsize, backgroundcolor=\color{claro}, frame=single, rulecolor=\color{navy!40},
+  breaklines=true, columns=fullflexible, keepspaces=true, showstringspaces=false, inputencoding=utf8, extendedchars=true,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1}
+
+% Figuras y avisos
+\newcommand{\figura}[3]{\begin{figure}[H]\centering\includegraphics[width=#3\textwidth]{#1}\caption{#2}\end{figure}}
+\newcommand{\figural}[4]{\begin{figure}[H]\centering\includegraphics[width=#3\textwidth]{#1}\caption{#2}\label{#4}\end{figure}}
+\newcommand{\pendiente}[1]{\par\medskip\noindent\fcolorbox{ambar}{ambar!10}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{Pendiente de evidencia.} #1}}\par\medskip}
+\newcommand{\nota}[1]{\par\medskip\noindent\fcolorbox{acero}{claro}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small #1}}\par\medskip}
+\newcommand{\hu}[1]{\textbf{HU-#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+\begin{document}
+
+% ===================== PORTADA =====================
+\begin{titlepage}
+  \centering
+  {\scshape\Large Universidad Nacional de San Antonio Abad del Cusco\par}
+  \vspace{0.15cm}
+  {\scshape\normalsize Facultad de Ingeniería Eléctrica, Electrónica, Informática y Mecánica\par}
+  {\scshape\normalsize Programa Académico de Ingeniería Informática y de Sistemas\par}
+  \vspace{0.4cm}
+  \includegraphics[height=3cm]{unsaac_logo.png}\par
+  \vspace{0.4cm}
+  {\large\textbf{IF614 -- Ingeniería de Software I}\par}
+  {\normalsize Proyecto semestral 2026-2\par}
+  \vspace{0.3cm}
+  \rule{\linewidth}{0.5mm}\\[0.25cm]
+  {\LARGE\bfseries Diseño e Implementación de un Sistema\\[0.1cm] de Gestión de Capacitaciones\par}
+  \vspace{0.15cm}
+  {\Large\bfseries\color{acero} CGB Academy -- Centro de Capacitación e Inducción\par}
+  \vspace{0.1cm}
+  {\large\textit{Informe final}\par}
+  \rule{\linewidth}{0.5mm}\\[0.4cm]
+  \textbf{Docentes responsables:} Jisbaj Gamarra Salas, Benjamín Espejo Álvarez, Lisha Sabah Diaz Caceres\\[0.35cm]
+  \textbf{Atributo del graduado evaluado:} AG-C01 \emph{El Profesional y el Mundo}\\[0.35cm]
+  \textbf{Equipo Scrum}\\[0.15cm]
+  \begin{tabular}{ll}
+    Saire Bustamante, Edmil Jampier & Product Owner y Scrum Master (desde el Sprint 2) \\
+    Barazorda Cuellar, Hector & Desarrollador (Scrum Master en el Sprint 1) \\
+    Carpio Hermoza, Alex & Desarrollador \\
+    Quispe Mamani, Domingo de Guzmán & Desarrollador \\
+    Ticona Jancco, Ronaldo & Desarrollador \\
+  \end{tabular}\\[0.4cm]
+  \textbf{Repositorio:} \url{https://github.com/milith0kun/proyecto-ing-software}\\
+  \textbf{Backlog:} Jira Cloud, proyecto CGB
+  \vfill
+  \fcolorbox{ambar}{ambar!10}{\parbox{0.92\linewidth}{\small\textbf{Corte de los datos.} Jira hasta el 16/11/2026 (más una consulta del 21/12/2026 sobre sprints, HU-009 a HU-015 y la carga de HU-016 a HU-025) y GitHub hasta el 07/12/2026 (Laboratorios 7, 8 y 11), con el estado de los Pull Requests reverificado el 21/12/2026; código de la rama \texttt{main} al 21/12/2026. Lo que ocurrió después se marca como \emph{pendiente de evidencia}; no se da por hecho.}}\\[0.4cm]
+  {\large Cusco, Perú -- diciembre de 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+
+\section*{Cómo leer este informe: convención de evidencia}
+\addcontentsline{toc}{section}{Cómo leer este informe: convención de evidencia}
+Para no presentar como ocurrido lo que no ocurrió, cada afirmación de estado usa una de estas etiquetas:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Verificado:} se comprobó en el código de \texttt{main}, en el historial de Git, en un laboratorio entregado o en una extracción de Jira con fecha.
+  \item \textbf{Propuesta:} está en un documento del repositorio pero no está aprobada por el Product Owner (por ejemplo, las historias HU-016 a HU-025: están cargadas en Jira desde el 21/12/2026 y asignadas a los Sprints 3 y 4 o dejadas en el backlog, aún sin fechas, pero no aprobadas).
+  \item \textbf{Pendiente de evidencia:} es un dato que solo tiene el equipo (daily scrums, entrevistas, revisiones con el PO, despliegue) y que no consta en el repositorio. Aparece en un recuadro ámbar.
+\end{itemize}
+Las normas legales se mencionan como referencia para orientar el análisis; este informe no es asesoría jurídica ni declara cumplimiento legal.
+
+\input{cap1}
+\input{cap2}
+\input{cap3}
+\input{cap4}
+\input{cap5}
+\input{cap6}
+\input{cap7}
+
+\end{document}
