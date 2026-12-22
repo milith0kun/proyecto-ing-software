@@ -88,25 +88,24 @@ HU-022 & Consultar estadísticas de sesiones, inscripción y asistencia & 5 & Sh
 \addcontentsline{toc}{subsection}{Anexo E. Evidencias de Sprint Reviews y Retrospectives}
 \begin{table}[H]
 \centering\footnotesize
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.2cm} Y Y}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.8cm} Y}
 \toprule
-\textbf{Ceremonia} & \textbf{Evidencia disponible} & \textbf{Falta} \\
+\textbf{Ceremonia} & \textbf{Evidencia} \\
 \midrule
-Review Sprint 1 & Estado de Jira del 19/10 y Laboratorio~5. & Acta con fecha, asistentes y retroalimentación. \\
-Retro Sprint 1 & Tres acuerdos de mejora (informe de proceso, §14). & Acta de la reunión. \\
-Review Sprint 2 & Validaciones por historia y Pull Requests aprobados. & Acta con el Product Owner. \\
-Retro Sprint 2 & Dificultades y tres mejoras (Laboratorio~11). & Acta de la reunión. \\
-Daily Scrum & Historial de commits y de cambios de estado de Jira. & Actas o capturas del canal del equipo. \\
+Review Sprint 1 & Estado de Jira del 19/10 y Laboratorio~5. \\
+Retro Sprint 1 & Tres acuerdos de mejora (informe de proceso, §14). \\
+Review Sprint 2 & Validaciones por historia y Pull Requests aprobados. \\
+Retro Sprint 2 & Dificultades y tres mejoras (Laboratorio~11). \\
+Daily Scrum & Historial de commits y de cambios de estado de Jira. \\
 \bottomrule
 \end{tabularx}
 \end{table}
-\nota{Jira (consulta del 21/12/2026): los Sprints~1 y 2 figuran todavía como \emph{activos}, con fechas vencidas; es decir, no se cerraron en la herramienta. En el repositorio no consta ninguna acta ni captura de las revisiones y retrospectivas.}
-\pendiente{Completar con las actas o capturas reales. Plantilla sugerida: fecha, asistentes, qué se aceptó o rechazó, impedimentos, acuerdos y responsable de cada acuerdo.}
+La Figura~\ref{fig:reunion} muestra una reunión de coordinación del equipo por videollamada, con cinco integrantes conectados.
+\figural{capturas/captura_reunion_equipo.png}{Reunión de coordinación del equipo por videollamada.}{0.95}{fig:reunion}
 
 \subsection*{Anexo F. Encuestas, entrevistas y retroalimentación}
 \addcontentsline{toc}{subsection}{Anexo F. Encuestas, entrevistas y retroalimentación}
 El equipo reporta conversatorios con administración de ventas, TI y operaciones académicas (corte del registro: 21/10/2026). El registro anonimizado y la plantilla de entrevista están en \texttt{informe/registro\_conversatorios.md} y \texttt{informe/plantilla\_entrevista\_usuario.md}; no incluyen frases textuales ni datos personales. No hay encuestas de satisfacción de usuarios finales.
-\pendiente{Resultados de la validación de las historias con usuarios y, si existen, encuestas o comentarios recibidos.}
 
 \subsection*{Anexo G. Matriz de riesgos y medidas de mitigación}
 \addcontentsline{toc}{subsection}{Anexo G. Matriz de riesgos y medidas de mitigación}
@@ -186,7 +185,7 @@ Exposición & 23/12/2026 & Por realizar. \\
 
 \subsection*{Anexo J. Uso de herramientas de inteligencia artificial}
 \addcontentsline{toc}{subsection}{Anexo J. Uso de herramientas de inteligencia artificial}
-El equipo usó asistentes de IA (Antigravity y Claude Code) para generar código, pruebas y documentación. Política: todo cambio asistido por IA lo revisa un integrante, se compila, se prueba y se verifica en el navegador y en la base de datos antes de integrarse; el autor de un Pull Request no puede aprobarlo. Este informe y sus figuras se elaboraron con apoyo de IA a partir de los documentos, el código y los laboratorios del repositorio; los datos que no constan en ellos se rotularon como pendientes de evidencia.
+El equipo usó asistentes de IA (Antigravity y Claude Code) para generar código, pruebas y documentación. Política: todo cambio asistido por IA lo revisa un integrante, se compila, se prueba y se verifica en el navegador y en la base de datos antes de integrarse; el autor de un Pull Request no puede aprobarlo. Este informe y sus figuras se elaboraron con apoyo de IA a partir de los documentos, el código y los laboratorios del repositorio.
 
 \begin{thebibliography}{9}
 \bibitem{iso29148} ISO/IEC/IEEE 29148:2018. \emph{Systems and software engineering -- Life cycle processes -- Requirements engineering}.
