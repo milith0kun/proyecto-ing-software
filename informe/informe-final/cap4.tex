@@ -1,0 +1,130 @@
+\section{Diseño y arquitectura del sistema}
+
+\subsection{Arquitectura general}
+El sistema es un \textbf{monolito modular en capas con MVC web}: una sola aplicación Next.js (App Router) que sirve la interfaz y la API, con acceso a MongoDB Atlas mediante Prisma. Se descartaron los microservicios porque el equipo es pequeño, hay una sola versión activa y el costo operativo sería desproporcionado; se migraría solo si el rendimiento o el ritmo de entregas lo exigieran (\texttt{docs/ARQUITECTURA.md}).
+
+\textbf{Regla de capas.} La capa $n$ solo usa la capa $n-1$: la vista llama al controlador, este al servicio, el servicio al dominio y al repositorio, y solo el repositorio habla con Prisma. La regla se verifica con tres comandos \texttt{git grep} que deben salir vacíos para código nuevo.
+
+\figural{figuras/fig_arquitectura_capas.png}{Arquitectura en capas y elementos transversales de seguridad.}{0.9}{fig:capas}
+\figural{figuras/fig_componentes.png}{Componentes por módulo e historia. Borde ámbar: con Pull Request abierto; gris: planificado.}{0.92}{fig:comp}
+\figural{figuras/fig_despliegue.png}{Vista de despliegue.}{0.92}{fig:desp}
+
+\subsection{Modelo de base de datos}
+La base es documental (MongoDB). Las colecciones de \texttt{main} son: \texttt{users}, \texttt{sesiones}, \texttt{capacitaciones}, \texttt{slides}, \texttt{progreso\_capacitaciones}, \texttt{evaluaciones}, \texttt{intentos\_evaluacion}, \texttt{areas}, \texttt{puestos\_trabajo}, \texttt{rutas\_onboarding} y \texttt{pasos\_ruta}. Las preguntas del microtest van embebidas en la evaluación. La colección de colaboradores (HU-009 y HU-010) está en Pull Requests y no figura.
+
+\figural{figuras/fig_er_academico.png}{Diagrama entidad-relación (1/2): usuarios, sesiones, capacitaciones, avance y evaluaciones. Entre paréntesis, la regla de borrado de Prisma.}{1.0}{fig:er}
+\figural{figuras/fig_er_organizacion.png}{Diagrama entidad-relación (2/2): áreas, puestos, rutas de onboarding y sus pasos.}{0.5}{fig:er2}
+
+\textbf{Decisiones de integridad.}
+\begin{itemize}[leftmargin=*]
+  \item \texttt{onDelete: Restrict} hacia usuarios, avances, calificaciones y capacitaciones: borrar no destruye el historial en silencio (RNF-010).
+  \item \texttt{Cascade} solo para partes que pertenecen por completo a su padre (slides de una capacitación, pasos de una ruta, sesiones de un usuario).
+  \item Unicidad en la base y no solo en el servicio: \texttt{(usuarioId, capacitacionId)} en el avance, \texttt{(usuario, evaluación, número)} en los intentos, \texttt{nombreClave} en áreas y puestos; los errores \texttt{P2002} se traducen a HTTP 409.
+  \item Un índice compuesto \texttt{(ámbito, estado, fecha)} acelera el catálogo público.
+\end{itemize}
+
+\textbf{Script relevante} (fragmento de \texttt{prisma/schema.prisma}):
+\begin{lstlisting}
+model ProgresoCapacitacion {
+  id               String       @id @default(auto()) @map("_id") @db.ObjectId
+  usuarioId        String       @db.ObjectId
+  usuario          User         @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  capacitacionId   String       @db.ObjectId
+  capacitacion     Capacitacion @relation(fields: [capacitacionId], references: [id], onDelete: Restrict)
+  ultimoSlide      Int          @default(1)      // punto de reanudacion
+  slidesConfirmados Int[]       @default([])     // conjunto sin duplicados
+  estado           String       @default("EN_CURSO")  // EN_CURSO | COMPLETADA
+  completadaEn     DateTime?
+  @@unique([usuarioId, capacitacionId])
+  @@map("progreso_capacitaciones")
+}
+\end{lstlisting}
+
+\subsection{Modelo UML general consolidado}
+\textbf{Casos de uso.} Tres actores funcionales (Público, Colaborador y Administrador); ventas, TI y operaciones académicas son partes interesadas, no actores con permisos.
+\figural{figuras/fig_casos_uso.png}{Diagrama de casos de uso con el estado de cada historia.}{0.95}{fig:casouso}
+\figural{figuras/fig_clases.png}{Diagrama de clases del dominio académico (entidades del esquema Prisma). Los valores de los campos de estado se indican en cada clase.}{0.9}{fig:clases}
+\figural{figuras/fig_clases_progreso.png}{Clases y módulos del flujo de avance (HU-012) por capa: controlador, servicio, reglas de dominio y repositorio.}{0.9}{fig:clasesprog}
+
+\textbf{Secuencia.} El inicio de sesión devuelve el mismo mensaje ante cualquier fallo y compara un \emph{hash} de reserva cuando la cuenta no existe, para no revelar si el correo está registrado. El guardado del avance obtiene la identidad de la sesión.
+\figural{figuras/fig_secuencia_login.png}{Diagrama de secuencia del inicio de sesión (HU-001).}{0.95}{fig:seclogin}
+\figural{figuras/fig_secuencia_progreso.png}{Diagrama de secuencia del guardado de avance (HU-012).}{0.97}{fig:secprog}
+
+\textbf{Actividades y estados.}
+\figural{figuras/fig_actividad_onboarding.png}{Diagrama de actividades del flujo de incorporación de un colaborador (HU-009, HU-010, HU-011, HU-012 y HU-014).}{0.97}{fig:actividad}
+\figural{figuras/fig_estados.png}{Máquinas de estado de la capacitación, del avance del colaborador y de la ruta de onboarding.}{0.9}{fig:estados}
+
+\textbf{Mapa de navegación y control de acceso.} Las rutas públicas no exigen sesión; \texttt{proxy.ts} protege \texttt{/admin} y \texttt{/colaborador}, y \texttt{destinoPorRol} decide el destino tras el inicio de sesión. Las secciones del administrador regresan a la biblioteca de capacitaciones; el enlace entre las demás secciones no se dibuja porque no se pudo comprobar en el código.
+\figural{figuras/fig_navegacion.png}{Rutas de la aplicación por nivel de acceso, según \texttt{src/app} y \texttt{src/proxy.ts} de \texttt{main}.}{0.85}{fig:nav}
+
+\subsection{Patrones de diseño aplicados}
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3cm} >{\raggedright\arraybackslash}p{4.4cm} Y}
+\toprule
+\textbf{Patrón} & \textbf{Dónde} & \textbf{Para qué} \\
+\midrule
+Singleton & \texttt{src/lib/prisma.ts} & Una sola conexión reutilizada ante recargas en desarrollo. \\
+MVC web / capas & \texttt{page.tsx}, \texttt{route.ts}, servicios & Separar presentación, control y reglas. \\
+Service Layer & \texttt{servicio-*.ts} & Casos de uso sin conocer HTTP ni Prisma. \\
+Repository & \texttt{repositorio-*.ts}, \texttt{*-prisma.ts} & Único punto de acceso a datos; facilita probar con dobles. \\
+Adapter & \texttt{*-http.ts}, \texttt{respuestas-http.ts} & Traducir errores de dominio a códigos HTTP. \\
+Domain Error & \texttt{ErrorOrganizacion}, \texttt{ErrorProgreso}, \texttt{ErrorRutaOnboarding} & El servicio lanza un error propio; el adaptador decide el código. \\
+Control de concurrencia optimista & \texttt{repositorio-progreso.ts} & Reintentar sin perder ni duplicar avance. \\
+\bottomrule
+\end{tabularx}
+\caption{Patrones aplicados.}
+\end{table}
+La deuda reconocida es que doce archivos anteriores a la convención aún importan Prisma directamente; se migran cuando una historia los toca y ninguna historia nueva puede aumentarla.
+
+\subsection{Diseño de mecanismos de seguridad y privacidad}
+
+\subsubsection{Autenticación y autorización}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Contraseñas:} \emph{hash} unidireccional con bcrypt (costo 10 en los datos de ejemplo y 12 en el \emph{hash} de reserva). Las credenciales se validan con \texttt{zod}; se limita la longitud a 72 bytes, el máximo de bcrypt.
+  \item \textbf{Sesión:} JWT firmado HS256 con emisor y audiencia fijos y vencimiento de 8 horas, más una sesión persistida en la base: cerrar sesión la revoca en el servidor y un token válido sin sesión activa es rechazado.
+  \item \textbf{Cookie:} \texttt{httpOnly}, \texttt{sameSite=lax}, \texttt{Secure} cuando se sirve por HTTPS.
+  \item \textbf{Autorización:} \texttt{proxy.ts} es la primera barrera para \texttt{/admin} y \texttt{/colaborador}; los \emph{layouts} y los endpoints comprueban de nuevo la sesión y el rol. La identidad nunca se toma del cuerpo de la petición.
+  \item \textbf{Origen de las peticiones:} las operaciones que modifican datos exigen mismo origen (\texttt{Sec-Fetch-Site}, \texttt{Origin} o \texttt{Referer}), como defensa contra falsificación de peticiones.
+\end{itemize}
+
+\subsubsection{Gestión de roles y permisos}
+Dos roles internos: \texttt{ADMINISTRADOR} (crea y publica contenido, gestiona organización, rutas y microtests) y \texttt{COLABORADOR} (consulta su ruta y registra su propio avance). Los visitantes públicos solo acceden al catálogo y al visor de capacitaciones públicas y publicadas. Un rol de capacitador (HU-018) requiere aprobación del PO.
+
+\subsubsection{Protección de datos personales y seguridad de la información}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Minimización (RNF-007):} se tratan nombre, correo y puesto, más el avance y los resultados de microtests. El DNI se retiró por decisión del PO registrada en la rama de CGB-46; falta confirmarlo en \texttt{main}.
+  \item \textbf{Aislamiento:} una cuenta no ve el avance de otra; pruebas automáticas cubren el caso sin sesión, entre cuentas y con origen ajeno.
+  \item \textbf{Integridad:} la respuesta correcta de un microtest no viaja al navegador antes de calificar; los intentos tienen un índice único para no superar el máximo con solicitudes simultáneas.
+  \item \textbf{Secretos:} \texttt{DATABASE\_URL} y \texttt{AUTH\_SECRET} van en variables de entorno y el repositorio ignora \texttt{.env}. Las dependencias se auditan en cada Pull Request.
+\end{itemize}
+
+\subsubsection{Identificación y mitigación de riesgos de ciberseguridad}
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} Y >{\raggedright\arraybackslash}p{4.4cm}}
+\toprule
+\textbf{Amenaza} & \textbf{Control existente} & \textbf{Brecha y propuesta} \\
+\midrule
+Adivinar contraseñas & Mensaje único, \emph{hash} bcrypt, \emph{hash} de reserva. & Sin límite de intentos: HU-025. \\
+Falsificar sesiones & JWT firmado con emisor y audiencia; sesión revocable. & Existe un secreto de reserva en el código si falta \texttt{AUTH\_SECRET}: HU-025 exige fallar al arrancar. \\
+Falsificación de peticiones & Verificación de mismo origen y cookie \texttt{sameSite}. & En desarrollo la verificación se relaja para hosts locales; confirmar que no aplica en producción. \\
+Acceso a datos de otra persona & Identidad desde la sesión; pruebas de aislamiento. & Sin registro de auditoría: mejora futura. \\
+Inyección y entradas hostiles & Esquemas \texttt{zod}; Prisma parametriza consultas. & Sin cabeceras de seguridad (CSP): HU-025. \\
+Dependencias vulnerables & CI con \texttt{npm audit}; actualización CGB-79. & Revisión periódica. \\
+Pérdida de datos & Restricciones \texttt{Restrict} y respaldo de Atlas del proveedor. & Plan de respaldo y restauración sin probar: tarea técnica. \\
+Fuga por el navegador & Cookie \texttt{httpOnly}. & El correo recordado se guarda en el navegador; informarlo en el aviso de privacidad (HU-023). \\
+\bottomrule
+\end{tabularx}
+\caption{Amenazas, controles y brechas (la matriz completa de 18 riesgos está en el Anexo~G).}
+\end{table}
+
+\subsection{Escalabilidad, mantenimiento y evolución}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Escalabilidad:} el monolito en un servidor de 2 vCPU y 8 GB sirve a la escala de una organización mediana. Los puntos de crecimiento previstos son el índice del catálogo, la paginación de listados y, más adelante, extraer los avisos por correo a un servicio aparte. La carga real no se midió en producción.
+  \item \textbf{Mantenimiento:} documentación de arquitectura, reglas de nombres y de capas, y una Definition of Done común. El Laboratorio~12 redujo las líneas duplicadas de 103 a 28, los avisos de ESLint de 138 a 66 y la función más larga de 454 a 48 líneas, con 145 pruebas aprobadas.
+  \item \textbf{Evolución:} las historias HU-016 a HU-019 añaden entidades de sesión, inscripción, capacitador y asistencia como módulos con su propio servicio y repositorio, siguiendo la propiedad de datos por módulo.
+\end{itemize}
+\figura{figuras/fig_calidad.png}{Efecto de la refactorización sobre duplicación, avisos y complejidad (Laboratorio~12).}{0.88}
+\figura{figuras/fig_codigo_capas.png}{Tamaño real del código de \texttt{main} por capa, contado con \texttt{git grep -c} el 18/11/2026. Las pruebas equivalen aproximadamente al 31\,\% de las líneas del producto.}{0.95}
+\figura{capturas/sonar_despues.png}{SonarQube después de refactorizar (duplicación 0,2\,\%; cobertura sin configurar).}{0.7}
