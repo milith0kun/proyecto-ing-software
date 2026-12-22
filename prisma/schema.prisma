@@ -18,6 +18,7 @@ model User {
   sesiones  Sesion[]
   progresos ProgresoCapacitacion[]
   intentosEvaluacion IntentoEvaluacion[]
+  aceptacionesAviso AceptacionAviso[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -215,4 +216,17 @@ model PasoRuta {
   @@unique([rutaId, orden])
   @@unique([rutaId, capacitacionId])
   @@map("pasos_ruta")
+}
+
+// Constancia de aceptación del aviso de privacidad (HU-023). Una por usuario y versión.
+// Restrict: borrar un usuario no elimina en silencio la constancia.
+model AceptacionAviso {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  usuarioId  String   @db.ObjectId
+  usuario    User     @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  version    String
+  aceptadoEn DateTime @default(now())
+
+  @@unique([usuarioId, version])
+  @@map("aceptaciones_aviso")
 }

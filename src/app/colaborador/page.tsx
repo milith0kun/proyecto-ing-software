@@ -1,14 +1,12 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { sesionActual } from '@/lib/sesion';
+import { usuarioConAviso } from '@/lib/sesion';
 import { CerrarSesion } from '@/components/cerrar-sesion';
 import { MarcaCgb } from '@/components/institucional/MarcaCgb';
 import { PieCgb } from '@/components/institucional/PieCgb';
 import { UnidadesCgb } from '@/components/institucional/UnidadesCgb';
 
 export default async function PaginaColaborador() {
-  const usuario = await sesionActual();
-  if (!usuario) redirect('/login');
+  const usuario = await usuarioConAviso();
 
   const nombre = usuario.name || usuario.email;
 

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
-import { sesionActual } from '@/lib/sesion';
+import { usuarioConAviso } from '@/lib/sesion';
 import { consultarVistaPrevia } from '@/lib/consultar-vista-previa';
 import { ExperienciaCapacitacion } from '@/components/capacitaciones/ExperienciaCapacitacion';
 import { PublicarCapacitacion } from '@/components/capacitaciones/PublicarCapacitacion';
@@ -10,8 +10,7 @@ import { MarcoCapacitacion } from '@/components/capacitaciones/MarcoCapacitacion
 export const dynamic = 'force-dynamic';
 
 export default async function PaginaVistaPrevia({ params }: { params: Promise<{ id: string }> }) {
-  const usuario = await sesionActual();
-  if (!usuario) redirect('/login');
+  const usuario = await usuarioConAviso();
   if (usuario.role !== 'ADMINISTRADOR') redirect('/colaborador');
   const { id } = await params;
   const capacitacion = await consultarVistaPrevia(id, identificador => prisma.capacitacion.findUnique({ where: { id: identificador }, include: { slides: { orderBy: { orden: 'asc' } } } }));
