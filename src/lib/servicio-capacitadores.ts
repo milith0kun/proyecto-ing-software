@@ -10,8 +10,10 @@ import {
   type SesionAsignable,
   validarAsignacionCapacitadorASesion,
   validarAsignacionRolCapacitador,
+  validarRevocacionRolCapacitador,
   type VistaMiSesionCapacitador,
 } from './capacitadores';
+import { repositorioCapacitadoresPrisma } from './repositorio-capacitadores';
 
 export interface RepositorioCapacitadores {
   listarCuentasInternas(): Promise<CuentaAsignableCapacitador[]>;
@@ -26,12 +28,17 @@ export interface RepositorioCapacitadores {
     sesionId: string,
     capacitadorId: string,
     leidoEn?: Date,
+    autorId?: string,
+    anterior?: string,
   ): Promise<SesionAsignable>;
 }
 
 export async function listarCuentasParaCapacitador(
-  repositorio: RepositorioCapacitadores,
-): Promise<{ cuentas: CuentaAsignableCapacitador[]; capacitadoresActivos: CuentaAsignableCapacitador[] }> {
+  repositorio: RepositorioCapacitadores = repositorioCapacitadoresPrisma,
+): Promise<{
+  cuentas: CuentaAsignableCapacitador[];
+  capacitadoresActivos: CuentaAsignableCapacitador[];
+}> {
   const cuentas = await repositorio.listarCuentasInternas();
   const elegibles = cuentas.filter((c) => c.role !== 'ADMINISTRADOR');
   const capacitadoresActivos = elegibles.filter(
@@ -43,7 +50,7 @@ export async function listarCuentasParaCapacitador(
 export async function cambiarRolCapacitadorCuenta(
   usuarioId: string,
   nuevoRol: unknown,
-  repositorio: RepositorioCapacitadores,
+  repositorio: RepositorioCapacitadores = repositorioCapacitadoresPrisma,
 ): Promise<CuentaAsignableCapacitador> {
   const idLimpio = usuarioId.trim();
   if (!idLimpio) {
@@ -51,13 +58,22 @@ export async function cambiarRolCapacitadorCuenta(
   }
   const cuenta = await repositorio.buscarCuentaPorId(idLimpio);
   const rolValidado = validarAsignacionRolCapacitador(cuenta, nuevoRol);
+
+  if (cuenta!.role === rolValidado) {
+    return cuenta!;
+  }
+  if (cuenta!.role === 'CAPACITADOR' && rolValidado === 'COLABORADOR') {
+    const sesionesActuales = await repositorio.listarSesionesPorCapacitador(idLimpio);
+    validarRevocacionRolCapacitador(sesionesActuales);
+  }
   return repositorio.actualizarRolCuenta(idLimpio, rolValidado);
 }
 
 export async function designarCapacitadorEnSesion(
   sesionId: string,
   capacitadorId: unknown,
-  repositorio: RepositorioCapacitadores,
+  repositorio: RepositorioCapacitadores = repositorioCapacitadoresPrisma,
+  autorId = 'sistema',
 ): Promise<SesionAsignable> {
   const idSesion = sesionId.trim();
   const idCap = typeof capacitadorId === 'string' ? capacitadorId.trim() : '';
@@ -72,12 +88,21 @@ export async function designarCapacitadorEnSesion(
   ]);
 
   validarAsignacionCapacitadorASesion(sesion, capacitador, sesionesActuales);
-  return repositorio.asignarCapacitadorASesion(idSesion, idCap, sesion?.updatedAt);
+  if (sesion!.capacitadorId === idCap) {
+    return sesion!;
+  }
+  return repositorio.asignarCapacitadorASesion(
+    idSesion,
+    idCap,
+    sesion?.updatedAt,
+    autorId,
+    sesion?.capacitadorId ?? '',
+  );
 }
 
 export async function consultarMisSesionesCapacitador(
   capacitadorId: string,
-  repositorio: RepositorioCapacitadores,
+  repositorio: RepositorioCapacitadores = repositorioCapacitadoresPrisma,
 ): Promise<VistaMiSesionCapacitador[]> {
   const sesiones = await repositorio.listarSesionesPorCapacitador(capacitadorId);
   return filtrarMisSesionesCapacitador(sesiones, capacitadorId);
@@ -86,7 +111,7 @@ export async function consultarMisSesionesCapacitador(
 export async function consultarDetalleMiSesionCapacitador(
   sesionId: string,
   capacitadorId: string,
-  repositorio: RepositorioCapacitadores,
+  repositorio: RepositorioCapacitadores = repositorioCapacitadoresPrisma,
 ): Promise<VistaMiSesionCapacitador> {
   const idLimpio = sesionId.trim();
   if (!idLimpio) {

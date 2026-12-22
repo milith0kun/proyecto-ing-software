@@ -1,23 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-
-interface InscritoResumen {
-  nombre: string;
-  email: string;
-}
-
-interface MiSesion {
-  id: string;
-  capacitacionId: string;
-  capacitacionTitulo: string;
-  estado: string;
-  inicio: string;
-  fin: string;
-  modalidad: string | null;
-  lugarOEnlace: string | null;
-  inscritos: InscritoResumen[];
-}
+import {
+  consultarMisSesionesAsignadas,
+  type MiSesionCliente,
+} from '@/lib/capacitadores-cliente';
 
 function formatearFechaHoraLima(iso: string): string {
   try {
@@ -32,7 +19,7 @@ function formatearFechaHoraLima(iso: string): string {
 }
 
 export default function MisSesionesPanel() {
-  const [sesiones, setSesiones] = useState<MiSesion[]>([]);
+  const [sesiones, setSesiones] = useState<MiSesionCliente[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
 
@@ -40,12 +27,8 @@ export default function MisSesionesPanel() {
     setCargando(true);
     setError('');
     try {
-      const respuesta = await fetch('/api/colaborador/mis-sesiones', { cache: 'no-store' });
-      const datos = await respuesta.json();
-      if (!respuesta.ok || !datos.ok) {
-        throw new Error(datos.error || 'No pudimos cargar tus sesiones asignadas.');
-      }
-      setSesiones(Array.isArray(datos.sesiones) ? datos.sesiones : []);
+      const lista = await consultarMisSesionesAsignadas();
+      setSesiones(lista);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo conectar con el servidor.');
     } finally {

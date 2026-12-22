@@ -4,17 +4,14 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { CabeceraAdminCgb } from '@/components/institucional/CabeceraAdminCgb';
 import { PieCgb } from '@/components/institucional/PieCgb';
-
-interface CuentaCapacitador {
-  id: string;
-  email: string;
-  name: string | null;
-  role: string;
-  activo: boolean;
-}
+import {
+  consultarCuentasCapacitadores,
+  type CuentaCapacitadorCliente,
+  solicitarCambioRolCapacitador,
+} from '@/lib/capacitadores-cliente';
 
 export default function PanelCapacitadores() {
-  const [cuentas, setCuentas] = useState<CuentaCapacitador[]>([]);
+  const [cuentas, setCuentas] = useState<CuentaCapacitadorCliente[]>([]);
   const [cargando, setCargando] = useState(true);
   const [actualizandoId, setActualizandoId] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -23,12 +20,8 @@ export default function PanelCapacitadores() {
   const cargarCuentas = async () => {
     setCargando(true);
     try {
-      const respuesta = await fetch('/api/capacitadores', { cache: 'no-store' });
-      const datos = await respuesta.json();
-      if (!respuesta.ok || !datos.ok) {
-        throw new Error(datos.error || 'No se pudo cargar la lista de cuentas.');
-      }
-      setCuentas(Array.isArray(datos.cuentas) ? datos.cuentas : []);
+      const lista = await consultarCuentasCapacitadores();
+      setCuentas(lista);
       setError('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo conectar con el servidor.');
@@ -44,20 +37,15 @@ export default function PanelCapacitadores() {
     return () => window.clearTimeout(t);
   }, []);
 
-  const cambiarRol = async (cuenta: CuentaCapacitador, nuevoRol: 'CAPACITADOR' | 'COLABORADOR') => {
+  const cambiarRol = async (
+    cuenta: CuentaCapacitadorCliente,
+    nuevoRol: 'CAPACITADOR' | 'COLABORADOR',
+  ) => {
     setActualizandoId(cuenta.id);
     setError('');
     setExito('');
     try {
-      const respuesta = await fetch(`/api/capacitadores/${cuenta.id}/rol`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rol: nuevoRol }),
-      });
-      const datos = await respuesta.json();
-      if (!respuesta.ok || !datos.ok) {
-        throw new Error(datos.error || 'No se pudo actualizar el rol.');
-      }
+      await solicitarCambioRolCapacitador(cuenta.id, nuevoRol);
       setExito(
         nuevoRol === 'CAPACITADOR'
           ? `Se asignó el rol Capacitador a ${cuenta.name || cuenta.email}.`
@@ -153,7 +141,11 @@ export default function PanelCapacitadores() {
                             {cuenta.activo ? (
                               <button
                                 type="button"
-                                className={esCap ? 'boton-secundario boton-secundario--compacto' : 'boton-primario boton-primario--compacto'}
+                                className={
+                                  esCap
+                                    ? 'boton-secundario boton-secundario--compacto'
+                                    : 'boton-primario boton-primario--compacto'
+                                }
                                 disabled={ocupada}
                                 onClick={() =>
                                   void cambiarRol(cuenta, esCap ? 'COLABORADOR' : 'CAPACITADOR')

@@ -2,7 +2,7 @@
 export type Modalidad = 'PRESENCIAL' | 'VIRTUAL';
 export interface DatosSesion { inicio: Date; fin: Date; modalidad: Modalidad; lugar: string | null; enlace: string | null; cupo: number }
 export interface Cambio { fecha: Date; usuarioId: string; campo: string; anterior: string }
-export interface SesionRegistro extends DatosSesion { id: string; capacitacionId: string; estado: string; updatedAt: Date }
+export interface SesionRegistro extends DatosSesion { id: string; capacitacionId: string; estado: string; updatedAt: Date; capacitadorId?: string | null }
 
 export interface RepositorioSesiones {
   buscarCapacitacion(id: string): Promise<{ estado: string; ambito: string } | null>;
@@ -12,6 +12,12 @@ export interface RepositorioSesiones {
   // Actualiza solo si nadie cambió el registro desde que se leyó; devuelve cuántos cambió.
   actualizar(id: string, leidoEn: Date, datos: Partial<DatosSesion> & { estado?: string; motivoCancelacion?: string }, cambios: Cambio[]): Promise<number>;
   contarInscritosActivos(sesionId: string): Promise<number>;
+  buscarSolapeCapacitador?(
+    capacitadorId: string,
+    excluirSesionId: string,
+    inicio: Date,
+    fin: Date,
+  ): Promise<{ id: string; titulo: string; inicio: Date; fin: Date } | null>;
 }
 
 export class ErrorSesionCapacitacion extends Error {
@@ -99,6 +105,24 @@ export function crearServicioSesiones(repo: RepositorioSesiones) {
       const inscritos = await repo.contarInscritosActivos(id);
       if (datos.cupo < inscritos) {
         throw new ErrorSesionCapacitacion('Revisa los datos de la sesión.', 400, { cupo: `Hay ${inscritos} inscritos activos.` });
+      }
+      const cambiaHorario =
+        sesion.inicio.getTime() !== datos.inicio.getTime() ||
+        sesion.fin.getTime() !== datos.fin.getTime();
+      if (sesion.capacitadorId && cambiaHorario && repo.buscarSolapeCapacitador) {
+        const solape = await repo.buscarSolapeCapacitador(
+          sesion.capacitadorId,
+          id,
+          datos.inicio,
+          datos.fin,
+        );
+        if (solape) {
+          throw new ErrorSesionCapacitacion(
+            `El capacitador asignado ya tiene otra sesión PROGRAMADA en conflicto ("${solape.titulo}", ${solape.inicio.toISOString()} – ${solape.fin.toISOString()}).`,
+            409,
+            { horaInicio: 'Se solapa con otra sesión del capacitador asignado.' },
+          );
+        }
       }
       const fecha = new Date();
       const cambios = CAMPOS.filter(campo => comoTexto(sesion[campo]) !== comoTexto(datos[campo]))

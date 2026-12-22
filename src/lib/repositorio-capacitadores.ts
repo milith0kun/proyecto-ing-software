@@ -73,7 +73,9 @@ export const repositorioCapacitadoresPrisma: RepositorioCapacitadores = {
     sesionId: string,
     capacitadorId: string,
     leidoEn?: Date,
+    autorId?: string,
+    anterior?: string,
   ): Promise<SesionAsignable> {
-    return guardarCapacitadorDeSesion(sesionId, capacitadorId, leidoEn);
+    return guardarCapacitadorDeSesion(sesionId, capacitadorId, leidoEn, autorId, anterior);
   },
 };

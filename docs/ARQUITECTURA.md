@@ -44,7 +44,7 @@ Reglas de nombres:
 
 ## 4. Cómo se comprueba
 
-Para código nuevo, el primer comando no debe listar nada fuera de la deuda conocida de abajo (12 archivos) y los otros dos deben salir **vacíos** (desde la raíz, con la rama revisada):
+Para código nuevo, el primer comando no debe listar nada fuera de la deuda conocida de abajo (10 archivos) y los otros dos deben salir **vacíos** (desde la raíz, con la rama revisada):
 
 ```bash
 git grep -l "lib/prisma" -- src/app          # Prisma solo en repositorios

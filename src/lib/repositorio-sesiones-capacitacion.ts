@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { ErrorCapacitadores, type SesionAsignable } from '@/lib/capacitadores';
+import { ErrorCapacitadores, seSolapanHorarios, type SesionAsignable } from '@/lib/capacitadores';
 import type { RepositorioSesiones, SesionRegistro } from '@/lib/sesiones-capacitacion';
 
 const REGEX_OBJECT_ID = /^[a-f\d]{24}$/i;
@@ -20,6 +20,23 @@ export const repositorioSesiones: RepositorioSesiones = {
     (await prisma.sesionCapacitacion.updateMany({ where: { id, updatedAt: leidoEn }, data: { ...datos, historial: { push: cambios } } })).count,
   // shortcut: aún no existen inscripciones; HU-017 debe contar aquí las activas.
   contarInscritosActivos: async () => 0,
+  buscarSolapeCapacitador: async (capacitadorId, excluirSesionId, inicio, fin) => {
+    const sesiones = await listarSesionesAsignadasACapacitador(capacitadorId);
+    const conflicto = sesiones.find(
+      s =>
+        s.id !== excluirSesionId &&
+        s.estado === 'PROGRAMADA' &&
+        seSolapanHorarios(inicio, fin, s.inicio, s.fin),
+    );
+    return conflicto
+      ? {
+          id: conflicto.id,
+          titulo: conflicto.capacitacionTitulo,
+          inicio: conflicto.inicio,
+          fin: conflicto.fin,
+        }
+      : null;
+  },
 };
 
 export function listarCapacitacionesProgramables() {
@@ -86,6 +103,8 @@ export async function guardarCapacitadorDeSesion(
   sesionId: string,
   capacitadorId: string,
   leidoEn?: Date,
+  autorId = 'sistema',
+  anterior = '',
 ): Promise<SesionAsignable> {
   if (!REGEX_OBJECT_ID.test(sesionId) || !REGEX_OBJECT_ID.test(capacitadorId)) {
     throw new ErrorCapacitadores('Identificador de sesión o capacitador inválido.', 400);
@@ -96,7 +115,12 @@ export async function guardarCapacitadorDeSesion(
       estado: 'PROGRAMADA',
       ...(leidoEn ? { updatedAt: leidoEn } : {}),
     },
-    data: { capacitadorId },
+    data: {
+      capacitadorId,
+      historial: {
+        push: [{ fecha: new Date(), usuarioId: autorId, campo: 'capacitadorId', anterior }],
+      },
+    },
   });
   if (resultado.count === 0) {
     throw new ErrorCapacitadores(

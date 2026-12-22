@@ -26,7 +26,7 @@ export default async function PaginaMisSesiones() {
           <p className="kicker-cgb">CGB Academy · Espacio del capacitador</p>
           <h1 id="titulo-mis-sesiones">Mis sesiones — {nombre}</h1>
           <p className="colaborador-hero__texto">
-            Aquí visualizas únicamente las sesiones programadas que se te asignaron como responsable
+            Aquí visualizas únicamente las sesiones que se te asignaron como responsable
             y los datos mínimos de sus inscritos (nombre y correo).
           </p>
           <div>

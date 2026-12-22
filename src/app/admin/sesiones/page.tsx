@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
 import { usuarioConAviso } from '@/lib/sesion';
-import { repositorioCapacitadoresPrisma } from '@/lib/repositorio-capacitadores';
 import { listarCapacitacionesProgramables, repositorioSesiones } from '@/lib/repositorio-sesiones-capacitacion';
 import { listarCuentasParaCapacitador } from '@/lib/servicio-capacitadores';
 import PanelSesiones, { type CapacitadorOpcion, type SesionVista } from './PanelSesiones';
@@ -13,7 +12,7 @@ export default async function PaginaSesiones() {
   const [capacitaciones, sesiones, { capacitadoresActivos }] = await Promise.all([
     listarCapacitacionesProgramables(),
     repositorioSesiones.listar(),
-    listarCuentasParaCapacitador(repositorioCapacitadoresPrisma),
+    listarCuentasParaCapacitador(),
   ]);
   const capacitadores: CapacitadorOpcion[] = capacitadoresActivos.map(c => ({
     id: c.id,

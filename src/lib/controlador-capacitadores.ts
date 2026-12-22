@@ -1,6 +1,7 @@
 // Controlador HTTP para gestión de capacitadores y «Mis sesiones» (HU-018 / CGB-91).
 
 import { NextRequest, NextResponse } from 'next/server';
+import { NOMBRE_COOKIE } from './autenticacion';
 import { ErrorCapacitadores } from './capacitadores';
 import { exigirAdministrador, exigirCapacitador } from './permisos';
 import { repositorioCapacitadoresPrisma } from './repositorio-capacitadores';
@@ -12,6 +13,7 @@ import {
   listarCuentasParaCapacitador,
   type RepositorioCapacitadores,
 } from './servicio-capacitadores';
+import { obtenerSesion } from './sesion';
 
 const CABECERAS_NO_STORE = { 'Cache-Control': 'no-store' };
 
@@ -31,8 +33,8 @@ function responderErrorCapacitadores(error: unknown) {
     );
   }
   return NextResponse.json(
-    { ok: false, error: 'No pudimos completar la operación de capacitadores.' },
-    { status: 500, headers: CABECERAS_NO_STORE },
+    { ok: false, error: 'No pudimos completar la operación de capacitadores. Inténtalo nuevamente.' },
+    { status: 503, headers: CABECERAS_NO_STORE },
   );
 }
 
@@ -105,7 +107,13 @@ export async function manejarDesignarSesionHttp(
 
   try {
     const repo = deps.repositorio ?? repositorioCapacitadoresPrisma;
-    const sesion = await designarCapacitadorEnSesion(sesionId, cuerpo?.capacitadorId, repo);
+    const usuario = await obtenerSesion(solicitud.cookies.get(NOMBRE_COOKIE)?.value).catch(() => null);
+    const sesion = await designarCapacitadorEnSesion(
+      sesionId,
+      cuerpo?.capacitadorId,
+      repo,
+      usuario?.id ?? 'sistema',
+    );
     return NextResponse.json(
       {
         ok: true,

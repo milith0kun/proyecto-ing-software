@@ -150,7 +150,11 @@ export default function PanelSesiones({
                   <button
                     type="button"
                     className="boton-secundario"
-                    disabled={pendiente || !(seleccionCap[s.id] ?? s.capacitadorId)}
+                    disabled={
+                      pendiente ||
+                      !(seleccionCap[s.id] ?? s.capacitadorId) ||
+                      (seleccionCap[s.id] ?? s.capacitadorId ?? '') === (s.capacitadorId ?? '')
+                    }
                     onClick={() => void enviar(`/api/capacitadores/sesiones/${s.id}`, 'PUT', { capacitadorId: seleccionCap[s.id] ?? s.capacitadorId }, 'Capacitador asignado a la sesión.')}
                   >
                     Asignar responsable

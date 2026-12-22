@@ -96,6 +96,24 @@ export function validarAsignacionRolCapacitador(
   return nuevoRol;
 }
 
+export function validarRevocacionRolCapacitador(
+  sesionesCapacitador: ReadonlyArray<SesionAsignable>,
+): void {
+  const sesionActiva = sesionesCapacitador.find((s) => s.estado === 'PROGRAMADA');
+  if (sesionActiva) {
+    throw new ErrorCapacitadores(
+      `No se puede revocar el rol Capacitador mientras tenga asignada la sesión PROGRAMADA "${sesionActiva.capacitacionTitulo}" (${sesionActiva.inicio.toISOString()} – ${sesionActiva.fin.toISOString()}). Reasigna o cancela primero la sesión.`,
+      409,
+      {
+        id: sesionActiva.id,
+        capacitacionTitulo: sesionActiva.capacitacionTitulo,
+        inicio: sesionActiva.inicio.toISOString(),
+        fin: sesionActiva.fin.toISOString(),
+      },
+    );
+  }
+}
+
 // Intervalo semiabierto [inicio, fin): sesiones contiguas (finA === inicioB) NO se solapan.
 export function seSolapanHorarios(
   inicioA: Date,
@@ -151,7 +169,7 @@ export function validarAsignacionCapacitadorASesion(
   const conflicto = detectarConflictoHorarioCapacitador(sesion, sesionesCapacitador);
   if (conflicto) {
     throw new ErrorCapacitadores(
-      `El capacitador ya tiene asignada la sesión en conflicto "${conflicto.capacitacionTitulo}".`,
+      `El capacitador ya tiene asignada la sesión en conflicto "${conflicto.capacitacionTitulo}" (${conflicto.inicio.toISOString()} – ${conflicto.fin.toISOString()}).`,
       409,
       {
         id: conflicto.id,

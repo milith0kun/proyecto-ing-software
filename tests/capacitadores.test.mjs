@@ -19,8 +19,12 @@ import { POST as crearCapacitacionHttp } from '../src/app/api/capacitaciones/rou
 import { PUT as editarCapacitacionHttp } from '../src/app/api/capacitaciones/[id]/route.ts';
 import { POST as publicarCapacitacionHttp } from '../src/app/api/capacitaciones/[id]/publicar/route.ts';
 import { POST as programarSesionHttp } from '../src/app/api/sesiones/route.ts';
+import { PUT as editarSesionHttp } from '../src/app/api/sesiones/[id]/route.ts';
+import { POST as cancelarSesionHttp } from '../src/app/api/sesiones/[id]/cancelar/route.ts';
+import { GET as consultarReportesHttp } from '../src/app/api/reportes/metres/route.ts';
 import { POST as registrarColaboradorHttp } from '../src/app/api/colaboradores/route.ts';
 import { repositorioCapacitadoresPrisma } from '../src/lib/repositorio-capacitadores.ts';
+import { crearServicioSesiones } from '../src/lib/sesiones-capacitacion.ts';
 import {
   detectarConflictoHorarioCapacitador,
   ErrorCapacitadores,
@@ -806,5 +810,368 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
       prisma.sesionCapacitacion.findMany = origCapSesionMany;
       prisma.sesionCapacitacion.updateMany = origCapSesionUpdate;
     }
+  });
+
+  await t.test('HU-018 CA-01/CA-02/CA-03/CA-04: revocación segura, filtros de listado, no-ops, orden cronológico, 404/400/503 y rutas admin extra', async () => {
+    const { cuentas, sesionesCapacitacion, repo } = crearRepositorioMemoria();
+    process.env.AUTH_SECRET = SECRETO;
+
+    // Agregar un CAPACITADOR inactivo para asegurar que no aparezca en capacitadoresActivos ni pueda asignarse
+    cuentas.set('507f1f77bcf86cd799439025', {
+      id: '507f1f77bcf86cd799439025',
+      email: 'cap.inactivo@cgb.latam',
+      name: 'Capacitador Inactivo',
+      role: 'CAPACITADOR',
+      activo: false,
+      passwordHash: HASH_CLAVE,
+    });
+
+    // Insertar una sesión anterior en el tiempo DESPUÉS en el Map para verificar que filtrarMisSesionesCapacitador ordena por inicio ascendente
+    sesionesCapacitacion.set('ses_temprana', {
+      id: 'ses_temprana',
+      capacitacionId: 'cap_000',
+      capacitacionTitulo: 'Sesión Temprana',
+      estado: 'PROGRAMADA',
+      inicio: new Date('2026-12-27T09:00:00.000Z'),
+      fin: new Date('2026-12-27T10:00:00.000Z'),
+      modalidad: 'VIRTUAL',
+      lugarOEnlace: 'https://meet.cgb.latam/temprana',
+      capacitadorId: '507f1f77bcf86cd799439023',
+      capacitadorNombre: 'Marco Salas',
+      inscritosActivos: [],
+    });
+
+    const admin = cuentas.get('507f1f77bcf86cd799439021');
+    const marco = cuentas.get('507f1f77bcf86cd799439023');
+    const tokenAdmin = await crearToken(admin, 'sid_adm_mut', SECRETO);
+    const tokenMarco = await crearToken(marco, 'sid_mar_mut', SECRETO);
+
+    let escriturasRol = 0;
+    let escriturasSesion = 0;
+    const origActualizarRol = repo.actualizarRolCuenta.bind(repo);
+    const origAsignarSesion = repo.asignarCapacitadorASesion.bind(repo);
+    repo.actualizarRolCuenta = async (...args) => {
+      escriturasRol += 1;
+      return origActualizarRol(...args);
+    };
+    repo.asignarCapacitadorASesion = async (...args) => {
+      escriturasSesion += 1;
+      return origAsignarSesion(...args);
+    };
+
+    const origSesion = prisma.sesion.findUnique;
+    try {
+      const mapa = new Map([
+        ['sid_adm_mut', admin],
+        ['sid_mar_mut', marco],
+      ]);
+      prisma.sesion.findUnique = async ({ where }) => {
+        const u = mapa.get(where.id);
+        return u ? { usuarioId: u.id, expiraEn: new Date(Date.now() + 60_000), usuario: u } : null;
+      };
+
+      // 1) GET /api/capacitadores excluye ADMINISTRADOR en `cuentas` y filtra solo CAPACITADOR activo en `capacitadoresActivos`
+      const resListado = await manejarListarCapacitadoresHttp(
+        crearReq('http://localhost:3000/api/capacitadores', { token: tokenAdmin }),
+        { repositorio: repo },
+      );
+      const datosListado = await resListado.json();
+      assert.equal(datosListado.cuentas.some((c) => c.role === 'ADMINISTRADOR'), false);
+      assert.deepEqual(
+        datosListado.capacitadoresActivos.map((c) => c.id),
+        ['507f1f77bcf86cd799439023'],
+      );
+
+      // 2) Orden ascendente real en Mis sesiones (ses_temprana del 27/12 va antes de ses_001 del 28/12) y 404 en sesión inexistente
+      const resMis = await manejarMisSesionesHttp(
+        crearReq('http://localhost:3000/api/colaborador/mis-sesiones', { token: tokenMarco }),
+        { repositorio: repo },
+      );
+      const listaMis = (await resMis.json()).sesiones;
+      assert.deepEqual(
+        listaMis.map((s) => s.id),
+        ['ses_temprana', 'ses_001', 'ses_cancelada'],
+      );
+
+      const resDetalle404 = await manejarDetalleMiSesionHttp(
+        crearReq('http://localhost:3000/api/colaborador/mis-sesiones/  ses_no_existe  ', { token: tokenMarco }),
+        '  ses_no_existe  ',
+        { repositorio: repo },
+      );
+      assert.equal(resDetalle404.status, 404);
+
+      const resDetalleVacio = await manejarDetalleMiSesionHttp(
+        crearReq('http://localhost:3000/api/colaborador/mis-sesiones/vacio', { token: tokenMarco }),
+        '   ',
+        { repositorio: repo },
+      );
+      assert.equal(resDetalleVacio.status, 400);
+
+      // 3) CAPACITADOR inactivo o inexistente al asignar sesión -> 400, y sesión inexistente -> 404
+      for (const capInvalido of ['507f1f77bcf86cd799439025', '507f1f77bcf86cd799439999', '   ']) {
+        const r = await manejarDesignarSesionHttp(
+          crearReq('http://localhost:3000/api/capacitadores/sesiones/ses_003', {
+            method: 'PUT',
+            token: tokenAdmin,
+            body: { capacitadorId: capInvalido },
+          }),
+          'ses_003',
+          { repositorio: repo },
+        );
+        assert.equal(r.status, 400);
+      }
+
+      const resDesignar404 = await manejarDesignarSesionHttp(
+        crearReq('http://localhost:3000/api/capacitadores/sesiones/ses_inexistente', {
+          method: 'PUT',
+          token: tokenAdmin,
+          body: { capacitadorId: marco.id },
+        }),
+        'ses_inexistente',
+        { repositorio: repo },
+      );
+      assert.equal(resDesignar404.status, 404);
+
+      // 4) Trim en IDs con espacios funciona y reasignar el mismo capacitador NO escribe de nuevo
+      const resTrimOk = await manejarDesignarSesionHttp(
+        crearReq('http://localhost:3000/api/capacitadores/sesiones/ses_003', {
+          method: 'PUT',
+          token: tokenAdmin,
+          body: { capacitadorId: `  ${marco.id}  ` },
+        }),
+        '  ses_003  ',
+        { repositorio: repo },
+      );
+      assert.equal(resTrimOk.status, 200);
+      assert.equal(escriturasSesion, 1);
+
+      const resMismoCap = await manejarDesignarSesionHttp(
+        crearReq('http://localhost:3000/api/capacitadores/sesiones/ses_003', {
+          method: 'PUT',
+          token: tokenAdmin,
+          body: { capacitadorId: marco.id },
+        }),
+        'ses_003',
+        { repositorio: repo },
+      );
+      assert.equal(resMismoCap.status, 200);
+      assert.equal(escriturasSesion, 1);
+
+      // 5) Roles inválidos (400), JSON malformado (400), mismo rol no escribe (200) y revocación con sesiones PROGRAMADA (409) vs sin sesiones PROGRAMADA (200)
+      for (const rolMalo of ['ADMINISTRADOR', 'SUPERADMIN', '', null]) {
+        const r = await manejarAsignarRolCapacitadorHttp(
+          crearReq(`http://localhost:3000/api/capacitadores/${marco.id}/rol`, {
+            method: 'PATCH',
+            token: tokenAdmin,
+            body: { rol: rolMalo },
+          }),
+          marco.id,
+          { repositorio: repo },
+        );
+        assert.equal(r.status, 400);
+      }
+
+      const reqJsonMalo = new NextRequest(`http://localhost:3000/api/capacitadores/${marco.id}/rol`, {
+        method: 'PATCH',
+        headers: {
+          cookie: `${NOMBRE_COOKIE}=${tokenAdmin}`,
+          origin: 'http://localhost:3000',
+          'content-type': 'application/json',
+        },
+        body: '{invalido',
+      });
+      assert.equal((await manejarAsignarRolCapacitadorHttp(reqJsonMalo, marco.id, { repositorio: repo })).status, 400);
+
+      const resMismoRol = await manejarAsignarRolCapacitadorHttp(
+        crearReq(`http://localhost:3000/api/capacitadores/${marco.id}/rol`, {
+          method: 'PATCH',
+          token: tokenAdmin,
+          body: { rol: 'CAPACITADOR' },
+        }),
+        `  ${marco.id}  `,
+        { repositorio: repo },
+      );
+      assert.equal(resMismoRol.status, 200);
+      assert.equal(escriturasRol, 0);
+
+      // Intentar revocar a Marco mientras lidera sesiones PROGRAMADA -> 409 con sesionConflicto
+      const resRevocarBloqueado = await manejarAsignarRolCapacitadorHttp(
+        crearReq(`http://localhost:3000/api/capacitadores/${marco.id}/rol`, {
+          method: 'PATCH',
+          token: tokenAdmin,
+          body: { rol: 'COLABORADOR' },
+        }),
+        marco.id,
+        { repositorio: repo },
+      );
+      assert.equal(resRevocarBloqueado.status, 409);
+      assert.ok((await resRevocarBloqueado.json()).sesionConflicto?.id);
+
+      // Una vez que sus sesiones pasan a CANCELADA, la revocación a COLABORADOR procede (200)
+      for (const s of sesionesCapacitacion.values()) {
+        if (s.capacitadorId === marco.id) s.estado = 'CANCELADA';
+      }
+      const resRevocarOk = await manejarAsignarRolCapacitadorHttp(
+        crearReq(`http://localhost:3000/api/capacitadores/${marco.id}/rol`, {
+          method: 'PATCH',
+          token: tokenAdmin,
+          body: { rol: 'COLABORADOR' },
+        }),
+        marco.id,
+        { repositorio: repo },
+      );
+      assert.equal(resRevocarOk.status, 200);
+      assert.equal((await resRevocarOk.json()).cuenta.role, 'COLABORADOR');
+      assert.equal(escriturasRol, 1);
+
+      // Restaurar Marco a CAPACITADOR para probar rutas admin extra (CA-04), aviso no aceptado (403) y fallo 503
+      cuentas.get(marco.id).role = 'CAPACITADOR';
+
+      assert.equal(
+        (
+          await manejarAsignarRolCapacitadorHttp(
+            crearReq(`http://localhost:3000/api/capacitadores/${marco.id}/rol`, {
+              method: 'PATCH',
+              token: tokenMarco,
+              body: { rol: 'COLABORADOR' },
+            }),
+            marco.id,
+            { repositorio: repo },
+          )
+        ).status,
+        403,
+      );
+      assert.equal(
+        (
+          await editarSesionHttp(
+            crearReq('http://localhost:3000/api/sesiones/507f1f77bcf86cd799439041', {
+              method: 'PUT',
+              token: tokenMarco,
+              body: {},
+            }),
+            { params: Promise.resolve({ id: '507f1f77bcf86cd799439041' }) },
+          )
+        ).status,
+        403,
+      );
+      assert.equal(
+        (
+          await cancelarSesionHttp(
+            crearReq('http://localhost:3000/api/sesiones/507f1f77bcf86cd799439041/cancelar', {
+              method: 'POST',
+              token: tokenMarco,
+              body: { motivo: 'x' },
+            }),
+            { params: Promise.resolve({ id: '507f1f77bcf86cd799439041' }) },
+          )
+        ).status,
+        403,
+      );
+      assert.equal(
+        (
+          await consultarReportesHttp(
+            crearReq('http://localhost:3000/api/reportes/metres', { token: tokenMarco }),
+          )
+        ).status,
+        403,
+      );
+
+      // Fallo inesperado del repositorio -> 503 (no 500)
+      const repoRoto = {
+        ...repo,
+        async listarSesionesPorCapacitador() {
+          throw new Error('Fallo de red simulado');
+        },
+      };
+      const res503 = await manejarMisSesionesHttp(
+        crearReq('http://localhost:3000/api/colaborador/mis-sesiones', { token: tokenMarco }),
+        { repositorio: repoRoto },
+      );
+      assert.equal(res503.status, 503);
+
+      // Sin aceptar aviso de privacidad (HU-023) -> 403
+      prisma.aceptacionAviso.findUnique = async () => null;
+      const resSinAviso = await manejarMisSesionesHttp(
+        crearReq('http://localhost:3000/api/colaborador/mis-sesiones', { token: tokenMarco }),
+        { repositorio: repo },
+      );
+      assert.equal(resSinAviso.status, 403);
+    } finally {
+      prisma.sesion.findUnique = origSesion;
+    }
+  });
+
+  await t.test('HU-018 CA-02 / RNF-010: reprogramar una sesión (PUT /api/sesiones/[id]) que ya tiene capacitador asignado rechaza con 409 si genera solapamiento', async () => {
+    const sesionA = {
+      id: '507f1f77bcf86cd799439071',
+      capacitacionId: '507f1f77bcf86cd799439011',
+      estado: 'PROGRAMADA',
+      inicio: new Date('2099-08-10T14:00:00.000Z'), // 09:00 Lima
+      fin: new Date('2099-08-10T16:00:00.000Z'),    // 11:00 Lima
+      modalidad: 'PRESENCIAL',
+      lugar: 'Sala 1',
+      enlace: null,
+      cupo: 15,
+      capacitadorId: '507f1f77bcf86cd799439023',
+      updatedAt: new Date('2026-12-22T15:00:00.000Z'),
+    };
+    const sesionB = {
+      id: '507f1f77bcf86cd799439072',
+      capacitacionId: '507f1f77bcf86cd799439011',
+      estado: 'PROGRAMADA',
+      inicio: new Date('2099-08-10T19:00:00.000Z'), // 14:00 Lima
+      fin: new Date('2099-08-10T21:00:00.000Z'),    // 16:00 Lima
+      modalidad: 'PRESENCIAL',
+      lugar: 'Sala 2',
+      enlace: null,
+      cupo: 15,
+      capacitadorId: '507f1f77bcf86cd799439023',
+      updatedAt: new Date('2026-12-22T15:00:00.000Z'),
+    };
+
+    let escrituras = 0;
+    const servicioSesiones = crearServicioSesiones({
+      buscarCapacitacion: async () => ({ estado: 'PUBLICADA', ambito: 'INTERNO' }),
+      buscar: async (id) => (id === sesionB.id ? { ...sesionB } : null),
+      listar: async () => [sesionA, sesionB],
+      crear: async (d) => d,
+      actualizar: async () => {
+        escrituras += 1;
+        return 1;
+      },
+      contarInscritosActivos: async () => 0,
+      buscarSolapeCapacitador: async (_capId, excluirId, inicio, fin) => {
+        if (sesionA.id !== excluirId && seSolapanHorarios(inicio, fin, sesionA.inicio, sesionA.fin)) {
+          return { id: sesionA.id, titulo: 'Inducción A', inicio: sesionA.inicio, fin: sesionA.fin };
+        }
+        return null;
+      },
+    });
+
+    // Mover sesionB a 10:00–12:00 Lima (15:00–17:00Z) choca con sesionA (14:00–16:00Z) -> 409 sin escribir
+    await assert.rejects(
+      () =>
+        servicioSesiones.editar('usr_admin', sesionB.id, {
+          fecha: '2099-08-10',
+          horaInicio: '10:00',
+          horaFin: '12:00',
+          modalidad: 'PRESENCIAL',
+          lugar: 'Sala 2',
+          cupo: 15,
+        }),
+      (err) => err.status === 409,
+    );
+    assert.equal(escrituras, 0);
+
+    // Mover sesionB exactamente a 11:00–13:00 Lima (16:00–18:00Z, contigua a sesionA) -> permitido y escribe 1 vez
+    await servicioSesiones.editar('usr_admin', sesionB.id, {
+      fecha: '2099-08-10',
+      horaInicio: '11:00',
+      horaFin: '13:00',
+      modalidad: 'PRESENCIAL',
+      lugar: 'Sala 2',
+      cupo: 15,
+    });
+    assert.equal(escrituras, 1);
   });
 });
