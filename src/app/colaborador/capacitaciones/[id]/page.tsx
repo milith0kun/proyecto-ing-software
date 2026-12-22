@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { obtenerVisor } from '@/lib/servicio-progreso';
-import { sesionActual } from '@/lib/sesion';
+import { usuarioConAviso } from '@/lib/sesion';
 import { obtenerMicrotest } from '@/lib/servicio-evaluacion';
 import { MarcoCapacitacion } from '@/components/capacitaciones/MarcoCapacitacion';
 import { VisorCapacitacionInterna } from '@/components/capacitaciones/VisorCapacitacionInterna';
@@ -9,8 +9,7 @@ import { VisorCapacitacionInterna } from '@/components/capacitaciones/VisorCapac
 export const dynamic = 'force-dynamic';
 
 export default async function PaginaCapacitacionInterna({ params }: { params: Promise<{ id: string }> }) {
-  const usuario = await sesionActual();
-  if (!usuario) redirect('/login');
+  const usuario = await usuarioConAviso();
   const { id } = await params;
   const visor = await obtenerVisor(usuario.id, id);
   if (visor.estado === 'no-encontrada') notFound();

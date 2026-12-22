@@ -1,3 +1,4 @@
+import { usuarioConAviso } from '@/lib/sesion';
 import Link from 'next/link';
 import { CabeceraAdminCgb } from '@/components/institucional/CabeceraAdminCgb';
 import { PieCgb } from '@/components/institucional/PieCgb';
@@ -10,6 +11,7 @@ import PanelOrganizacion from './PanelOrganizacion';
 export const dynamic = 'force-dynamic';
 
 export default async function PaginaOrganizacion() {
+  await usuarioConAviso();
   let areasIniciales: AreaEstructura[] = [];
   let errorInicial = '';
 

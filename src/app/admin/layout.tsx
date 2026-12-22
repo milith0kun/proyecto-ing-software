@@ -1,15 +1,9 @@
 import { redirect } from 'next/navigation';
-import { sesionActual } from '@/lib/sesion';
+import { usuarioConAviso } from '@/lib/sesion';
 import { CerrarSesion } from '@/components/cerrar-sesion';
 
 export default async function LayoutAdministracion({ children }: { children: React.ReactNode }) {
-  let usuario = null;
-  try {
-    usuario = await sesionActual();
-  } catch {
-    usuario = null;
-  }
-  if (!usuario) redirect('/login');
+  const usuario = await usuarioConAviso();
   if (usuario.role !== 'ADMINISTRADOR') redirect('/colaborador');
 
   return (
