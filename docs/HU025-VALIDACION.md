@@ -1,6 +1,6 @@
 # HU-025 — Proteger el acceso contra abuso de credenciales (CGB-126)
 
-- **Rama:** `feature/CGB-126-proteger-acceso-credenciales` (basada en `origin/main` sobre `3c6200c`)
+- **Rama:** `feature/CGB-126-proteger-acceso-credenciales` (basada en `origin/main` sobre `fa1c6b2`)
 - **Issue en Jira:** [CGB-126](https://cgb-academy.atlassian.net/browse/CGB-126)
 - **Subtareas TDD:** [CGB-127](https://cgb-academy.atlassian.net/browse/CGB-127) (`T1 RED`), [CGB-128](https://cgb-academy.atlassian.net/browse/CGB-128) (`T2 GREEN`), [CGB-129](https://cgb-academy.atlassian.net/browse/CGB-129) (`T3 REFACTOR`), [CGB-130](https://cgb-academy.atlassian.net/browse/CGB-130) (`T4 VALIDACIÓN`)
 - **Responsable:** Alex Carpio (`164563`)
@@ -41,4 +41,15 @@
 5. **Auditoría de dependencias:** `npm audit --omit=dev --audit-level=high` → `0` vulnerabilidades altas o críticas (`EXIT 0`; 1 moderada en `semver` dentro de `sharp`).
 6. **Cabeceras HTTP reales sobre `next start` (`/login`, `/capacitaciones`, `/api/auth/sesion`):** presencia confirmada de `Content-Security-Policy` (`frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` y `Permissions-Policy`.
 7. **Estado de `prisma db push` (`GC-10`):** **no ejecutado** sobre la base compartida de MongoDB Atlas; requiere autorización expresa del administrador antes de aplicar `IntentoAcceso` en Atlas.
-8. **Declaración de uso de IA (`GC-17`):** Se empleó Antigravity bajo guía del responsable (Alex Carpio) para estructurar las 4 capas, redactar las pruebas BDD/valores límite/tablas de decisión y ejecutar las verificaciones locales.
+8. **Alcance de dobles y pruebas (`PRU-08`, `PRU-09`, `PRU-20`, `PRU-21`):** las pruebas de integración sustituyen Prisma mediante `crearRepoEnMemoria()` y reloj inyectado (`ahora`), sin red ni envío de correos ni escritura en Atlas; la verificación HTTP de cabeceras se ejecutó sobre `next start` local (`21/12/2026`). La aceptación manual contra Atlas y la decisión `D5` del PO quedan pendientes de confirmación.
+9. **Declaración de uso de IA (`GC-17`):** Se empleó Antigravity bajo guía del responsable (Alex Carpio) para estructurar las 4 capas, redactar las pruebas BDD/valores límite/tablas de decisión y ejecutar las verificaciones locales.
+
+---
+
+## 4. Riesgos de esta HU (Anexo A.1 de `GUIA_DE_REVISION_PRUEBAS_CI_RIESGOS.md`)
+
+| ID | Riesgo | P | I | Nivel | Qué hace esta HU | Riesgo residual y decisión |
+|---|---|---|---|---|---|---|
+| **R06** | Secreto JWT fijo en el código (`obtenerSecretoAuth`) o dependencias vulnerables sin bloqueo en CI | 4 | 5 | Crítico (20) | Elimina el secreto de reserva en `src/lib/autenticacion.ts`, exige `AUTH_SECRET >= 32` bytes (`503` si falta) y hace bloqueante `npm audit --omit=dev --audit-level=high` en `.github/workflows/ci.yml`. | Residual: depende de que `AUTH_SECRET` en Dokploy sea aleatorio (`>= 32` bytes). Decisión del PO: ninguna pendiente. |
+| **R08** | Ausencia de cabeceras HTTP/CSP en `next.config.ts` | 3 | 4 | Alto (12) | Agrega `Content-Security-Policy` (`frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy` y `Strict-Transport-Security` condicional (`https://`). | Residual: validar consola del navegador en producción tras desplegar. Decisión del PO: ninguna pendiente. |
+| **R19** *(propuesta)* | Abuso de credenciales por fuerza bruta / agotamiento de CPU (`bcryptjs`) en `POST /api/auth/login` | 3 | 4 | Alto (12) | Bloqueo persistido en `IntentoAcceso` (`N = 5`, `T = 15 min`) por hash `SHA-256(correo \| origen)` antes de `bcrypt`, sin bloqueo cruzado entre orígenes y con `TRUST_PROXY`. | Residual: requiere `npx prisma db push` autorizado en Atlas y confirmación del umbral. Decisión del PO: **pendiente D5** en Jira `CGB-126`. |

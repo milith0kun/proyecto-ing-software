@@ -65,7 +65,7 @@ El flujo de acceso interno migra de acceso directo a Prisma en `route.ts` hacia 
 
 | Tarea Jira | Commit | Ítem de configuración |
 |---|---|---|
-| `CGB-127` (`T1 RED`) | `8e9015f` | `tests/proteccion-acceso.test.mjs` |
-| `CGB-128` (`T2 GREEN`) | `e1f0b23` | `prisma/schema.prisma`, `.env.example`, `next.config.ts`, `.github/workflows/ci.yml`, `src/lib/autenticacion.ts`, `src/lib/proteccion-acceso.ts`, `src/lib/cabeceras-seguridad.ts`, `src/lib/repositorio-acceso.ts`, `src/lib/servicio-acceso.ts`, `src/lib/acceso-http.ts`, `src/lib/permisos.ts`, `src/proxy.ts`, `src/app/admin/layout.tsx`, `src/app/colaborador/page.tsx`, `src/app/api/auth/login/route.ts`, `src/app/api/auth/logout/route.ts` |
-| `CGB-129` (`T3 REFACTOR`) | `361fe15` | `tests/proteccion-acceso.test.mjs`, `docs/ARQUITECTURA.md` |
-| `CGB-130` (`T4 VALIDACIÓN`) | commit actual | `docs/HU025-DISENO-Y-TRAZABILIDAD.md`, `docs/HU025-VALIDACION.md` |
+| `CGB-127` (`T1 RED`) | `24f5aaa` | `tests/proteccion-acceso.test.mjs` |
+| `CGB-128` (`T2 GREEN`) | `79f0195` | `prisma/schema.prisma`, `.env.example`, `next.config.ts`, `.github/workflows/ci.yml`, `src/lib/autenticacion.ts`, `src/lib/proteccion-acceso.ts`, `src/lib/cabeceras-seguridad.ts`, `src/lib/repositorio-acceso.ts`, `src/lib/servicio-acceso.ts`, `src/lib/acceso-http.ts`, `src/lib/permisos.ts`, `src/proxy.ts`, `src/app/admin/layout.tsx`, `src/app/colaborador/page.tsx`, `src/app/api/auth/login/route.ts`, `src/app/api/auth/logout/route.ts` |
+| `CGB-129` (`T3 REFACTOR`) | `6209d4f` | `tests/proteccion-acceso.test.mjs`, `docs/ARQUITECTURA.md` |
+| `CGB-130` (`T4 VALIDACIÓN`) | `c713250` y commit actual | `docs/HU025-DISENO-Y-TRAZABILIDAD.md`, `docs/HU025-VALIDACION.md` |

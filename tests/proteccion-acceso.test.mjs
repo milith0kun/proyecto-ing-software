@@ -96,7 +96,7 @@ function crearSolicitudLogin(body, headersExtra = {}) {
 }
 
 test('HU-025 (CGB-126): Protección de acceso contra abuso de credenciales', async (t) => {
-  await t.test('CA-01: obtenerSecretoAuth exige AUTH_SECRET >= 32 bytes y no tiene secreto de reserva en el código', async () => {
+  await t.test('HU-025 CA-01: obtenerSecretoAuth exige AUTH_SECRET >= 32 bytes y no tiene secreto de reserva en el código', async () => {
     assert.throws(() => obtenerSecretoAuth({}), ErrorConfiguracionAuth);
     assert.throws(() => obtenerSecretoAuth({ AUTH_SECRET: '   ' }), /32 bytes/);
     assert.throws(() => obtenerSecretoAuth({ AUTH_SECRET: 'secreto-corto-menos-32-bytes' }), /32 bytes/);
@@ -114,7 +114,7 @@ test('HU-025 (CGB-126): Protección de acceso contra abuso de credenciales', asy
     assert.equal(await verificarToken(tokenConOtroSecreto, SECRETO_VALIDO), null);
   });
 
-  await t.test('CA-01: POST /api/auth/login responde 503 con Cache-Control: no-store si falta AUTH_SECRET', async () => {
+  await t.test('HU-025 CA-01: POST /api/auth/login responde 503 con Cache-Control: no-store si falta AUTH_SECRET', async () => {
     const { repo } = crearRepoEnMemoria();
     const res = await manejarLoginHttp(
       crearSolicitudLogin({ correo: CUENTA_ADMIN.email, contrasena: CLAVE_ADMIN }),
@@ -124,7 +124,7 @@ test('HU-025 (CGB-126): Protección de acceso contra abuso de credenciales', asy
     assert.equal(res.headers.get('cache-control'), 'no-store');
   });
 
-  await t.test('CA-02: bloquea tras 5 fallos (429 + Retry-After + mensaje genérico), incluso con contraseña correcta, y permite tras ventana T', async () => {
+  await t.test('HU-025 CA-02: bloquea tras 5 fallos (429 + Retry-After + mensaje genérico), incluso con contraseña correcta, y permite tras ventana T', async () => {
     const { repo, intentos, sesiones } = crearRepoEnMemoria();
     let relojMs = new Date('2026-12-21T22:00:00Z').getTime();
     const ahora = () => new Date(relojMs);
@@ -195,7 +195,7 @@ test('HU-025 (CGB-126): Protección de acceso contra abuso de credenciales', asy
     assert.equal(intentos.size, 0);
   });
 
-  await t.test('CA-02: un acceso correcto antes del umbral reinicia el contador', async () => {
+  await t.test('HU-025 CA-02: un acceso correcto antes del umbral reinicia el contador', async () => {
     const { repo, intentos } = crearRepoEnMemoria();
     const entorno = { AUTH_SECRET: SECRETO_VALIDO, TRUST_PROXY: 'true' };
 
@@ -222,7 +222,7 @@ test('HU-025 (CGB-126): Protección de acceso contra abuso de credenciales', asy
     assert.equal(intentos.size, 0);
   });
 
-  await t.test('CA-03: sin bloqueo cruzado entre orígenes y extracción segura con TRUST_PROXY', async () => {
+  await t.test('HU-025 CA-03: sin bloqueo cruzado entre orígenes y extracción segura con TRUST_PROXY', async () => {
     const { repo } = crearRepoEnMemoria();
     const entornoProxy = { AUTH_SECRET: SECRETO_VALIDO, TRUST_PROXY: 'true' };
 
@@ -278,7 +278,7 @@ test('HU-025 (CGB-126): Protección de acceso contra abuso de credenciales', asy
     assert.equal(bloqueadoSinProxy.status, 429);
   });
 
-  await t.test('CA-04: cabeceras HTTP de seguridad, CSP con frame-ancestors none y HSTS solo en HTTPS', async () => {
+  await t.test('HU-025 CA-04: cabeceras HTTP de seguridad, CSP con frame-ancestors none y HSTS solo en HTTPS', async () => {
     const httpHeaders = Object.fromEntries(
       construirCabecerasSeguridad({ APP_URL: 'http://localhost:3000', NODE_ENV: 'production' }).map((h) => [
         h.key,
@@ -307,13 +307,13 @@ test('HU-025 (CGB-126): Protección de acceso contra abuso de credenciales', asy
     assert.ok(reglas[0].headers.some((h) => h.key === 'Content-Security-Policy'));
   });
 
-  await t.test('CA-05: el job de seguridad en CI ejecuta npm audit sin || echo', () => {
+  await t.test('HU-025 CA-05: el job de seguridad en CI ejecuta npm audit sin || echo', () => {
     const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
     assert.ok(ci.includes('npm audit --omit=dev --audit-level=high'));
     assert.equal(ci.includes('|| echo'), false);
   });
 
-  await t.test('T3 (Diapo 7): valores límite de secreto (31/32/33 bytes), fallos (4/5/6) y ventana (T-1 ms / T)', () => {
+  await t.test('HU-025 PRU-04: valores límite de secreto (31/32/33 bytes), fallos (4/5/6) y ventana (T-1 ms / T)', () => {
     // Fronteras de longitud UTF-8 de AUTH_SECRET: 31 falla, 32 y 33 pasan
     assert.throws(() => obtenerSecretoAuth({ AUTH_SECRET: 'a'.repeat(31) }), ErrorConfiguracionAuth);
     assert.equal(obtenerSecretoAuth({ AUTH_SECRET: 'a'.repeat(32) }), 'a'.repeat(32));
@@ -349,7 +349,7 @@ test('HU-025 (CGB-126): Protección de acceso contra abuso de credenciales', asy
     );
   });
 
-  await t.test('T3 (Diapo 7): tabla de decisión para extraerOrigenCliente y construirCabecerasSeguridad', () => {
+  await t.test('HU-025 PRU-05: tabla de decisión para extraerOrigenCliente y construirCabecerasSeguridad', () => {
     const tablaOrigen = [
       [{ xForwardedFor: '198.51.100.1' }, true, '198.51.100.1'],
       [{}, true, 'proxy-sin-ip'],
@@ -373,7 +373,7 @@ test('HU-025 (CGB-126): Protección de acceso contra abuso de credenciales', asy
     }
   });
 
-  await t.test('T3 (ARQ-14): concurrencia con P2002 / control optimista no pierde fallos simultáneos', async () => {
+  await t.test('HU-025 ARQ-14: concurrencia con P2002 / control optimista no pierde fallos simultáneos', async () => {
     const { repo } = crearRepoEnMemoria();
     const entorno = { AUTH_SECRET: SECRETO_VALIDO, TRUST_PROXY: 'true' };
     const [res1, res2] = await Promise.all([
