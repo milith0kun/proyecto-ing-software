@@ -20,6 +20,7 @@ model User {
   progresos ProgresoCapacitacion[]
   intentosEvaluacion IntentoEvaluacion[]
   aceptacionesAviso AceptacionAviso[]
+  solicitudesDatos  SolicitudDerechos[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -249,6 +250,9 @@ model Colaborador {
   user             User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
   tokenActivacion  String?
   tokenExpiraEn    DateTime?
+  desactivadoEn    DateTime?
+  motivoBaja       String?
+  anonimizadoEn    DateTime?
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
@@ -295,4 +299,24 @@ model SesionCapacitacion {
 
   @@index([inicio])
   @@map("sesiones_capacitacion")
+}
+
+// Solicitudes de derechos sobre datos personales — Ley N.º 29733 (HU-024 / CGB-121).
+// Restrict: conservar constancia de solicitudes y resoluciones (RNF-010).
+model SolicitudDerechos {
+  id               String    @id @default(auto()) @map("_id") @db.ObjectId
+  usuarioId        String    @db.ObjectId
+  usuario          User      @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  tipo             String    // "RECTIFICACION" | "CANCELACION" | "OPOSICION"
+  detalle          String
+  estado           String    @default("PENDIENTE") // "PENDIENTE" | "ATENDIDA" | "RECHAZADA"
+  motivoResolucion String?
+  resueltoPorId    String?   @db.ObjectId
+  resueltoEn       DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([usuarioId, createdAt(sort: Desc)])
+  @@index([estado, createdAt(sort: Desc)])
+  @@map("solicitudes_derechos")
 }
