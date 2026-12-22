@@ -228,6 +228,15 @@ function crearReq(url, { method = 'GET', token = '', body, headers = {} } = {}) 
 }
 
 test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesiones', async (t) => {
+  let findAvisoOriginal;
+  t.beforeEach(() => {
+    findAvisoOriginal = prisma.aceptacionAviso.findUnique;
+    prisma.aceptacionAviso.findUnique = async () => ({ id: 'aviso_aceptado_hu018' });
+  });
+  t.afterEach(() => {
+    prisma.aceptacionAviso.findUnique = findAvisoOriginal;
+  });
+
   await t.test('HU-018 CA-01: administrador asigna rol CAPACITADOR a cuenta activa; conserva Mi Onboarding y acceso a Mis sesiones', async () => {
     const { cuentas, repo } = crearRepositorioMemoria();
     process.env.AUTH_SECRET = SECRETO;

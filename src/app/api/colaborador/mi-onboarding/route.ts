@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { NOMBRE_COOKIE, puedeConsultarMiOnboarding } from '@/lib/autenticacion';
+import { aceptoAvisoVigente } from '@/lib/aviso-privacidad';
 import { obtenerSesion } from '@/lib/sesion';
 import { consultarMiOnboarding } from '@/lib/servicio-mi-onboarding';
 
@@ -13,6 +14,10 @@ export async function GET(solicitud: NextRequest) {
         status: 401,
         headers: { 'Cache-Control': 'no-store' },
       });
+    }
+
+    if (!(await aceptoAvisoVigente(usuario.id))) {
+      return NextResponse.json({ ok: false, error: 'Debes aceptar el aviso de privacidad' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
     }
 
     const panel = await consultarMiOnboarding(usuario.id);

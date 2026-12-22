@@ -3,17 +3,11 @@ import { redirect } from 'next/navigation';
 import { CerrarSesion } from '@/components/cerrar-sesion';
 import { MarcaCgb } from '@/components/institucional/MarcaCgb';
 import { PieCgb } from '@/components/institucional/PieCgb';
-import { sesionActual } from '@/lib/sesion';
+import { usuarioConAviso } from '@/lib/sesion';
 import MisSesionesPanel from './MisSesionesPanel';
 
 export default async function PaginaMisSesiones() {
-  let usuario = null;
-  try {
-    usuario = await sesionActual();
-  } catch {
-    usuario = null;
-  }
-  if (!usuario) redirect('/login');
+  const usuario = await usuarioConAviso();
   if (usuario.role !== 'CAPACITADOR') redirect('/colaborador');
 
   const nombre = usuario.name || usuario.email;

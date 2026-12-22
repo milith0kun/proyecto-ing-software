@@ -1,5 +1,5 @@
 // Capa de lógica de negocio para capacitadores y sus sesiones (HU-018 / CGB-91).
-// Sin dependencias de HTTP (NextRequest/NextResponse) ni de Prisma (ARQ-05).
+// Sin dependencias de HTTP ni de Prisma (ARQ-05).
 
 import {
   autorizarDetalleSesionCapacitador,

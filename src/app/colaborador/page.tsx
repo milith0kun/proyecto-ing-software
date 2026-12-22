@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { sesionActual } from '@/lib/sesion';
+import { usuarioConAviso } from '@/lib/sesion';
 import { CerrarSesion } from '@/components/cerrar-sesion';
 import { MarcaCgb } from '@/components/institucional/MarcaCgb';
 import { PieCgb } from '@/components/institucional/PieCgb';
@@ -8,13 +7,7 @@ import { UnidadesCgb } from '@/components/institucional/UnidadesCgb';
 import MiOnboardingPanel from './MiOnboardingPanel';
 
 export default async function PaginaColaborador() {
-  let usuario = null;
-  try {
-    usuario = await sesionActual();
-  } catch {
-    usuario = null;
-  }
-  if (!usuario) redirect('/login');
+  const usuario = await usuarioConAviso();
 
   const nombre = usuario.name || usuario.email;
 
