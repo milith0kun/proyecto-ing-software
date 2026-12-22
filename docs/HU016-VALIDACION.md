@@ -16,10 +16,20 @@ Rama: `feature/CGB-81-programar-sesion`, desde `main` (`0b95d4c`). Reasignada a 
 
 `/admin/sesiones` y `/api/sesiones` → `lib/controlador-sesiones.ts` → `lib/sesiones-capacitacion.ts` (reglas y casos de uso, sin HTTP ni Prisma) → `lib/repositorio-sesiones-capacitacion.ts`. Modelo `SesionCapacitacion` (colección `sesiones_capacitacion`), distinto de `Sesion`, que es la de inicio de sesión.
 
+## Evidencia en navegador (22 de diciembre de 2026)
+
+`next build` + `next start` en local contra MongoDB Atlas, con la cuenta de administrador de pruebas y un navegador temporal. La sesión `[DEMO HU-016]` se borró al terminar. `npx prisma db push` creó `sesiones_capacitacion` y su índice por `inicio`.
+
+| Qué muestra | Captura |
+|---|---|
+| Errores por campo | ![Validación](evidencias-hu016/01-validacion.png) |
+| Sesión programada | ![Programada](evidencias-hu016/02-programada.png) |
+| 360 px | ![Móvil](evidencias-hu016/03-movil.png) |
+| Editada y cancelada | ![Cancelada](evidencias-hu016/04-cancelada.png) |
+
 ## Pendiente
 
-- `npx prisma db push` en Atlas y prueba en navegador con capturas.
-- RNF-001, RNF-002, RNF-005, RNF-008, RNF-009 y RNF-010 sin medir en navegador.
+- RNF-002, RNF-008 y RNF-009 sin medir. De RNF-001 solo se comprobó que a 360 px no hay desplazamiento horizontal.
 - El aviso a inscritos es de HU-021.
 
 ## Uso de IA
