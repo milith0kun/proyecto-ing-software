@@ -1,6 +1,6 @@
 # HU-018 — Registrar capacitadores y asignarlos a sesiones (CGB-91)
 
-- **Rama:** `feature/CGB-91-registrar-capacitadores` (integrada con `origin/main` `9a71edc`)
+- **Rama:** `feature/CGB-91-registrar-capacitadores` (integrada con `origin/main` `90c47af`)
 - **Issue en Jira:** [CGB-91](https://cgb-academy.atlassian.net/browse/CGB-91)
 - **Subtareas TDD:** [CGB-92](https://cgb-academy.atlassian.net/browse/CGB-92) (`T1 RED`), [CGB-93](https://cgb-academy.atlassian.net/browse/CGB-93) (`T2 GREEN`), [CGB-94](https://cgb-academy.atlassian.net/browse/CGB-94) (`T3 REFACTOR`), [CGB-95](https://cgb-academy.atlassian.net/browse/CGB-95) (`T4 VALIDACIÓN`)
 - **Responsable:** Alex Carpio (`164563`)
@@ -37,7 +37,7 @@
 
 1. `npx prisma generate` y `npx tsc --noEmit` → `0` errores.
 2. `npm run lint` → `0` errores en los archivos de `HU-018`.
-3. `npm test` → **230/230 pruebas pasando** (`222` en `main` + `8` de `HU-018`, `0` fallos).
+3. `npm test` → **246/246 pruebas pasando** (`238` en `main` + `8` de `HU-018`, `0` fallos).
 4. `$env:AUTH_SECRET=""; npm run build` → compilación de producción exitosa (`EXIT 0`).
 5. `npx prisma db push` → **no ejecutado** sobre MongoDB Atlas compartido sin autorización expresa del administrador de BD (`GC-10`; crea el índice `[capacitadorId, inicio]` en `sesiones_capacitacion`).
 6. **Uso de IA (`GC-17`):** Se empleó Antigravity bajo supervisión del autor (Alex Carpio) para estructurar las 4 capas, conectar el módulo dueño `repositorio-sesiones-capacitacion.ts` tras `HU-016` y verificar casos límite y concurrencia.
