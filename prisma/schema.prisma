@@ -20,6 +20,7 @@ model User {
   progresos ProgresoCapacitacion[]
   intentosEvaluacion IntentoEvaluacion[]
   aceptacionesAviso AceptacionAviso[]
+  sesionesCapacitador SesionCapacitacion[] @relation("ResponsableSesion")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -289,10 +290,13 @@ model SesionCapacitacion {
   cupo              Int
   estado            String         @default("PROGRAMADA") // "PROGRAMADA" | "CANCELADA"
   motivoCancelacion String?
+  capacitadorId     String?        @db.ObjectId
+  capacitador       User?          @relation("ResponsableSesion", fields: [capacitadorId], references: [id], onDelete: Restrict)
   historial         CambioSesion[]
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 
   @@index([inicio])
+  @@index([capacitadorId, inicio])
   @@map("sesiones_capacitacion")
 }
