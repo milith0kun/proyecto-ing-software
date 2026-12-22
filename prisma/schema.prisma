@@ -61,6 +61,7 @@ model Capacitacion {
   progresos   ProgresoCapacitacion[]
   evaluacion  Evaluacion?
   pasosRuta   PasoRuta[]
+  sesionesProgramadas SesionCapacitacion[]
 
   @@index([ambito, estado, createdAt(sort: Desc)], map: "capacitaciones_catalogo_publico")
   @@map("capacitaciones")
@@ -266,4 +267,32 @@ model IntentoAcceso {
   updatedAt      DateTime  @updatedAt
 
   @@map("intentos_acceso")
+}
+
+// Sesión programada de una capacitación interna (HU-016). No es `Sesion`, que es la de inicio de sesión.
+type CambioSesion {
+  fecha     DateTime
+  usuarioId String
+  campo     String
+  anterior  String
+}
+
+model SesionCapacitacion {
+  id                String         @id @default(auto()) @map("_id") @db.ObjectId
+  capacitacionId    String         @db.ObjectId
+  capacitacion      Capacitacion   @relation(fields: [capacitacionId], references: [id], onDelete: Restrict)
+  inicio            DateTime
+  fin               DateTime
+  modalidad         String // "PRESENCIAL" | "VIRTUAL"
+  lugar             String?
+  enlace            String?
+  cupo              Int
+  estado            String         @default("PROGRAMADA") // "PROGRAMADA" | "CANCELADA"
+  motivoCancelacion String?
+  historial         CambioSesion[]
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([inicio])
+  @@map("sesiones_capacitacion")
 }
