@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 
 import {
   construirRegistroColaborador,
@@ -7,6 +8,7 @@ import {
   ESTADOS_COLABORADOR,
 } from '../src/lib/colaboradores.ts';
 import { crearIdentificadorColaborador, crearInvitacionColaborador } from '../src/lib/invitacion-colaborador.ts';
+import { registrarColaborador } from '../src/lib/servicio-colaboradores.ts';
 
 const puestoAnalista = {
   id: 'puesto-analista-rh',
@@ -60,7 +62,8 @@ test('HU-009: CA-03 Generación de token seguro de invitación', () => {
   const invitacion = crearInvitacionColaborador(registro, 'https://app.cgb.latam');
 
   assert.ok(invitacion.token.length > 20);
-  assert.match(invitacion.enlaceActivacion, /^https:\/\/app\.cgb\.latam\/login\/activar\?/);
+  assert.equal(invitacion.tokenActivacionHash, createHash('sha256').update(invitacion.token).digest('hex'));
+  assert.match(invitacion.enlaceActivacion, /^https:\/\/app\.cgb\.latam\/activar-cuenta\?token=/);
   assert.ok(invitacion.expiraEn instanceof Date);
   assert.equal(invitacion.expiraEn.getTime() - Date.now() > 47 * 60 * 60 * 1000, true);
 });
@@ -79,5 +82,29 @@ test('HU-009: TDD BDD - Registro completo con ruta e invitación', () => {
   assert.equal(registro.rutaAsignada?.id, 'ruta-rh-001');
   assert.equal(registro.progreso, 0);
   assert.ok(invitacion.tokenActivacion.length > 20);
-  assert.match(invitacion.enlaceActivacion, /^https:\/\/app\.cgb\.latam\/login\/activar\?/);
+  assert.match(invitacion.enlaceActivacion, /^https:\/\/app\.cgb\.latam\/activar-cuenta\?token=/);
+});
+
+test('HU-009: falla si APP_URL no está configurada', async () => {
+  const appUrl = process.env.APP_URL;
+  delete process.env.APP_URL;
+  try {
+    await assert.rejects(
+      registrarColaborador({ nombre: 'Ana Torres', email: 'ana@example.com', puestoId: puestoAnalista.id }),
+      /APP_URL debe estar configurada/,
+    );
+  } finally {
+    if (appUrl === undefined) delete process.env.APP_URL;
+    else process.env.APP_URL = appUrl;
+  }
+});
+
+test('HU-009: rechaza crear invitación sin URL base', () => {
+  const registro = construirRegistroColaborador({
+    nombre: 'Ana Torres',
+    email: 'ana@example.com',
+    puestoId: puestoAnalista.id,
+  });
+
+  assert.throws(() => crearInvitacionColaborador(registro, ''), /APP_URL debe estar configurada/);
 });

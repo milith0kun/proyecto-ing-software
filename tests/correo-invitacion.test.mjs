@@ -22,7 +22,7 @@ test('el servicio envía la invitación al correo configurado y escapa contenido
   await enviarCorreoInvitacion({
     nombre: '<Ana>',
     email: 'ana@example.com',
-    enlaceActivacion: 'https://academy.example/activar?token=abc',
+    enlaceActivacion: 'https://academy.example/activar-cuenta?token=abc',
   }, async (url, opciones) => {
     solicitud = { url, opciones };
     return new Response(null, { status: 200 });

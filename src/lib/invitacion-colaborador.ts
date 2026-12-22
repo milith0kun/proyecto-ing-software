@@ -6,17 +6,18 @@ export function crearIdentificadorColaborador(): string {
 
 export function crearInvitacionColaborador(
   colaborador: { id: string; email: string; nombre: string },
-  baseUrl = 'https://app.cgb.latam',
+  baseUrl: string,
 ) {
   const token = randomBytes(32).toString('base64url');
-  const origen = String(baseUrl || 'https://app.cgb.latam').replace(/\/+$/, '');
+  const origen = baseUrl.trim().replace(/\/+$/, '');
+  if (!origen) throw new Error('APP_URL debe estar configurada.');
 
   return {
     ...colaborador,
     token,
     tokenActivacion: token,
     tokenActivacionHash: createHash('sha256').update(token).digest('hex'),
-    enlaceActivacion: `${origen}/login/activar?token=${encodeURIComponent(token)}`,
+    enlaceActivacion: `${origen}/activar-cuenta?token=${encodeURIComponent(token)}`,
     expiraEn: new Date(Date.now() + 1000 * 60 * 60 * 48),
   };
 }

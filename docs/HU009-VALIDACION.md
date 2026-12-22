@@ -1,8 +1,8 @@
 # HU-009 / CGB-41 — Registrar colaboradores e invitarlos
 
-## Estado al 18 de noviembre de 2026
+## Estado al 21 de diciembre de 2026
 
-**CGB-41 integrado con `main`; PR #18 pendiente de nueva revisión.**
+**PR #18 abierto hacia `main`; todavía no está integrado.**
 
 ### Diseño por capas
 
@@ -12,42 +12,43 @@
 - `src/lib/controlador-colaboradores.ts`: traduce autenticación, lote y errores HTTP.
 - `src/app/api/colaboradores/route.ts`: fachada delgada GET/POST.
 
-La activación y consumo del token fueron retirados de CGB-41 y quedan bajo responsabilidad de CGB-46.
+HU-009 crea la cuenta pendiente y envía la invitación. La página `/activar-cuenta` y la validación, consumo del token y definición de contraseña pertenecen a CGB-46.
 
 ### Decisiones aplicadas
 
-- No se captura ni persiste DNI.
+- Se capturan únicamente nombre, correo institucional y puesto.
 - Vigencia de invitación: 48 horas.
 - Solo `ADMINISTRADOR` registra colaboradores.
 - La ruta activa se obtiene desde `PuestoTrabajo.rutas` usando `RutaOnboarding.puestoId`.
-- CGB-41 conserva el modelo `Colaborador`; CGB-46 consumiría el token y activaría la cuenta.
+- CGB-41 conserva el modelo `Colaborador`; CGB-46 es responsable de activar la cuenta y consumir el token.
 
 ### RNF aplicados
 
 | RNF | Requisito | Verificación |
 |---|---|---|
-| RNF-007 | Minimización de datos personales | El formulario, modelo y pruebas no contienen DNI. |
+| RNF-005 | Seguridad de acceso interno | `exigirGestorColaboradores` limita GET/POST a `ADMINISTRADOR`; `tests/colaboradores-api.test.mjs` verifica 401/403 y rechazo de origen ajeno. |
+| RNF-006 | Protección de credenciales, parcial en CGB-41 | El token se genera aleatoriamente, se guarda como SHA-256 con expiración y no se devuelve en la API. Su validación y consumo corresponden a CGB-46. |
+| RNF-007 | Minimización de datos personales | El registro solicita nombre, correo institucional y puesto. |
 | RNF-010 | Integridad y persistencia | Prisma con relaciones oficiales; revertir registro elimina usuario y colaborador ante fallo de correo. |
-| RNF-? Seguridad | Token no se persiste en claro | Solo se guarda el hash SHA-256 y la expiración; el enlace existe solo en memoria/correo. |
-| RNF-? Permisos | Solo administradores registran | `exigirGestorColaboradores` permite únicamente `ADMINISTRADOR`. |
 
 ## Evidencia automática
 
-- `npm test`: **113 pruebas aprobadas, 0 fallos**.
-- `npx prisma validate`: válido.
-- `npx prisma generate`: correcto.
-- `npx tsc --noEmit`: sin errores.
-- `npx eslint .`: sin errores.
+- `npm test`: **146 pruebas aprobadas, 0 fallos**.
+- `npm run lint`: correcto.
+- `npx next typegen` y `npx tsc --noEmit`: correctos.
+- `DATABASE_URL=mongodb://localhost:27017/cgb_academy npx prisma validate`: esquema válido.
+- `npm run build`: correcto; Prisma Client se generó durante el build.
 - `git diff --check`: sin errores.
 
-Las pruebas usan dobles de Prisma y correo; no sustituyen MongoDB Atlas ni el proveedor Resend real.
+La URL y las demás variables del build fueron ficticias; no se conectó a Atlas. Las pruebas usan dobles de Prisma y correo, por lo que no sustituyen una invitación real con Resend.
 
-## Evidencia visual requerida
+## Prisma y MongoDB Atlas
 
-- Captura de `/admin/colaboradores` con registro individual y masivo.
-- Captura del correo recibido sin mostrar tokens completos.
-- Capturas de `/login/activar`: contraseña válida, contraseña inválida y enlace vencido o consumido.
-- Guardar archivos ficticios en `docs/evidencias-hu009/` y enlazarlos desde este documento.
+`Colaborador.email` declara `@unique`, por lo que Prisma administra un índice único para evitar correos duplicados en la colección `colaboradores`. En un entorno autorizado, la sincronización del esquema se realiza con `npx prisma db push` y luego `npx prisma generate`. Antes de aplicarlo en la base compartida, el administrador debe revisar el diff, los datos existentes y los posibles duplicados. Esta validación no afirma que el esquema de CGB-41 se haya aplicado a Atlas.
+
+## Evidencia visual pendiente
+
+Las capturas anteriores se retiraron porque mostraban un formulario obsoleto y un registro fallido o aún en curso. No se presentan como evidencia de aceptación. Se requieren capturas nuevas del registro y del correo una vez que exista un intento exitoso con el entorno autorizado.
 
 ## Evidencia real pendiente
 
@@ -55,32 +56,30 @@ Las pruebas usan dobles de Prisma y correo; no sustituyen MongoDB Atlas ni el pr
 - [ ] Confirmar persistencia de hash SHA-256 y expiración.
 - [ ] Confirmar que no exista `enlaceActivacion` en MongoDB.
 - [ ] Enviar una invitación real mediante Resend.
-- [ ] Confirmar recepción y activación desde el correo.
-- [ ] Verificar vista responsive en `/admin/colaboradores` y `/login/activar`.
+- [ ] Confirmar recepción del correo real y que el enlace apunta a `/activar-cuenta?token=...`.
+- [ ] Verificar en Atlas el hash, la expiración, el índice único y la limpieza de los datos temporales.
+- [ ] Registrar la activación real como evidencia separada de CGB-46.
 
 ## Decisiones externas pendientes
 
-- Aprobar formalmente si se captura/muestra DNI o se elimina del flujo.
-- Aprobar formalmente el rol `ESPECIALISTA_RRHH`.
-- Definir qué HU posee activación y alinear caducidad/contraseña con CGB-46.
 - Obtener aprobación de revisión por pares en el PR #18.
-- Resolver las conversaciones abiertas antes del merge.
+- Completar la prueba real con Resend y Atlas; no se afirma que haya ocurrido.
 
 ## Seguridad
 
 - El token no se persiste en texto plano ni como enlace completo.
 - MongoDB conserva solo hash SHA-256 y expiración.
 - El enlace completo existe solo en memoria y en el correo.
-- Activación y cambio de cuenta consumen el token de forma atómica.
+- CGB-41 no valida ni consume el token; esa operación pertenece a CGB-46.
 - La API no expone el token ni el enlace de activación.
 
 ## Uso de IA
 
 - Herramienta utilizada: GitHub Copilot.
 - Uso: integración CGB-31/CGB-36, corrección de conflictos, documentación y validaciones.
-- Validación humana requerida: decisiones del PO, permisos, DNI, aprobación de revisión y evidencia real.
+- Validación humana pendiente: correo real con Resend/Atlas y revisión independiente del PR.
 
-## Validación real ejecutada el 18 de noviembre de 2026
+## Intento parcial de aceptación real del 18 de noviembre de 2026
 
 Se inició la aplicación local con la configuración privada existente y se realizó una revisión desde el navegador sobre MongoDB Atlas.
 
@@ -91,21 +90,16 @@ Se inició la aplicación local con la configuración privada existente y se rea
 - `/admin/colaboradores`: se abrió el formulario con el puesto activo disponible y se realizaron pruebas de registro con datos ficticios.
 - Se comprobaron visualmente filtros, tabla vacía, formulario individual y mensajes de error.
 
-Capturas:
-
-- [Registro sin configuración completa de correo](evidencias-hu009/registro-cgb41-sin-resend.png)
-- [Resultado del intento de registro](evidencias-hu009/registro-cgb41-resultados.png)
-
-Las capturas usan nombres, DNI y correos ficticios. No contienen tokens ni credenciales.
+Las capturas de ese intento se retiraron del PR porque mostraban datos de un formulario obsoleto y no acreditaban un registro exitoso.
 
 ### Hallazgos reales
 
-- La aplicación pudo consultar y escribir registros temporales en Atlas.
+- La aplicación consultó Atlas y creó registros temporales para preparar el intento.
 - Se encontró una incompatibilidad durante la preparación: existía un modelo legado de puestos en la colección `puestos`, mientras el modelo Prisma vigente usa `puestos_trabajo`.
 - Al usar un puesto creado por Prisma y una ruta activa, el intento de registro no pudo completar el envío porque `RESEND_API_KEY` no está configurado en el entorno.
 - El sistema mostró de forma segura el error `No pudimos registrar al colaborador` o el fallo específico de correo, sin exponer token ni enlace.
-- No se confirmó CA-03 con Resend real.
-- No se confirmó una activación real desde el correo.
+- El intento no confirmó CA-03: no había `RESEND_API_KEY` disponible.
+- No se confirmó recepción de un correo ni una activación real. Este intento no constituye aceptación end-to-end.
 
 ### Limpieza
 

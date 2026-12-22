@@ -64,10 +64,10 @@ test.afterEach(() => {
   delete process.env.EMAIL_FROM;
 });
 
-function solicitud(datos, token = tokenAdmin) {
+function solicitud(datos, token = tokenAdmin, origin = 'http://localhost:3000') {
   return new NextRequest('http://localhost:3000/api/colaboradores', {
     method: 'POST',
-    headers: { origin: 'http://localhost:3000', 'Content-Type': 'application/json', cookie: `cgb_sesion=${token}` },
+    headers: { origin, 'Content-Type': 'application/json', cookie: `cgb_sesion=${token}` },
     body: JSON.stringify(datos),
   });
 }
@@ -83,7 +83,9 @@ test('registra una cuenta vinculada, asigna la ruta y envía la invitación sin 
   assert.equal(colaboradores[0].userId, cuentas[0].id);
   assert.equal(cuentas[0].activo, false);
   assert.ok(colaboradores[0].tokenExpiraEn instanceof Date);
-  assert.notEqual(colaboradores[0].tokenActivacion, new URL(enviados[0].opciones.html.match(/href="([^"]+)/)[1]).searchParams.get('token'));
+  const enlace = new URL(enviados[0].opciones.html.match(/href="([^"]+)/)[1]);
+  assert.equal(enlace.pathname, '/activar-cuenta');
+  assert.notEqual(colaboradores[0].tokenActivacion, enlace.searchParams.get('token'));
   assert.equal(enviados.length, 1);
   assert.equal(JSON.stringify(cuerpo).includes('token'), false);
   assert.equal(Object.hasOwn(colaboradores[0], 'enlaceActivacion'), false);
@@ -104,4 +106,21 @@ test('acepta registro masivo y revierte cuenta si falla el correo', async () => 
   assert.equal(fallida.status, 400);
   assert.equal(cuentas.some(cuenta => cuenta.email === 'eva@example.com'), false);
   assert.equal(colaboradores.some(registro => registro.email === 'eva@example.com'), false);
+});
+
+test('RNF-005: rechaza anónimos, colaboradores y solicitudes de otro origen', async () => {
+  const datos = { nombre: 'Ana Torres', email: 'ana@example.com', puestoId: puesto.id };
+  const anonima = await registrar(solicitud(datos, ''));
+  assert.equal(anonima.status, 401);
+
+  const colaborador = { ...admin, role: 'COLABORADOR' };
+  const tokenColaborador = await crearToken(colaborador, sesionId, secreto);
+  usuarioSesion = colaborador;
+  const noAdmin = await registrar(solicitud(datos, tokenColaborador));
+  assert.equal(noAdmin.status, 403);
+
+  const origenAjeno = await registrar(solicitud(datos, tokenAdmin, 'https://otro.example'));
+  assert.equal(origenAjeno.status, 403);
+  assert.equal(cuentas.length, 0);
+  assert.equal(colaboradores.length, 0);
 });

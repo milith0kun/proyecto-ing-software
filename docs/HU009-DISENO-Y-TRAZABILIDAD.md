@@ -47,3 +47,12 @@ MongoDB Atlas mediante Prisma mantiene las relaciones oficiales entre `PuestoTra
 | Validación | `docs/HU009-VALIDACION.md`, `docs/evidencias-hu009/` |
 
 Esta decisión evita que el dominio conozca Node.js crypto o detalles de HTTP, y mantiene una única colección responsable por el colaborador.
+
+## Requisitos no funcionales
+
+| RNF | Aplicación en CGB-41 | Verificación y alcance |
+|---|---|---|
+| RNF-005 Seguridad de acceso interno | Solo `ADMINISTRADOR` puede consultar o registrar colaboradores; las mutaciones validan origen. | `tests/colaboradores-api.test.mjs` comprueba 401/403 y origen ajeno sin escrituras. |
+| RNF-006 Protección de credenciales | CGB-41 genera un token aleatorio y conserva su hash SHA-256 y vencimiento; la cuenta aún no se activa. | Pruebas de invitación y de no exposición del token. Validar y consumir el token es responsabilidad de CGB-46. |
+| RNF-007 Minimización de datos | El registro utiliza nombre, correo institucional y puesto. | Inspección del formulario, modelo y contrato de la API. |
+| RNF-010 Integridad | El modelo conserva las relaciones con usuario, puesto y ruta; un fallo del correo revierte el alta. | `prisma validate` y prueba de reversión del registro. |

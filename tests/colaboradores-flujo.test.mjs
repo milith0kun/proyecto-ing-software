@@ -30,25 +30,11 @@ test.before(() => {
     registro = { id: '507f1f77bcf86cd799439015', ...data, puesto, rutaOnboarding: ruta };
     return registro;
   };
-  prisma.colaborador.findFirst = async ({ where }) => (
-    registro?.tokenActivacion === where.tokenActivacion &&
-    registro.tokenExpiraEn > where.tokenExpiraEn.gt
-  ) ? { ...registro, user: cuenta } : null;
   globalThis.fetch = async (_url, opciones) => {
     const cuerpo = JSON.parse(opciones.body);
     enlace = cuerpo.html.match(/href="([^"]+)"/)?.[1];
     return new Response(null, { status: 200 });
   };
-  prisma.$transaction = async ejecutar => ejecutar({
-    colaborador: {
-      updateMany: async ({ where, data }) => {
-        if (registro.tokenActivacion !== where.tokenActivacion || registro.tokenExpiraEn <= where.tokenExpiraEn.gt) return { count: 0 };
-        Object.assign(registro, data);
-        return { count: 1 };
-      },
-    },
-    user: { update: async ({ data }) => { Object.assign(cuenta, data); return cuenta; } },
-  });
 });
 
 test.after(() => {

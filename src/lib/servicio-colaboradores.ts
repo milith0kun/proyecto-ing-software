@@ -44,6 +44,8 @@ export async function registrarColaborador(cuerpo: Record<string, unknown>) {
   if (!nombre || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !puestoId) {
     throw new Error('Nombre, correo válido y puesto son obligatorios.');
   }
+  const appUrl = process.env.APP_URL?.trim();
+  if (!appUrl) throw new Error('APP_URL debe estar configurada.');
   if (await existeColaboradorPorEmail(email) || await existeUsuarioPorEmail(email)) {
     throw new Error('Ya existe una cuenta registrada con ese correo.');
   }
@@ -67,7 +69,7 @@ export async function registrarColaborador(cuerpo: Record<string, unknown>) {
       activa: true,
     } : null,
   );
-  const invitacion = crearInvitacionColaborador(registro, process.env.APP_URL || 'https://app.cgb.latam');
+  const invitacion = crearInvitacionColaborador(registro, appUrl);
 
   const usuario = await crearUsuarioColaborador({ email, name: nombre, role: 'COLABORADOR', activo: false });
   try {
