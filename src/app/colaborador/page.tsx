@@ -30,7 +30,7 @@ export default async function PaginaColaborador() {
           </p>
           <dl className="colaborador-datos">
             <div><dt>Cuenta</dt><dd>{usuario.email}</dd></div>
-            <div><dt>Rol</dt><dd>Colaborador</dd></div>
+            <div><dt>Rol</dt><dd>{usuario.role === 'CAPACITADOR' ? 'Capacitador' : 'Colaborador'}</dd></div>
             <div><dt>Estado</dt><dd>Sesión activa</dd></div>
           </dl>
         </section>
@@ -41,6 +41,13 @@ export default async function PaginaColaborador() {
             <p>Explora las capacitaciones abiertas de CIIP, GEOMINA y BIOMEDIC.</p>
             <Link href="/capacitaciones" className="boton-primario">Explorar capacitaciones</Link>
           </article>
+          {usuario.role === 'CAPACITADOR' ? (
+            <article className="tarjeta-cgb">
+              <h2>Mis sesiones</h2>
+              <p>Consulta únicamente las sesiones formativas a tu cargo y la lista de inscritos.</p>
+              <Link href="/colaborador/mis-sesiones" className="boton-primario">Ver mis sesiones</Link>
+            </article>
+          ) : null}
           <article className="tarjeta-cgb">
             <h2>Mis datos y privacidad</h2>
             <p>Consulta o descarga en JSON tus datos personales y gestiona solicitudes ARCO.</p>

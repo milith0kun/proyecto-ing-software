@@ -4,8 +4,8 @@ import { z } from 'zod';
 
 export const NOMBRE_COOKIE = 'cgb_sesion';
 export const DURACION_SESION = 60 * 60 * 8;
-export type RolInterno = 'ADMINISTRADOR' | 'COLABORADOR';
-const ROLES_INTERNOS: RolInterno[] = ['ADMINISTRADOR', 'COLABORADOR'];
+export type RolInterno = 'ADMINISTRADOR' | 'COLABORADOR' | 'CAPACITADOR';
+export const ROLES_INTERNOS: readonly RolInterno[] = ['ADMINISTRADOR', 'COLABORADOR', 'CAPACITADOR'];
 export interface CuentaInterna {
   id: string; email: string; name: string | null; role: string;
   activo: boolean; passwordHash: string | null;
@@ -70,12 +70,17 @@ export async function verificarToken(token: string | undefined, secreto: string)
 
 export function destinoPorRol(rol: string) {
   if (rol === 'ADMINISTRADOR') return '/admin/capacitaciones';
+  if (rol === 'CAPACITADOR') return '/colaborador';
   return '/colaborador';
 }
 
 export function puedeAccederRutaAdmin(rol: string, pathname?: string) {
   void pathname;
   return rol === 'ADMINISTRADOR';
+}
+
+export function puedeConsultarMiOnboarding(rol: string) {
+  return rol === 'COLABORADOR' || rol === 'CAPACITADOR';
 }
 
 export interface SesionPersistida {
