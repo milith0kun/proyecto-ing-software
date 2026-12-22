@@ -4,7 +4,8 @@ import { NextRequest } from 'next/server';
 import { prisma } from '../src/lib/prisma.ts';
 import { crearToken } from '../src/lib/autenticacion.ts';
 import { POST as evaluar } from '../src/app/api/evaluaciones/evaluar/route.ts';
-import { calcularResultado, intentosRestantes } from '../src/lib/microtest.ts';
+import { apruebaNota, calcularResultado, intentosRestantes } from '../src/lib/microtest.ts';
+import { obtenerMicrotest } from '../src/lib/servicio-evaluacion.ts';
 
 // HU-014 / CGB-66 (RED): criterios de aceptación como pruebas BDD sobre /api/evaluaciones/evaluar.
 process.env.AUTH_SECRET = 'clave-exclusiva-de-pruebas-de-microtest-2026';
@@ -101,9 +102,25 @@ test('HU-014 CA-03 Aprobación: con la nota mínima aprueba y completa la capaci
   assert.equal(intentos[0].puntaje, 100);
 });
 
-test('HU-014 CA-03 Aprobación: exactamente la nota mínima también aprueba', async () => {
-  const { datos } = await (await enviar([0, 2, 0, 1])).json(); // 75 >= 70
+test('HU-014 CA-03 Límite: un puntaje igual a la nota mínima aprueba', async () => {
+  prisma.evaluacion.findUnique = async () => ({ ...structuredClone(evaluacion), notaMinima: 75 });
+  const { datos } = await (await enviar([0, 2, 0, 1])).json(); // 3 de 4 = 75 = nota mínima
+  assert.equal(datos.puntaje, 75);
   assert.equal(datos.aprobado, true);
+  assert.equal(progresos.get(`${ana.id}:${capacitacionId}`).estado, 'COMPLETADA');
+});
+
+test('HU-014 CA-03 Límite: un punto por debajo de la nota mínima reprueba', async () => {
+  prisma.evaluacion.findUnique = async () => ({ ...structuredClone(evaluacion), notaMinima: 76 });
+  const { datos } = await (await enviar([0, 2, 0, 1])).json(); // 75 < 76
+  assert.equal(datos.aprobado, false);
+  assert.equal(progresos.get(`${ana.id}:${capacitacionId}`).estado, 'EN_CURSO');
+});
+
+test('HU-014 CA-03 Límite: con nota mínima 70, el puntaje 69 reprueba y el 70 y el 71 aprueban', () => {
+  assert.equal(apruebaNota(69, 70), false);
+  assert.equal(apruebaNota(70, 70), true);
+  assert.equal(apruebaNota(71, 70), true);
 });
 
 test('HU-014 CA-04 Reintento: reprobar con intentos disponibles permite otro intento y no completa', async () => {
@@ -142,6 +159,13 @@ test('HU-014 Integridad: dos envíos simultáneos no superan el límite de inten
   assert.ok(intentos.length <= 2);
 });
 
+test('HU-014 Integridad: un envío duplicado (índice único) responde 409 y no registra otro intento', async () => {
+  prisma.intentoEvaluacion.create = async () => { throw Object.assign(new Error('Unique constraint'), { code: 'P2002' }); };
+  const respuesta = await enviar(correctas);
+  assert.equal(respuesta.status, 409);
+  assert.equal(intentos.length, 0);
+});
+
 test('HU-014 CA-01 Precondición: sin concluir las diapositivas no se puede evaluar', async () => {
   const respuesta = await enviar(correctas, tokenBeto);
   assert.equal(respuesta.status, 409);
@@ -156,12 +180,35 @@ test('HU-014 Seguridad: sin sesión 401, origen ajeno 403, y el intento es siemp
 });
 
 test('HU-014 Validación: respuestas inválidas o capacitación inexistente se rechazan sin escribir', async () => {
-  for (const respuestas of [[0, 2, 1], [0, 2, 1, 1, 1], [0, 2, 1, 9], [0, 2, 1, 1.5], 'x', [0, 2, 1, '1']]) {
+  // [0, 2, 1, 2]: índice igual a la cantidad de opciones de la pregunta 4 (2); [0, 2, 1, -2]: justo debajo de «sin responder» (-1).
+  for (const respuestas of [[0, 2, 1], [0, 2, 1, 1, 1], [0, 2, 1, 9], [0, 2, 1, 2], [0, 2, 1, -2], [0, 2, 1, 1.5], 'x', [0, 2, 1, '1']]) {
     assert.equal((await enviar(respuestas)).status, 400, JSON.stringify(respuestas));
   }
   assert.equal((await evaluar(solicitud({ capacitacionId: 'no-valido', respuestas: correctas }))).status, 400);
   assert.equal((await evaluar(solicitud({ capacitacionId: '507f1f77bcf86cd799439099', respuestas: correctas }))).status, 404);
   assert.equal(escrituras, 0);
+});
+
+test('HU-014 CA-02 Límite: «sin responder» (-1) es una respuesta válida y no suma aciertos', async () => {
+  const { datos } = await (await enviar([-1, -1, -1, -1])).json();
+  assert.equal(datos.puntaje, 0);
+  assert.equal(datos.aprobado, false);
+});
+
+test('HU-014 Privacidad: la evaluación que recibe el navegador no trae respuestas correctas ni retroalimentación', async () => {
+  const vista = await obtenerMicrotest(ana.id, capacitacionId);
+  assert.equal(vista.preguntas.length, 4);
+  const texto = JSON.stringify(vista);
+  assert.ok(!texto.includes('correcta'), 'no debe incluir el índice de la respuesta correcta');
+  assert.ok(!['Es la a.', 'Es la c.', 'Es la b.'].some(retro => texto.includes(retro)), 'no debe incluir la retroalimentación');
+});
+
+test('HU-014 Consistencia: un intento aprobado sin avance completado se repara y responde 409', async () => {
+  intentos.push({ id: 'i0', usuarioId: ana.id, evaluacionId, numero: 1, respuestas: correctas, aciertos: 4, puntaje: 100, aprobado: true, enviadoEn: new Date() });
+  const respuesta = await enviar(correctas);
+  assert.equal(respuesta.status, 409);
+  assert.equal(progresos.get(`${ana.id}:${capacitacionId}`).estado, 'COMPLETADA');
+  assert.equal(intentos.length, 1);
 });
 
 test('HU-014 Privacidad: un fallo del repositorio devuelve un error genérico', async () => {

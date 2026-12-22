@@ -72,7 +72,7 @@ Los commits siguen `tipo(CGB-66): descripción`. Jira: CGB-66 con vínculos *Blo
 ## Verificación (18 de noviembre de 2026)
 
 - Con `main` hasta `3c6200c`: `npm test` 156 pasan y 0 fallan (incluye 22 de HU-014 y 2 de arquitectura), `npx tsc --noEmit`, `npx eslint src tests` y `next build` sin errores.
-- 21 de diciembre de 2026, con la prueba del cierre interrumpido: `npm test` 157 pasan y 0 fallan.
+- 22 de diciembre de 2026, con `main` hasta `abdc10f` y las pruebas de límite propuestas por el revisor: `npm test` 183 pasan y 0 fallan; `tsc` y `npm run lint` sin errores.
 
 ## Uso de IA
 
