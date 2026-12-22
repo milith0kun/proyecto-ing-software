@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
 import { prisma } from '../src/lib/prisma.ts';
+
+prisma.aceptacionAviso.findUnique = async () => ({ id: 'aceptada' }); // HU-023
 import { crearToken } from '../src/lib/autenticacion.ts';
 import { GET as consultar, PUT as guardar } from '../src/app/api/colaborador/capacitaciones/[id]/progreso/route.ts';
 import { POST as finalizar } from '../src/app/api/colaborador/capacitaciones/[id]/progreso/finalizar/route.ts';

@@ -79,6 +79,7 @@ const colaboradores = [
 
 test.beforeEach(() => {
   rol = 'ADMINISTRADOR';
+  prisma.aceptacionAviso.findUnique = async () => ({ id: 'aceptada' });
   prisma.sesion.findUnique = async () => ({
     usuarioId: rol === 'ADMINISTRADOR' ? usuarioAdmin.id : usuarioColaborador.id,
     expiraEn: new Date(Date.now() + 60_000),
@@ -210,4 +211,31 @@ test('HU-015 CA-02: rechaza rangos de fechas inválidos o invertidos en la API',
   const respuestaInvalida = await consultarMetres(solicitud('?desde=2026-12-31&hasta=2026-12-01'));
   assert.equal(respuestaInvalida.status, 400);
   assert.equal((await respuestaInvalida.json()).ok, false);
+});
+
+test('HU-015 CA-02: incluye actividad exactamente en desde y hasta', () => {
+  const desde = agregarFiltrosReporte(colaboradores, { desde: '2026-12-10', hasta: '2026-12-10' });
+  assert.deepEqual(desde.map(item => item.nombre), ['Ana Torres']);
+
+  const hasta = agregarFiltrosReporte(colaboradores, { desde: '2026-11-20', hasta: '2026-11-20' });
+  assert.deepEqual(hasta.map(item => item.nombre), ['Luis Pérez']);
+});
+
+test('HU-015 CA-01: solo los pasos obligatorios cuentan para la tasa y el progreso', () => {
+  const registro = structuredClone(colaboradores[0]);
+  registro.rutaOnboarding.pasos[1].obligatorio = false;
+  const reporte = calcularMetricasReporte([registro]);
+  assert.equal(reporte.kpis.tasaFinalizacion, 100);
+  assert.equal(reporte.colaboradores[0].progreso, 100);
+});
+
+test('HU-015 CA-04: escapa comillas y neutraliza fórmulas al exportar CSV', () => {
+  const registro = structuredClone(colaboradores[0]);
+  registro.nombre = '=SUMA(1,2)';
+  const csv = generarCsvReporte(calcularMetricasReporte([registro]));
+  assert.match(csv, /'=SUMA\(1,2\)/);
+
+  registro.nombre = 'Ana "Técnica"';
+  const csvComillas = generarCsvReporte(calcularMetricasReporte([registro]));
+  assert.match(csvComillas, /"Ana ""Técnica"""/);
 });

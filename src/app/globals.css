@@ -2660,7 +2660,6 @@ button:disabled {
 .login-enlace:focus-visible, .login-clave__ojo:focus-visible {
   outline: 3px solid var(--brand-cyan);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 .login-clave {
   position: relative;
@@ -3143,6 +3142,11 @@ button:disabled {
   .onboarding-panel__continuar { width: 100%; justify-content: center; text-align: center; }
 }
 
+/* Aviso de privacidad (HU-023) */
+.aviso-privacidad { display: grid; gap: 16px; justify-items: start; }
+.aviso-privacidad h1 { font-size: 28px; }
+
+/* Reportes (HU-022) */
 .reporte-filtros { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .reporte-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 0 30px 22px; }
 .reporte-kpi { min-height: 118px; display: grid; align-content: center; gap: 5px; padding: 18px; border: 1px solid var(--borde-sutil); border-radius: var(--radius-lg); background: var(--bg-primary); }

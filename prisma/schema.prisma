@@ -19,6 +19,7 @@ model User {
   sesiones  Sesion[]
   progresos ProgresoCapacitacion[]
   intentosEvaluacion IntentoEvaluacion[]
+  aceptacionesAviso AceptacionAviso[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -220,6 +221,19 @@ model PasoRuta {
   @@map("pasos_ruta")
 }
 
+// Constancia de aceptación del aviso de privacidad (HU-023). Una por usuario y versión.
+// Restrict: borrar un usuario no elimina en silencio la constancia.
+model AceptacionAviso {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  usuarioId  String   @db.ObjectId
+  usuario    User     @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  version    String
+  aceptadoEn DateTime @default(now())
+
+  @@unique([usuarioId, version])
+  @@map("aceptaciones_aviso")
+}
+
 model Colaborador {
   id               String          @id @default(auto()) @map("_id") @db.ObjectId
   nombre           String
@@ -238,4 +252,18 @@ model Colaborador {
   updatedAt        DateTime        @updatedAt
 
   @@map("colaboradores")
+}
+
+// Control persistido de intentos fallidos de acceso por hash SHA-256 de correo y origen (HU-025 / CGB-126).
+// No persiste correos ni direcciones IP en claro (RNF-007).
+model IntentoAcceso {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  clave          String    @unique
+  fallos         Int       @default(0)
+  ventanaDesde   DateTime
+  bloqueadoHasta DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@map("intentos_acceso")
 }

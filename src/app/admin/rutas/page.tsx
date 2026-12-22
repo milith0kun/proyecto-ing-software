@@ -1,9 +1,11 @@
+import { usuarioConAviso } from '@/lib/sesion';
 import { obtenerServicioRutas } from '@/lib/rutas-http';
 import ConstructorRutas from './ConstructorRutas';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PaginaRutasOnboarding() {
+  await usuarioConAviso();
   const { areas, capacitaciones, rutas } = await obtenerServicioRutas().obtenerDatosConstructor();
 
   const rutasIniciales = rutas.map(r => ({

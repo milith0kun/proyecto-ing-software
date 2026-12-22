@@ -173,7 +173,8 @@ export function calcularMetricasReporte(registros: RegistroColaboradorReporte[],
 }
 
 function escaparCsv(valor: string | number | null) {
-  const texto = valor === null ? '' : String(valor);
+  let texto = valor === null ? '' : String(valor);
+  if (/^[=+\-@]/.test(texto)) texto = `'${texto}`;
   return /[",\n]/.test(texto) ? `"${texto.replaceAll('"', '""')}"` : texto;
 }
 
