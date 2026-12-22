@@ -46,12 +46,13 @@ Verificación visual ejecutada contra el servidor local conectado a MongoDB Atla
 1. **Token vencido y solicitud de nuevo enlace (CA-03):** [01-token-vencido-reenvio.png](evidencias-hu010/01-token-vencido-reenvio.png) — rechazo del token expirado y confirmación neutra de generación por 48 horas.
 2. **Formulario válido, datos pre-cargados y fortaleza (CA-01, CA-02, T3):** [02-formulario-activacion-valido.png](evidencias-hu010/02-formulario-activacion-valido.png) — muestra nombre, correo, puesto (`Analista de Sistemas`), ruta (`Inducción de Recursos Humanos`) y medidor en nivel `FUERTE`.
 3. **Activación exitosa e ingreso automático al portal (CA-04):** [03-portal-colaborador-activado.png](evidencias-hu010/03-portal-colaborador-activado.png) — redirección autenticada a `/colaborador` con sesión activa.
+4. **Vista móvil responsive (RNF-001):** [04-vista-movil-activar-cuenta.png](evidencias-hu010/04-vista-movil-activar-cuenta.png) — comprobación en viewport móvil (`390×844`) de `/activar-cuenta`, con tarjeta, alerta, campos, botón y pie adaptados sin desbordamiento horizontal.
 
 ## Requisitos No Funcionales (RNF) comprobados por ID
 
 Detalle completo en [docs/HU010-DISENO-Y-TRAZABILIDAD.md](HU010-DISENO-Y-TRAZABILIDAD.md):
 
-- **RNF-001 (Responsive):** layout adaptativo en `FormularioActivarCuenta.tsx`, validado en `npx next build --webpack` y capturas en `docs/evidencias-hu010/`.
+- **RNF-001 (Responsive):** layout adaptativo en `FormularioActivarCuenta.tsx`, validado en `npx next build --webpack` y con capturas en escritorio y vista móvil (`390×844`) en `docs/evidencias-hu010/04-vista-movil-activar-cuenta.png`.
 - **RNF-002 (Español):** mensajes UI, etiquetas ARIA y errores `ErrorActivacionCuenta` íntegramente en español.
 - **RNF-005 (Acceso interno, parcial):** enlace público protegido por token; `POST`/`PUT` exigen `esSolicitudMismoOrigen` y emiten cookie `cgb_sesion` + `Sesion` para `/colaborador`.
 - **RNF-006 (Credenciales):** `bcryptjs` (coste `12`), política `≥ 8` chars + número + símbolo y token solo como hash `SHA-256` (`tests/activacion-token.test.mjs`).

@@ -21,7 +21,7 @@ Complementa `docs/HU010-VALIDACION.md` siguiendo la estructura de diseño, arqui
 
 | ID RNF | Requisito (matriz §3) | Cómo se implementó y comprobó en HU-010 |
 |---|---|---|
-| **RNF-001** | Interfaz *responsive* | Layout centrado adaptativo en `FormularioActivarCuenta.tsx` con `CabeceraCgb` y `PieCgb`; verificado en build de producción (`npx next build --webpack`) y capturas reales en `docs/evidencias-hu010/`. |
+| **RNF-001** | Interfaz *responsive* | Layout centrado adaptativo en `FormularioActivarCuenta.tsx` con `CabeceraCgb` y `PieCgb`; verificado en build de producción (`npx next build --webpack`), en escritorio y en vista móvil (`390×844`) en `docs/evidencias-hu010/04-vista-movil-activar-cuenta.png`. |
 | **RNF-002** | Interfaz y mensajes en español | Textos visibles, etiquetas ARIA, barras de fortaleza (`DÉBIL`/`MEDIA`/`FUERTE`), alertas y respuestas JSON de error (`ErrorActivacionCuenta`) redactados íntegramente en español. |
 | **RNF-005** | Acceso interno (parcial en activación) | `/activar-cuenta` y `GET/PUT /api/auth/activar` son públicos únicamente mediante token criptográfico válido; las mutaciones (`POST`, `PUT`) validan `esSolicitudMismoOrigen`, emiten cookie `cgb_sesion` (`HttpOnly`, `SameSite`) respaldada por `Sesion` persistida y redirigen al área protegida `/colaborador` (`tests/activacion-token.test.mjs`). |
 | **RNF-006** | Seguridad de credenciales | Contraseña hasheada con `bcryptjs` (coste `12`) y política mínima (`≥ 8` caracteres, número y símbolo); token almacenado **únicamente** como hash `SHA-256` con vigencia de `48 h` y consumo atómico de uso único (`tests/activacion-token.test.mjs`, commit `1bc4eba`). |
