@@ -2,13 +2,28 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { CabeceraAdminCgb } from '@/components/institucional/CabeceraAdminCgb';
 
 export interface CapacitadorOpcion {
   id: string;
   nombre: string;
   email: string;
+}
+
+interface ColaboradorInscripcion {
+  id: string;
+  nombre: string;
+  email: string;
+  estado: string;
+}
+
+interface InscritoSesion {
+  id: string;
+  colaboradorId: string;
+  nombre: string;
+  email: string;
+  estado: 'ACTIVA' | 'CANCELADA';
 }
 
 export interface SesionVista {
@@ -20,7 +35,7 @@ export interface SesionVista {
 }
 
 const ZONA = 'America/Lima';
-const vacio = { capacitacionId: '', fecha: '', horaInicio: '', horaFin: '', modalidad: 'PRESENCIAL', lugar: '', enlace: '', cupo: '' };
+const vacio = { capacitacionId: '', fecha: '', horaInicio: '', horaFin: '', modalidad: 'PRESENCIAL', lugar: '', enlace: '', cupo: '', colaboradorId: '' };
 const fecha = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: ZONA }); // AAAA-MM-DD
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { timeZone: ZONA, hour: '2-digit', minute: '2-digit' });
 
@@ -42,6 +57,8 @@ export default function PanelSesiones({
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [aviso, setAviso] = useState('');
   const [pendiente, setPendiente] = useState(false);
+  const [colaboradores, setColaboradores] = useState<ColaboradorInscripcion[]>([]);
+  const [inscritos, setInscritos] = useState<Record<string, InscritoSesion[]>>({});
 
   async function enviar(url: string, method: string, cuerpo: unknown, exito: string) {
     setPendiente(true); setErrores({}); setAviso('');
@@ -71,7 +88,7 @@ export default function PanelSesiones({
 
   function editar(s: SesionVista) {
     setEditando(s.id); setErrores({}); setAviso('');
-    setForm({ capacitacionId: s.capacitacionId, fecha: fecha(s.inicio), horaInicio: hora(s.inicio), horaFin: hora(s.fin), modalidad: s.modalidad, lugar: s.lugar ?? '', enlace: s.enlace ?? '', cupo: String(s.cupo) });
+    setForm({ capacitacionId: s.capacitacionId, fecha: fecha(s.inicio), horaInicio: hora(s.inicio), horaFin: hora(s.fin), modalidad: s.modalidad, lugar: s.lugar ?? '', enlace: s.enlace ?? '', cupo: String(s.cupo), colaboradorId: form.colaboradorId });
   }
 
   const campo = (nombre: keyof typeof vacio, etiqueta: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
@@ -82,6 +99,65 @@ export default function PanelSesiones({
       {errores[nombre] && <span className="block text-[#991B1B]">{errores[nombre]}</span>}
     </label>
   );
+
+  async function cargarInscritos(sesionId: string) {
+    try {
+      const respuesta = await fetch(`/api/sesiones/${sesionId}/inscripciones`, { cache: 'no-store' });
+      const resultado = await respuesta.json();
+      if (respuesta.ok) setInscritos(actual => ({ ...actual, [sesionId]: resultado.inscritos ?? [] }));
+    } catch {
+      setAviso('No se pudo cargar la lista de inscritos.');
+    }
+  }
+
+  useEffect(() => {
+    const temporizador = window.setTimeout(() => {
+      void fetch('/api/colaboradores', { cache: 'no-store' })
+        .then(respuesta => respuesta.json())
+        .then(resultado => setColaboradores((resultado.datos ?? []).filter((item: ColaboradorInscripcion) => item.estado === 'ACTIVO')))
+        .catch(() => setAviso('No se pudo cargar los colaboradores activos.'));
+      sesiones.forEach(sesion => { if (sesion.estado === 'PROGRAMADA') void cargarInscritos(sesion.id); });
+    }, 0);
+    return () => window.clearTimeout(temporizador);
+  }, [sesiones]);
+
+  async function inscribir(sesionId: string) {
+    const colaboradorId = form.colaboradorId;
+    if (!colaboradorId) { setAviso('Selecciona un colaborador activo.'); return; }
+    setPendiente(true);
+    try {
+      const respuesta = await fetch(`/api/sesiones/${sesionId}/inscripciones`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ colaboradorId }),
+      });
+      const resultado = await respuesta.json();
+      if (!respuesta.ok) { setAviso(resultado.error ?? 'No se pudo inscribir al colaborador.'); return; }
+      setAviso(`Colaborador inscrito. Cupos libres: ${resultado.cupoLibre}.`);
+      await cargarInscritos(sesionId);
+      router.refresh();
+    } catch {
+      setAviso('No se pudo inscribir al colaborador.');
+    } finally {
+      setPendiente(false);
+    }
+  }
+
+  async function cancelarInscripcion(sesionId: string, inscripcionId: string) {
+    setPendiente(true);
+    try {
+      const respuesta = await fetch(`/api/sesiones/${sesionId}/inscripciones/${inscripcionId}`, { method: 'DELETE' });
+      const resultado = await respuesta.json();
+      if (!respuesta.ok) { setAviso(resultado.error ?? 'No se pudo cancelar la inscripción.'); return; }
+      setAviso(`Inscripción cancelada. Cupos libres: ${resultado.cupoLibre}.`);
+      await cargarInscritos(sesionId);
+      router.refresh();
+    } catch {
+      setAviso('No se pudo cancelar la inscripción.');
+    } finally {
+      setPendiente(false);
+    }
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F9FAFB] text-[#092A60]">
@@ -150,16 +226,36 @@ export default function PanelSesiones({
                   <button
                     type="button"
                     className="boton-secundario"
-                    disabled={
-                      pendiente ||
-                      !(seleccionCap[s.id] ?? s.capacitadorId) ||
-                      (seleccionCap[s.id] ?? s.capacitadorId ?? '') === (s.capacitadorId ?? '')
-                    }
+                    disabled={pendiente || !(seleccionCap[s.id] ?? s.capacitadorId) || (seleccionCap[s.id] ?? s.capacitadorId ?? '') === (s.capacitadorId ?? '')}
                     onClick={() => void enviar(`/api/capacitadores/sesiones/${s.id}`, 'PUT', { capacitadorId: seleccionCap[s.id] ?? s.capacitadorId }, 'Capacitador asignado a la sesión.')}
                   >
                     Asignar responsable
                   </button>
                 </div>
+              )}
+              {s.estado === 'PROGRAMADA' && (
+                <section aria-label={`Inscritos en ${s.capacitacion.titulo}`} className="rounded-xl border border-[#D8E2EE] p-3 space-y-3">
+                  <div className="flex flex-wrap items-end gap-3">
+                    <label className="text-sm font-medium flex-1 min-w-56">Colaborador activo
+                      <select className="campo-formulario w-full" value={form.colaboradorId ?? ''} onChange={e => setForm({ ...form, colaboradorId: e.target.value })}>
+                        <option value="">Selecciona un colaborador</option>
+                        {colaboradores.map(colaborador => <option key={colaborador.id} value={colaborador.id}>{colaborador.nombre} · {colaborador.email}</option>)}
+                      </select>
+                    </label>
+                    <button type="button" className="boton-primario" disabled={pendiente || !form.colaboradorId} onClick={() => inscribir(s.id)}>Inscribir</button>
+                  </div>
+                  <div>
+                    <strong className="text-sm">Inscritos activos</strong>
+                    {(inscritos[s.id] ?? []).length === 0
+                      ? <p className="text-sm mt-2">No hay inscritos activos.</p>
+                      : <ul className="mt-2 space-y-2">{(inscritos[s.id] ?? []).map(inscripcion => (
+                          <li key={inscripcion.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[#F5F8FC] px-3 py-2">
+                            <span className="text-sm"><strong>{inscripcion.nombre}</strong><br />{inscripcion.email}</span>
+                            <button type="button" className="boton-secundario" disabled={pendiente} onClick={() => cancelarInscripcion(s.id, inscripcion.id)}>Cancelar inscripción</button>
+                          </li>
+                        ))}</ul>}
+                  </div>
+                </section>
               )}
               {s.estado === 'PROGRAMADA' && (cancelando === s.id
                 ? <form onSubmit={confirmarCancelacion} className="flex flex-wrap gap-3 items-end">

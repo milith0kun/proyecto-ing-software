@@ -17,7 +17,7 @@ export async function inscribirColaboradorEnSesion(sesionId: string, colaborador
   const colaborador = await buscarColaboradorInscribible(colaboradorId);
   const existentes = await listarInscripciones(sesionId);
 
-  const resultado = inscribirColaborador({
+  inscribirColaborador({
     sesion: { ...sesion, inicioEn: sesion.inicio },
     colaborador,
     inscripciones: existentes.map(item => ({
@@ -74,7 +74,7 @@ export async function cancelarInscripcionDeSesion(sesionId: string, inscripcionI
   const inscripcion = await buscarInscripcionPorId(inscripcionId);
   if (!inscripcion || inscripcion.sesionId !== sesionId) throw new InscripcionError('Inscripción no encontrada.', 404);
 
-  const resultado = cancelarInscripcion({
+  cancelarInscripcion({
     inscripcion: {
       id: inscripcion.id,
       sesionId: inscripcion.sesionId,
