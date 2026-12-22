@@ -3141,3 +3141,7 @@ button:disabled {
   .onboarding-estado { grid-column: 2; }
   .onboarding-panel__continuar { width: 100%; justify-content: center; text-align: center; }
 }
+
+/* Aviso de privacidad (HU-023) */
+.aviso-privacidad { display: grid; gap: 16px; justify-items: start; }
+.aviso-privacidad h1 { font-size: 28px; }

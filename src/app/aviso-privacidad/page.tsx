@@ -21,7 +21,7 @@ export default async function PaginaAvisoPrivacidad() {
         </div>
       </header>
       <main className="colaborador-main">
-        <article className="tarjeta-cgb" aria-labelledby="titulo-aviso">
+        <article className="tarjeta-cgb aviso-privacidad" aria-labelledby="titulo-aviso">
           <p className="kicker-cgb">Versión {AVISO.version} · {AVISO.fecha}</p>
           <h1 id="titulo-aviso">Aviso de privacidad</h1>
           {AVISO.secciones.map(seccion => (

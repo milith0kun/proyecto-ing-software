@@ -65,10 +65,10 @@ test('HU-023 CA-02 El aviso declara versión, fecha y los datos tratados', () =>
   for (const dato of ['nombre', 'correo', 'puesto', 'avance', 'microtest', 'Recordar mi correo']) assert.match(texto, new RegExp(dato, 'i'));
 });
 
-test('HU-023 CA-02 Sin configurar, titular, contacto y plazo se muestran como pendientes', () => {
-  for (const titulo of ['Titular', 'Contacto', 'Cuánto tiempo']) {
-    assert.match(AVISO.secciones.find(s => s.titulo === titulo).texto, /Pendiente de definir/);
-  }
+test('HU-023 CA-02 Sin configurar, titular y contacto quedan pendientes y el plazo es el provisional', () => {
+  const texto = titulo => AVISO.secciones.find(s => s.titulo === titulo).texto;
+  for (const titulo of ['Titular', 'Contacto']) assert.match(texto(titulo), /Pendiente de definir/);
+  assert.match(texto('Cuánto tiempo'), /12 meses/);
 });
 
 test('HU-023 CA-03 Aceptar guarda usuario, versión y fecha, y habilita el acceso', async () => {

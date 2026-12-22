@@ -6,11 +6,11 @@ Rama: `feature/CGB-116-aviso-privacidad`, con `main` hasta `b0755dc` integrado. 
 
 | CA | Evidencia | Estado |
 |---|---|---|
-| CA-01 Acceso condicionado | `tests/aviso-privacidad.test.mjs` (403 en API); `usuarioConAviso()` en layouts y páginas privadas | API probada; redirección de páginas sin probar en navegador |
-| CA-02 Contenido | prueba de versión, fecha y datos tratados | **Parcial:** titular, contacto y plazo pendientes (D4) |
-| CA-03 Aceptar y nueva versión | pruebas de guardado, repetición y versión anterior | Probado con dobles de Prisma |
-| CA-04 No aceptar | 401, 403 y 409 sin escribir; botón de cerrar sesión | Probado en API |
-| CA-05 Catálogo y navegador | la API pública no envía `Set-Cookie`; el aviso explica «Recordar mi correo» | Scripts de terceros en el navegador: sin comprobar |
+| CA-01 Acceso condicionado | `tests/aviso-privacidad.test.mjs` (403 en API); `usuarioConAviso()` en layouts y páginas privadas | API y redirecciones probadas en navegador |
+| CA-02 Contenido | prueba de versión, fecha y datos tratados | **Parcial:** titular y contacto pendientes; plazo provisional (D4) |
+| CA-03 Aceptar y nueva versión | pruebas de guardado, repetición y versión anterior | Probado con dobles de Prisma y en navegador contra Atlas |
+| CA-04 No aceptar | 401, 403 y 409 sin escribir; botón de cerrar sesión | Probado en API y en navegador |
+| CA-05 Catálogo y navegador | la API pública no envía `Set-Cookie`; el aviso explica «Recordar mi correo» | En el navegador: catálogo sin cookies y solo peticiones a `localhost` |
 
 ## Diseño
 
@@ -22,11 +22,23 @@ La comprobación está en `lib/permisos.ts` (API) y en `usuarioConAviso()` (pág
 
 `npm test`, `npx tsc --noEmit`, `npm run lint` y `npm run build` sin errores sobre la rama con `main` integrado.
 
+## Evidencia en navegador (22 de diciembre de 2026)
+
+Brave sin ventana con perfil temporal, `next build` + `next start` en local contra MongoDB Atlas y las cuentas de prueba de `prisma/seed.mjs`. La aceptación creada para la prueba se borró al terminar.
+
+| Qué muestra | Captura |
+|---|---|
+| Aviso a 1280 px | ![Aviso en escritorio](evidencias-hu023/01-aviso-escritorio.png) |
+| Aviso a 360 px, sin desplazamiento horizontal | ![Aviso en móvil](evidencias-hu023/02-aviso-movil.png) |
+| Panel tras aceptar | ![Panel del colaborador](evidencias-hu023/03-panel-tras-aceptar.png) |
+| Aviso ya aceptado | ![Volver a mi panel](evidencias-hu023/04-aviso-ya-aceptado.png) |
+
+`npx prisma db push` ejecutado en Atlas ese día: creó `aceptaciones_aviso` con su índice único y los índices únicos pendientes de `colaboradores` (`email`, `userId`).
+
 ## Pendiente
 
-- Decisión D4 y revisión legal del texto; sin ella la DoD no se cumple. Titular, contacto y plazo se configuran con `AVISO_TITULAR`, `AVISO_CONTACTO` y `AVISO_PLAZO_CONSERVACION`; al definirlos hay que subir la versión del aviso.
-- `npx prisma db push` en Atlas (índice único de `aceptaciones_aviso`).
-- Prueba en navegador con capturas; RNF-001, RNF-002, RNF-005, RNF-007 y RNF-008 sin medir.
+- Decisión D4 y revisión legal del texto; sin ella la DoD no se cumple. Plazo provisional decidido: mientras dure el vínculo más 12 meses; titular y contacto sin definir. Los tres se configuran con `AVISO_TITULAR`, `AVISO_CONTACTO` y `AVISO_PLAZO_CONSERVACION`; al definirlos hay que subir la versión del aviso.
+- RNF-001, RNF-002, RNF-005, RNF-007 y RNF-008 sin medir.
 - `/api/auth/activar` y `/activar-cuenta` quedan libres: aún no hay sesión. Si deben mostrar el aviso antes de activar, lo decide el Product Owner.
 
 ## Uso de IA
