@@ -14,7 +14,7 @@ Complementa `docs/HU010-VALIDACION.md` siguiendo la estructura de diseño, arqui
     3. **No se crea el rol `ESPECIALISTA_RRHH`:** registra el `ADMINISTRADOR`, igual que en `HU-007` y `HU-008`.
     4. **La ruta apunta al puesto:** como ya está definido en `main`.
     5. **`CGB-41` es dueña del modelo `Colaborador`:** entra primero el PR #18 y `CGB-46` (PR #11) adopta el modelo idéntico.
-  - **Confirmación:** criterios `CA-01` a `CA-04` cubiertos por 6 pruebas automatizadas en `tests/activacion-token.test.mjs` y 3 capturas reales en `docs/evidencias-hu010/`.
+  - **Confirmación:** criterios `CA-01` a `CA-04` cubiertos por 7 pruebas automatizadas en `tests/activacion-token.test.mjs` (incluida la prueba HTTP de `PUT /api/auth/activar` con envío único vía `APP_URL`) y 4 capturas reales en `docs/evidencias-hu010/` (3 de escritorio y 1 móvil `390×844`).
 - **Criterios de aceptación ≠ DoD:** `CA-01..CA-04` validan los requisitos funcionales de HU-010; la `Definition of Done` común (`docs/definition-of-done.md`) incorpora los Requisitos No Funcionales (RNF) aplicables según `docs/REQUISITOS_APLICADOS.md` §3.
 
 ### Requisitos No Funcionales comprobados por ID
@@ -50,7 +50,7 @@ Se mantiene el **monolito modular en capas sobre Next.js** en lugar de extraer u
 
 - **Proveedores externos:**
   - **MongoDB Atlas** (vía Prisma ORM) es la dependencia crítica para verificar tokens y activar cuentas.
-  - **Servicio de envío de correos** (implementado en `CGB-41`): `CGB-46` genera el enlace al solicitar reenvío (`solicitarNuevoEnlace`) sin persistir el token plano en BD, quedando listo para integrarse con el adaptador de correo de `CGB-41`.
+  - **Servicio de envío de correos (Resend vía `src/lib/correo-invitacion.ts`):** `CGB-46` inyecta `enviarCorreoInvitacion` en `crearServicioActivacionCuenta` desde `src/lib/activacion-http.ts`, arma el enlace exclusivamente con `APP_URL` (fallando con `503` controlado si falta) y restaura el hash previo si el proveedor falla, sin persistir nunca el token plano en BD.
 - **Riesgo de punto único de fallo y respuesta controlada:** si MongoDB Atlas falla o ocurre una excepción no controlada durante `GET/POST/PUT /api/auth/activar`, la transacción no deja activaciones parciales (atomicidad en `consumirTokenYActivar`) y `responderErrorActivacion` en `src/lib/activacion-http.ts` devuelve siempre un estado `503` genérico en español sin filtrar trazas internas ni datos personales. El registro de auditoría persistente/telemetría centralizada queda abierto como mejora futura compartida con el módulo de autenticación.
 
 ## 3. Principios de diseño aplicados (diapositiva 5)
@@ -73,8 +73,10 @@ Se mantiene el **monolito modular en capas sobre Next.js** en lugar de extraer u
 | Corrección de seguridad y capas | `1bc4eba` | `prisma/schema.prisma`, `src/lib/activacion-cuenta*.ts`, `src/lib/activacion-cliente.ts`, `route.ts`, `tests/activacion-token.test.mjs` |
 | Validación y capturas | `c83872c`, `a6ba816` | `docs/HU010-VALIDACION.md`, `docs/evidencias-hu010/*.png` |
 | Merge `main` (`HU-012`), `ARQ-03` y trazabilidad | `841a34f`, `866f96f`, `3e1f7f7` | `prisma/schema.prisma`, `src/lib/activacion-http.ts`, `src/app/api/auth/activar/route.ts`, `docs/HU010-DISENO-Y-TRAZABILIDAD.md` |
-| Merge `main` (`6b77d33` — CI, fuentes, `HU-013`) y retiro de `dni` | *(actual)* | `prisma/schema.prisma` (sin `dni`), `docs/HU010-DISENO-Y-TRAZABILIDAD.md`, `docs/HU010-VALIDACION.md` |
+| Merge `main` (`6b77d33` — CI, fuentes, `HU-013`) y retiro de `dni` | `286fcef` | `prisma/schema.prisma` (sin `dni`), `docs/HU010-DISENO-Y-TRAZABILIDAD.md`, `docs/HU010-VALIDACION.md` |
+| Evidencia móvil `RNF-001` (`390×844`) | `3a99222` | `docs/evidencias-hu010/04-vista-movil-activar-cuenta.png`, `docs/HU010-*.md` |
+| Merge `main` (`b8cbe3c` — `CGB-41`) y correo `CA-03` | *(actual)* | `prisma/schema.prisma` oficial de `main`, `src/lib/activacion-cuenta.ts`, `src/lib/activacion-http.ts`, `tests/activacion-token.test.mjs`, `docs/HU010-*.md` |
 
-## 5. Pendientes externos a la rama
+## 5. Estado de integración
 
-- **Integración previa de `CGB-41` (PR #18):** el PO ya confirmó las 5 decisiones en Jira y `Colaborador` quedó sin `dni`. Solo resta que se fusione el PR #18 para traer `main` y aprobar el PR #11.
+- **Integración con `CGB-41` (`PR #18`) completada:** `origin/main` (`b8cbe3c`) quedó integrado con el modelo único `Colaborador` y el adaptador `enviarCorreoInvitacion` conectado al `PUT /api/auth/activar`. Para el envío real en el entorno de demostración se requieren `APP_URL`, `RESEND_API_KEY` y `EMAIL_FROM`.

@@ -14,9 +14,14 @@ import {
   ErrorActivacionCuenta,
 } from '@/lib/activacion-cuenta';
 import { crearRepositorioActivacionPrisma } from '@/lib/activacion-cuenta-prisma';
+import { enviarCorreoInvitacion } from '@/lib/correo-invitacion';
 
 function crearServicioPorDefecto() {
-  return crearServicioActivacionCuenta(crearRepositorioActivacionPrisma(), clave => hash(clave, 12));
+  return crearServicioActivacionCuenta(
+    crearRepositorioActivacionPrisma(),
+    clave => hash(clave, 12),
+    enviarCorreoInvitacion,
+  );
 }
 
 function responderErrorActivacion(error: unknown, mensajeGenerico: string): NextResponse {
@@ -103,12 +108,13 @@ export async function manejarPutActivacion(
   const email = typeof cuerpo?.email === 'string' ? cuerpo.email : '';
 
   try {
-    const origen = solicitud.nextUrl.origin || process.env.APP_URL || 'https://app.cgb.latam';
-    await servicio.solicitarNuevoEnlace(email, new Date(), origen);
+    const appUrl = process.env.APP_URL?.trim() ?? '';
+    await servicio.solicitarNuevoEnlace(email, new Date(), appUrl);
     return NextResponse.json(
       {
         ok: true,
-        mensaje: 'Si la cuenta está pendiente de activación, se generó un nuevo enlace por 48 horas.',
+        mensaje:
+          'Si la cuenta está pendiente de activación, enviamos un nuevo enlace por 48 horas a tu correo.',
       },
       { headers: { 'Cache-Control': 'no-store' } },
     );

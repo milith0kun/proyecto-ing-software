@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { NextRequest } from 'next/server';
 import {
   crearServicioActivacionCuenta,
   ErrorActivacionCuenta,
@@ -8,6 +9,7 @@ import {
   calcularExpiracion48h,
   evaluarFortalezaContrasena,
 } from '../src/lib/activacion-cuenta.ts';
+import { manejarPutActivacion } from '../src/lib/activacion-http.ts';
 
 function crearRepositorioActivacionEnMemoria({
   ahora = new Date('2026-11-17T16:00:00Z'),
@@ -140,8 +142,11 @@ test('HU-010 CA-03: rechaza tokens expirados (>48h) o alterados y permite solici
   const expira48 = calcularExpiracion48h(ahora);
   assert.equal(expira48.getTime() - ahora.getTime(), 1000 * 60 * 60 * 48);
 
+  const correosEnviados = [];
   const repo = crearRepositorioActivacionEnMemoria({ ahora });
-  const servicio = crearServicioActivacionCuenta(repo, hashearClaveFalso);
+  const servicio = crearServicioActivacionCuenta(repo, hashearClaveFalso, async invitacion => {
+    correosEnviados.push(invitacion);
+  });
 
   await assert.rejects(
     () => servicio.validarToken('token-expirado-48h-999', ahora),
@@ -153,11 +158,21 @@ test('HU-010 CA-03: rechaza tokens expirados (>48h) o alterados y permite solici
     error => error instanceof ErrorActivacionCuenta && error.codigo === 'TOKEN_INVALIDO_O_EXPIRADO',
   );
 
-  const reenvio = await servicio.solicitarNuevoEnlace('luis.vega@cgb.latam', ahora);
+  const reenvio = await servicio.solicitarNuevoEnlace(
+    'luis.vega@cgb.latam',
+    ahora,
+    'https://app.cgb.latam',
+  );
   assert.equal(reenvio.enviado, true);
   assert.ok(reenvio.tokenNuevo);
   assert.equal(repo.registros[1].tokenActivacionHash, hashTokenActivacion(reenvio.tokenNuevo));
   assert.equal(repo.registros[1].tokenExpiraEn?.getTime(), expira48.getTime());
+  assert.equal(correosEnviados.length, 1);
+  assert.equal(correosEnviados[0].email, 'luis.vega@cgb.latam');
+  assert.equal(
+    correosEnviados[0].enlaceActivacion,
+    `https://app.cgb.latam/activar-cuenta?token=${encodeURIComponent(reenvio.tokenNuevo)}`,
+  );
 });
 
 test('HU-010 T3 REFACTOR: evalúa fortaleza visual de contraseña (débil, media y fuerte)', () => {
@@ -179,7 +194,11 @@ test('HU-010: registra sesión persistida vía repositorio sin exponer token pla
   const repo = crearRepositorioActivacionEnMemoria({ ahora });
   const servicio = crearServicioActivacionCuenta(repo, hashearClaveFalso);
 
-  const reenvio = await servicio.solicitarNuevoEnlace('luis.vega@cgb.latam', ahora);
+  const reenvio = await servicio.solicitarNuevoEnlace(
+    'luis.vega@cgb.latam',
+    ahora,
+    'https://app.cgb.latam',
+  );
   assert.notEqual(repo.registros[1].tokenActivacionHash, reenvio.tokenNuevo);
   assert.equal('enlaceActivacion' in repo.registros[1], false);
 
@@ -188,4 +207,82 @@ test('HU-010: registra sesión persistida vía repositorio sin exponer token pla
   assert.ok(sesionId);
   assert.equal(repo.sesiones.length, 1);
   assert.equal(repo.sesiones[0].usuarioId, 'usr-1');
+});
+
+test('HU-010 CA-03 HTTP: PUT /api/auth/activar envía exactamente 1 correo con APP_URL y responde neutro si no existe o está activo', async () => {
+  const ahora = new Date('2026-11-17T16:00:00Z');
+  const repo = crearRepositorioActivacionEnMemoria({ ahora });
+  repo.registros.push({
+    colaboradorId: 'col-3',
+    userId: 'usr-3',
+    nombre: 'Carla Activa',
+    email: 'carla.activa@cgb.latam',
+    estadoColaborador: 'ACTIVO',
+    puestoNombre: 'QA Engineer',
+    rutaNombre: 'Onboarding QA',
+    userActivo: true,
+    passwordHash: 'hash:existente',
+    tokenActivacionHash: null,
+    tokenExpiraEn: null,
+  });
+
+  const correos = [];
+  const servicio = crearServicioActivacionCuenta(repo, hashearClaveFalso, async invitacion => {
+    correos.push(invitacion);
+  });
+
+  const appUrlAnterior = process.env.APP_URL;
+  process.env.APP_URL = 'https://portal.cgb.latam/';
+
+  try {
+    const crearPut = email =>
+      new NextRequest('http://localhost:3000/api/auth/activar', {
+        method: 'PUT',
+        headers: {
+          'content-type': 'application/json',
+          origin: 'http://localhost:3000',
+          host: 'localhost:3000',
+        },
+        body: JSON.stringify({ email }),
+      });
+
+    // 1. Cuenta pendiente: envía exactamente 1 correo usando APP_URL (ignora solicitud.nextUrl.origin)
+    const resPendiente = await manejarPutActivacion(crearPut('luis.vega@cgb.latam'), servicio);
+    const bodyPendiente = await resPendiente.json();
+    assert.equal(resPendiente.status, 200);
+    assert.equal(bodyPendiente.ok, true);
+    assert.equal(correos.length, 1);
+    assert.equal(correos[0].email, 'luis.vega@cgb.latam');
+    assert.equal(correos[0].nombre, 'Luis Vega');
+    assert.ok(correos[0].enlaceActivacion.startsWith('https://portal.cgb.latam/activar-cuenta?token='));
+    assert.equal(correos[0].enlaceActivacion.includes('localhost:3000'), false);
+
+    // 2. Correo inexistente: misma respuesta neutra y 0 correos adicionales
+    const resInexistente = await manejarPutActivacion(crearPut('noexiste@cgb.latam'), servicio);
+    const bodyInexistente = await resInexistente.json();
+    assert.equal(resInexistente.status, 200);
+    assert.deepEqual(bodyInexistente, bodyPendiente);
+    assert.equal(correos.length, 1);
+
+    // 3. Cuenta ya activa: misma respuesta neutra y 0 correos adicionales
+    const resActiva = await manejarPutActivacion(crearPut('carla.activa@cgb.latam'), servicio);
+    const bodyActiva = await resActiva.json();
+    assert.equal(resActiva.status, 200);
+    assert.deepEqual(bodyActiva, bodyPendiente);
+    assert.equal(correos.length, 1);
+
+    // 4. Sin APP_URL: falla controlado (503) sin enviar correo ni alterar el hash guardado
+    const hashPrevio = repo.registros[1].tokenActivacionHash;
+    delete process.env.APP_URL;
+    const resSinAppUrl = await manejarPutActivacion(crearPut('luis.vega@cgb.latam'), servicio);
+    assert.equal(resSinAppUrl.status, 503);
+    assert.equal(correos.length, 1);
+    assert.equal(repo.registros[1].tokenActivacionHash, hashPrevio);
+  } finally {
+    if (appUrlAnterior === undefined) {
+      delete process.env.APP_URL;
+    } else {
+      process.env.APP_URL = appUrlAnterior;
+    }
+  }
 });

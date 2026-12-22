@@ -75,6 +75,12 @@ export interface RepositorioActivacionCuenta {
 
 export type HashearClaveFn = (clave: string) => Promise<string>;
 
+export type EnviarCorreoActivacionFn = (invitacion: {
+  nombre: string;
+  email: string;
+  enlaceActivacion: string;
+}) => Promise<void>;
+
 export function hashTokenActivacion(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
@@ -95,6 +101,7 @@ function esRegistroActivacionVigente(
 export function crearServicioActivacionCuenta(
   repositorio: RepositorioActivacionCuenta,
   hashearClave: HashearClaveFn,
+  enviarCorreo?: EnviarCorreoActivacionFn,
 ) {
   return {
     async validarToken(tokenPlano: string, ahora = new Date()): Promise<DatosPerfilActivacion> {
@@ -179,30 +186,58 @@ export function crearServicioActivacionCuenta(
     async solicitarNuevoEnlace(
       emailEntrada: string,
       ahora = new Date(),
-      baseUrl = 'https://app.cgb.latam',
+      baseUrl = '',
     ): Promise<{ enviado: true; tokenNuevo?: string; enlaceActivacion?: string }> {
       const email = typeof emailEntrada === 'string' ? emailEntrada.trim().toLowerCase() : '';
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         throw new ErrorActivacionCuenta('Ingresa un correo electrónico válido.', 'CORREO_INVALIDO');
       }
 
+      const origen = String(baseUrl || '').trim().replace(/\/+$/, '');
+      if (!origen) {
+        throw new Error('APP_URL debe estar configurada.');
+      }
+
       const registro = await repositorio.buscarPorEmail(email);
       if (!registro || registro.userActivo || registro.estadoColaborador === 'ACTIVO') {
-        // Respuesta neutra para no revelar existencia de cuentas
+        // Respuesta neutra para no revelar existencia de cuentas ni enviar correos
         return { enviado: true };
       }
 
       const tokenNuevo = randomBytes(32).toString('base64url');
       const tokenHash = hashTokenActivacion(tokenNuevo);
-      const origen = String(baseUrl || 'https://app.cgb.latam').replace(/\/+$/, '');
       const enlaceActivacion = `${origen}/activar-cuenta?token=${encodeURIComponent(tokenNuevo)}`;
       const expiraEn = calcularExpiracion48h(ahora);
 
-      await repositorio.actualizarTokenReenvio({
+      const actualizado = await repositorio.actualizarTokenReenvio({
         colaboradorId: registro.colaboradorId,
         tokenHash,
         expiraEn,
       });
+      if (!actualizado) {
+        return { enviado: true };
+      }
+
+      if (enviarCorreo) {
+        try {
+          await enviarCorreo({
+            nombre: registro.nombre,
+            email: registro.email,
+            enlaceActivacion,
+          });
+        } catch (error) {
+          if (registro.tokenActivacionHash && registro.tokenExpiraEn) {
+            await repositorio
+              .actualizarTokenReenvio({
+                colaboradorId: registro.colaboradorId,
+                tokenHash: registro.tokenActivacionHash,
+                expiraEn: registro.tokenExpiraEn,
+              })
+              .catch(() => {});
+          }
+          throw error;
+        }
+      }
 
       return { enviado: true, tokenNuevo, enlaceActivacion };
     },
