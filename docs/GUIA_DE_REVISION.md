@@ -2,7 +2,7 @@
 
 **Estado:** estándar del equipo (propuesto el 18/11/2026; vigente al fusionarse en `main`).
 **Alcance:** cualquier historia de usuario (HU) o tarea que llegue a revisión. Es **un solo esquema** para todas las HU; no se escribe una guía por historia.
-**Fuentes:** los cuatro documentos de clase de Ingeniería de Software I, citados por lámina o sección:
+**Fuentes:** los siete documentos de clase de Ingeniería de Software I, citados por lámina o sección. Los cuatro primeros se desarrollan en esta guía; los tres últimos (pruebas, integración continua y riesgos) en [`GUIA_DE_REVISION_PRUEBAS_CI_RIESGOS.md`](GUIA_DE_REVISION_PRUEBAS_CI_RIESGOS.md), que se usa **junto a esta**:
 
 | Sigla | Documento | Qué aporta a la revisión |
 |---|---|---|
@@ -10,6 +10,9 @@
 | **REQ** | `Diapos/4. Requisitos.pdf` | Historia = tarjeta + conversación + confirmación; INVEST; RNF en la DoD; MVP |
 | **DIS** | `Diapos/5.Diseno_Software.pdf` | Cohesión, acoplamiento, encapsulación, SOLID, patrones sin sobreingeniería |
 | **ARQ** | `Diapos/6 Arquitectura.pptx` | Capas, MVC web, monolito frente a microservicios, costo de la decisión |
+| **PRU** | `Diapos/7_Pruebas_de_Software.pdf` | Qué demuestra una prueba, niveles, diseño de casos (equivalencia, límites, tablas de decisión), pruebas confiables, regresión, TDD y deuda técnica |
+| **CI** | `Diapos/8_Integracion_Continua.pdf` | Integración frecuente, build y pruebas automáticas, feedback rápido, workflow y evidencia de ejecución |
+| **RIE** | `Diapos/8. Gestión de riesgos.pdf` | Identificar, analizar, planificar y supervisar riesgos; estrategias, responsables y registro |
 
 Esta guía no sustituye a [`FLUJO_DE_TRABAJO.md`](FLUJO_DE_TRABAJO.md), [`definition-of-done.md`](definition-of-done.md) ni [`REQUISITOS_APLICADOS.md`](REQUISITOS_APLICADOS.md); los aplica en el momento de revisar. Si hay contradicción, manda el documento canónico y se corrige esta guía.
 
@@ -18,12 +21,12 @@ Esta guía no sustituye a [`FLUJO_DE_TRABAJO.md`](FLUJO_DE_TRABAJO.md), [`defini
 Cuando alguien pida «revisa esta HU con la estructura» (o «revisa la rama X»), quien revisa —persona o asistente— hace esto, en orden:
 
 1. **Ubicar la evidencia real** (sección 2). No se afirma nada que no se haya abierto, ejecutado o consultado ese día.
-2. **Recorrer las cuatro listas** (secciones 4 a 7) punto por punto y citar la diapositiva de la matriz de la sección 11. Cada punto termina con un estado y un «dónde».
+2. **Recorrer las siete listas**: GC, REQ, DIS y ARQ (secciones 4 a 7) y PRU, CI y RIE (guía complementaria, secciones 4 a 6), punto por punto, citando la diapositiva de la matriz (sección 11 de esta guía y de la complementaria). Cada punto termina con un estado y un «dónde».
 3. **Separar responsables** en cada lista: 👤 *Autor* (lo que debe cumplir o corregir quien hizo la HU) y 🔍 *Revisor* (lo que hace quien revisa e integra).
 4. **Emitir el informe con la plantilla de la sección 3** (misma estructura siempre) y el veredicto de la sección 8.
 5. **Registrar** el resultado en el PR (plantilla de la sección 9) y, si cambia el estado de la historia, en Jira.
 
-Un asistente de IA puede preparar el informe, pero **no aprueba, fusiona, publica ni mueve estados de Jira** sin una instrucción explícita de la persona responsable de la revisión (GC, lámina 37: «la aprobación es humana»).
+Un asistente de IA puede preparar el informe, pero **no aprueba, fusiona, publica ni mueve estados de Jira** sin una instrucción explícita de la persona responsable de la revisión (GC, lámina 37: «la aprobación es humana»). El skill [`skills/cgb-academy-review/SKILL.md`](../skills/cgb-academy-review/SKILL.md) resume este procedimiento para los asistentes.
 
 ### 1.1 Antes de aprobar: autoría y último push
 
@@ -49,7 +52,7 @@ Quien revisa no puede aprobar un PR del que es autor ni uno en el que hizo el ú
  PULL REQUEST hacia main  [👤 Autor]  plantilla completa + «Uso de IA» + RNF         │
    │  CI en verde: Build, Tests, Lint, Seguridad                                      │
    ▼                                                                                  │
- REVISIÓN  [🔍 Revisor]  listas GC · REQ · DIS · ARQ  →  informe + comentarios        │
+ REVISIÓN  [🔍 Revisor]  listas GC·REQ·DIS·ARQ·PRU·CI·RIE  →  informe + comentarios   │
    │     ┌── hay bloqueantes ──► CHANGES_REQUESTED ──► [👤] corrige y hace push ──┐   │
    │     │                                                                         │   │
    │     └◄────────────────────────────────────────────────────────────────────────┘   │
@@ -111,6 +114,19 @@ Equipo: <decisiones o pasos que no son del autor ni del revisor>.
 ### 👤 <Autor>      (misma tabla de 6 columnas)
 Equipo: <esquema único, convención común, dueño de datos>.
 
+## 5. 🧪 Pruebas   (fuente: lista PRU, guía complementaria sección 4)
+### 👤 <Autor>      (misma tabla de 6 columnas)
+### 🔍 Tú           (tabla: # | Punto | Estado | Qué falta | Dónde)
+
+## 6. ⚙️ Integración continua   (fuente: lista CI, guía complementaria sección 5)
+### 👤 <Autor>      (misma tabla de 6 columnas)
+### 🔍 Tú           (tabla: # | Punto | Estado | Qué falta | Dónde)
+
+## 7. 🛡️ Gestión de riesgos   (fuente: lista RIE, guía complementaria sección 6)
+### 👤 <Autor>      (misma tabla de 6 columnas)
+### 🔍 Tú           (tabla: # | Punto | Estado | Qué falta | Dónde)
+Equipo: <riesgos que necesitan decisión del PO o recursos del equipo: cuál se acepta, cuál se transfiere y quién decide>.
+
 ## Resumen del estado
 | PDF | ✅ Cumple | ⚠️ En parte | ❌ No cumple | ⏳ Pendiente de otro paso |
 |---|---|---|---|---|
@@ -118,6 +134,9 @@ Equipo: <esquema único, convención común, dueño de datos>.
 | Requisitos | n | n | n | n |
 | Diseño | n | n | n | n |
 | Arquitectura | n | n | n | n |
+| Pruebas de software | n | n | n | n |
+| Integración continua | n | n | n | n |
+| Gestión de riesgos | n | n | n | n |
 
 ## Qué se puede hacer hoy y qué espera
 | Qué | ¿Hoy? |
@@ -132,8 +151,8 @@ Qué separa a <CGB-n> de «revisable»: <lista corta>. Qué la separa de «aprob
 Reglas de relleno:
 
 1. **Encabezado:** fecha y SHA son los de la revisión real; el SHA se confirma con `git rev-parse --short origin/<rama>` ese mismo día.
-2. **Una fila por punto de la lista** correspondiente (secciones 4 a 7). Si un punto no aplica, va como ⚪ con la razón; no se omite.
-3. **Punto (diap.):** nombre del punto y, entre paréntesis, los números de lámina del documento de clase donde se funda (por ejemplo «Controlador como intermediario (47-50)»). Los números salen de la matriz de la sección 11.
+2. **Una fila por punto de la lista** correspondiente (secciones 4 a 7 y listas PRU, CI y RIE de la guía complementaria). Si un punto no aplica, va como ⚪ con la razón; no se omite.
+3. **Punto (diap.):** nombre del punto y, entre paréntesis, los números de lámina del documento de clase donde se funda (por ejemplo «Controlador como intermediario (47-50)»). Los números salen de la matriz de la sección 11 o de la sección 11 de la guía complementaria.
 4. **Qué cumple y en qué:** nombra el archivo, prueba, commit o comando que lo demuestra. Una fila ✅ sin evidencia nombrada se baja a ⏳.
 5. **Qué falta:** la acción concreta que debe hacer la persona, no un diagnóstico. Si es una decisión de producto, se dice «decisión del PO».
 6. **Dónde:** ruta con línea, PR, hilo o clave de Jira. Si el archivo de la rama no está en `main`, se aclara «en la rama».
@@ -268,7 +287,9 @@ Regla de capas (ARQ, láminas 21 y 28): **la capa n solo usa la capa n-1**; el c
 
 **Bloqueante** (impide fusionar): criterio de aceptación sin evidencia o fallido; pruebas, lint, build o CI en rojo, o check de CI ausente una vez que el workflow esté en `main`; dependencia nueva con vulnerabilidad alta o crítica; conflicto sin resolver o rama que no contiene `main`; RNF de privacidad o seguridad sin comprobar; secreto o dato personal en claro; pérdida de datos por borrado en cascada no decidida; salto de capa o HTTP dentro del modelo en **código nuevo**; modelo duplicado que choca con otra HU.
 
-**No bloqueante** (se anota y se programa): tamaño de componentes, refactor de código antiguo, mejoras de cohesión, documentación adicional, evidencia complementaria. Se deja como comentario con propuesta, no como `CHANGES_REQUESTED`.
+**Bloqueantes de PRU, CI y RIE** (detalle en la sección 8 de la [guía complementaria](GUIA_DE_REVISION_PRUEBAS_CI_RIESGOS.md)): criterio con límite explícito sin caso en el límite; defecto corregido sin prueba de regresión; pruebas omitidas o silenciadas sin razón; evidencia de pruebas o de CI simulada, ajena o no reproducible; pruebas capaces de enviar correo o escribir en una base real; check obligatorio rojo, cancelado, pendiente o ausente sobre el último SHA; cambio al workflow que debilita controles; riesgo Crítico o Alto tocado sin estrategia, responsable ni decisión del PO; riesgo de privacidad, seguridad o accesibilidad sin criterio verificable.
+
+**No bloqueante** (se anota y se programa): tamaño de componentes, refactor de código antiguo, mejoras de cohesión, documentación adicional, evidencia complementaria, y los no bloqueantes de la guía complementaria (cobertura no medida, tablas de decisión incompletas en reglas simples, riesgos Medio o Bajo sin estrategia). Se deja como comentario con propuesta, no como `CHANGES_REQUESTED`.
 
 Cuando la HU toca algo que otra rama ya definió oficialmente, se aplica el modelo oficial de la HU integrada primero.
 
@@ -282,7 +303,7 @@ Veredicto: <Aprobable | Cambios solicitados | En espera>
 Comprobado: <comandos y resultado>, CI <resultado>, hilos abiertos <n>.
 
 Bloqueantes
-- [<GC|REQ|DIS|ARQ>-nn] <qué ocurre> — <archivo:línea> — <consecuencia> — <cómo corregirlo>
+- [<GC|REQ|DIS|ARQ|PRU|CI|RIE>-nn] <qué ocurre> — <archivo:línea> — <consecuencia> — <cómo corregirlo>
 
 No bloqueantes
 - [<id>] <mejora propuesta>
@@ -299,11 +320,12 @@ Cada observación indica archivo, escenario y consecuencia (GC, lámina 37). No 
 
 - Cambia solo mediante PR revisado, como cualquier documento del repositorio.
 - Si un documento de clase se actualiza, se actualizan primero los puntos afectados y la columna *Lámina*.
+- La [guía complementaria](GUIA_DE_REVISION_PRUEBAS_CI_RIESGOS.md) y `skills/cgb-academy-review/SKILL.md` se mantienen a la par: un cambio en las secciones 1, 2, 3, 8, 9 u 11.0 de esta guía se revisa también en ellas.
 - Si un punto genera discusión repetida, se convierte en regla del PR (plantilla) o en una comprobación automática (lint, CI) y se retira de la revisión manual.
 
 ## 11. Matriz de exigencias: qué pide cada PDF y qué debe llevar toda HU
 
-Esta sección es el análisis completo de los cuatro documentos. Cada fila une **lo que pide el PDF** (con su diapositiva o página) con **lo que toda historia debe llevar** y **dónde se comprueba**. La columna *ID* remite a las listas de las secciones 4 a 7; la columna *Diap.* es la que se cita en el informe (sección 3). Numeración: GC y REQ = página del PDF; DIS = página del PDF; ARQ = número de diapositiva del `.pptx`.
+Esta sección es el análisis completo de los cuatro primeros documentos (GC, REQ, DIS y ARQ); el de Pruebas, Integración continua y Riesgos está en la sección 11 de la [guía complementaria](GUIA_DE_REVISION_PRUEBAS_CI_RIESGOS.md). Cada fila une **lo que pide el PDF** (con su diapositiva o página) con **lo que toda historia debe llevar** y **dónde se comprueba**. La columna *ID* remite a las listas de las secciones 4 a 7; la columna *Diap.* es la que se cita en el informe (sección 3). Numeración: GC y REQ = página del PDF; DIS = página del PDF; ARQ = número de diapositiva del `.pptx`.
 
 ### 11.0 Paquete mínimo que toda HU debe llevar
 
@@ -316,7 +338,7 @@ Esta sección es el análisis completo de los cuatro documentos. Cada fila une *
 | **Dependencias** | Vínculo *Blocks* con otras HU; decisiones del PO pendientes | Jira | REQ, GC |
 | **Subtareas** | Pruebas (RED), implementación (GREEN), refactor, validación | Jira | GC, DIS |
 | **Rama y commits** | `<tipo>/<CGB-ID>-<resumen>`; `tipo(ámbito): … (CGB-n)`; contiene `origin/main` | GitHub | GC |
-| **Pruebas** | Una por criterio, más casos límite, errores y privacidad; sin red ni servicios externos | `tests/` | REQ, DIS, GC |
+| **Pruebas** | Una por criterio, más casos límite, errores y privacidad; sin red ni servicios externos | `tests/` | REQ, DIS, GC, PRU |
 | **Código por capas** | Vista → Controlador → Servicio → Repositorio → Datos; dominio puro | `src/` | ARQ, DIS |
 | **Documento de validación** | Criterio → prueba → evidencia → estado; comandos y resultados reales; bloqueos | `docs/HU0nn-VALIDACION.md` | GC, REQ |
 | **Documento de diseño y trazabilidad** | Capas, decisiones y su razón, HU → criterios → pruebas → archivos | `docs/HU0nn-DISENO-Y-TRAZABILIDAD.md` | DIS, ARQ, GC |
@@ -326,6 +348,10 @@ Esta sección es el análisis completo de los cuatro documentos. Cada fila une *
 | **Evaluación de impacto** | Comportamiento, interfaces/API, pruebas, documentación y entrega; razón si se rechaza o pospone | PR o Jira | GC |
 | **Trazabilidad completa** | Issue → PR → commit → prueba → versión (tag o SHA de `main`) | Jira + PR | GC |
 | **CI en verde** | Build, Tests, Lint y Seguridad (este último informativo hasta actualizar dependencias) | PR → Checks | GC |
+| **Casos de prueba diseñados** | Por criterio: entrada, precondición, acción y resultado esperado del requisito; clases de equivalencia, valores límite y tabla de decisión cuando aplican; trazabilidad criterio ↔ prueba | `docs/HU0nn-VALIDACION.md`, `tests/` | PRU |
+| **Pruebas por nivel y confiables** | Unidad, integración y aceptación declaradas; AAA, independientes, sin correo ni servicios reales; ciclo RED → GREEN → REFACTOR y regresión de cada defecto | `tests/`, `git log` | PRU |
+| **Evidencia de CI sobre el último SHA** | Enlace a la ejecución de Actions con los tres checks en verde; cambios al workflow revisados como código | PR → Checks | CI |
+| **Riesgos de la HU** | Riesgos que toca con probabilidad, efecto, nivel, estrategia, responsable y riesgo residual; los éticos y legales como criterios verificables | PR y registro de riesgos (Anexo A de la guía complementaria) | RIE |
 
 ### 11.1 GC — Gestión de configuración y control de cambios (46 páginas)
 
@@ -468,3 +494,13 @@ Tras comparar la guía con las láminas (incluidas las imágenes de GC 7–9, 17
 - **Arquitectura (ARQ 99, 105, 107, 113–115):** justificación, consistencia entre colecciones y observabilidad (ARQ-13 a ARQ-15).
 
 Pendiente de decisión del equipo y del PO: el umbral de cobertura (REQ-13) y la aprobación de interfaz (REQ-14) no están en `definition-of-done.md`; se revisan como criterios de la guía hasta que se acuerden.
+
+### 11.7 Cambios incorporados el 21/12/2026
+
+Se analizaron las 136 láminas de los tres documentos más recientes del curso (Pruebas 80, Integración continua 42, Gestión de riesgos 14), incluidas sus figuras, y se agregaron:
+
+- **Tres listas nuevas**, desarrolladas en la [guía complementaria](GUIA_DE_REVISION_PRUEBAS_CI_RIESGOS.md): PRU-01 a PRU-25 (casos, niveles, pruebas confiables, regresión, TDD, deuda), CI-01 a CI-16 (workflow, build, evidencia, qué hacer ante un fallo) y RIE-01 a RIE-16 (identificar, analizar, planificar y supervisar riesgos), con su matriz por lámina.
+- **Informe:** apartados 5 🧪, 6 ⚙️ y 7 🛡️ y tres filas en «Resumen del estado» (sección 3); etiquetas `PRU`, `CI` y `RIE` en el comentario del PR (sección 9).
+- **Veredicto:** bloqueantes nuevos en la sección 8 (límite sin caso, regresión ausente, pruebas omitidas, evidencia simulada, check no verde, riesgo Crítico o Alto sin estrategia, riesgo ético sin criterio verificable).
+- **Paquete mínimo (11.0):** casos de prueba diseñados, pruebas por nivel y confiables, evidencia de CI sobre el último SHA y riesgos de la HU.
+- **Material de apoyo:** estado de partida fechado de las pruebas y de la CI (sección 10 de la guía complementaria), aplicación por HU (sección 9) y registro de riesgos de referencia R01–R18 (Anexo A).
