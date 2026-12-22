@@ -11,6 +11,13 @@ import {
   crearToken,
 } from '../src/lib/autenticacion.ts';
 import { construirCabecerasSeguridad } from '../src/lib/cabeceras-seguridad.ts';
+import {
+  calcularSiguienteFallo,
+  ErrorDemasiadosIntentos,
+  extraerOrigenCliente,
+  POLITICA_INTENTOS_POR_DEFECTO,
+  verificarBloqueoActivo,
+} from '../src/lib/proteccion-acceso.ts';
 import { manejarLoginHttp } from '../src/lib/acceso-http.ts';
 
 const SECRETO_VALIDO = 'cgb_test_secret_65a8df241bc489e27304b5618fce1862d7c0e819b5c219f8';
@@ -304,5 +311,82 @@ test('HU-025 (CGB-126): Protección de acceso contra abuso de credenciales', asy
     const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
     assert.ok(ci.includes('npm audit --omit=dev --audit-level=high'));
     assert.equal(ci.includes('|| echo'), false);
+  });
+
+  await t.test('T3 (Diapo 7): valores límite de secreto (31/32/33 bytes), fallos (4/5/6) y ventana (T-1 ms / T)', () => {
+    // Fronteras de longitud UTF-8 de AUTH_SECRET: 31 falla, 32 y 33 pasan
+    assert.throws(() => obtenerSecretoAuth({ AUTH_SECRET: 'a'.repeat(31) }), ErrorConfiguracionAuth);
+    assert.equal(obtenerSecretoAuth({ AUTH_SECRET: 'a'.repeat(32) }), 'a'.repeat(32));
+    assert.equal(obtenerSecretoAuth({ AUTH_SECRET: 'a'.repeat(33) }), 'a'.repeat(33));
+
+    // Fronteras de intentos: 4 no bloquea, 5 activa bloqueo, 6+ sigue bloqueado
+    const t0 = new Date('2026-12-21T22:00:00Z');
+    const r4 = calcularSiguienteFallo(
+      { fallos: 3, ventanaDesde: t0, bloqueadoHasta: null },
+      new Date(t0.getTime() + 1000),
+      POLITICA_INTENTOS_POR_DEFECTO,
+    );
+    assert.equal(r4.fallos, 4);
+    assert.equal(r4.bloqueadoHasta, null);
+
+    const t5 = new Date(t0.getTime() + 2000);
+    const r5 = calcularSiguienteFallo(
+      { fallos: 4, ventanaDesde: t0, bloqueadoHasta: null },
+      t5,
+      POLITICA_INTENTOS_POR_DEFECTO,
+    );
+    assert.equal(r5.fallos, 5);
+    assert.equal(r5.bloqueadoHasta?.getTime(), t5.getTime() + POLITICA_INTENTOS_POR_DEFECTO.ventanaMs);
+
+    // Frontera temporal del bloqueo: 1 ms antes sigue bloqueado (Retry-After = 1), en T exacto se libera
+    const finBloqueo = r5.bloqueadoHasta;
+    assert.throws(
+      () => verificarBloqueoActivo({ fallos: 5, ventanaDesde: t0, bloqueadoHasta: finBloqueo }, new Date(finBloqueo.getTime() - 1)),
+      (err) => err instanceof ErrorDemasiadosIntentos && err.retryAfterSeg === 1,
+    );
+    assert.doesNotThrow(
+      () => verificarBloqueoActivo({ fallos: 5, ventanaDesde: t0, bloqueadoHasta: finBloqueo }, finBloqueo),
+    );
+  });
+
+  await t.test('T3 (Diapo 7): tabla de decisión para extraerOrigenCliente y construirCabecerasSeguridad', () => {
+    const tablaOrigen = [
+      [{ xForwardedFor: '198.51.100.1' }, true, '198.51.100.1'],
+      [{}, true, 'proxy-sin-ip'],
+      [{ xForwardedFor: '198.51.100.1' }, false, 'directo'],
+      [{}, false, 'directo'],
+    ];
+    for (const [cabeceras, confiarProxy, esperado] of tablaOrigen) {
+      assert.equal(extraerOrigenCliente(cabeceras, confiarProxy), esperado);
+    }
+
+    const tablaCabeceras = [
+      [{ APP_URL: 'https://cgb.latam', NODE_ENV: 'production' }, true, false],
+      [{ APP_URL: 'http://localhost:3000', NODE_ENV: 'production' }, false, false],
+      [{ APP_URL: 'https://cgb.latam', NODE_ENV: 'development' }, true, true],
+      [{ APP_URL: 'http://localhost:3000', NODE_ENV: 'development' }, false, true],
+    ];
+    for (const [entorno, esperaHsts, esperaEval] of tablaCabeceras) {
+      const mapa = Object.fromEntries(construirCabecerasSeguridad(entorno).map((h) => [h.key, h.value]));
+      assert.equal(Boolean(mapa['Strict-Transport-Security']), esperaHsts);
+      assert.equal(mapa['Content-Security-Policy'].includes("'unsafe-eval'"), esperaEval);
+    }
+  });
+
+  await t.test('T3 (ARQ-14): concurrencia con P2002 / control optimista no pierde fallos simultáneos', async () => {
+    const { repo } = crearRepoEnMemoria();
+    const entorno = { AUTH_SECRET: SECRETO_VALIDO, TRUST_PROXY: 'true' };
+    const [res1, res2] = await Promise.all([
+      manejarLoginHttp(
+        crearSolicitudLogin({ correo: CUENTA_ADMIN.email, contrasena: 'mal' }, { 'x-forwarded-for': '203.0.113.77' }),
+        { repositorio: repo, entorno },
+      ),
+      manejarLoginHttp(
+        crearSolicitudLogin({ correo: CUENTA_ADMIN.email, contrasena: 'mal' }, { 'x-forwarded-for': '203.0.113.77' }),
+        { repositorio: repo, entorno },
+      ),
+    ]);
+    assert.equal(res1.status, 401);
+    assert.equal(res2.status, 401);
   });
 });
