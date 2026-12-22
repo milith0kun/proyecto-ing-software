@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
 import { prisma } from '../src/lib/prisma.ts';
 import { crearToken } from '../src/lib/autenticacion.ts';
-import { crearServicioSesiones } from '../src/lib/sesiones-capacitacion.ts';
+import { crearServicioSesiones, validarSesion } from '../src/lib/sesiones-capacitacion.ts';
 import { GET as listar, POST as crear } from '../src/app/api/sesiones/route.ts';
 import { PUT as editar } from '../src/app/api/sesiones/[id]/route.ts';
 import { POST as cancelar } from '../src/app/api/sesiones/[id]/cancelar/route.ts';
@@ -82,6 +82,13 @@ test('HU-016 CA-02 Validación: responde 400, nombra el campo y no crea', async 
 test('HU-016 CA-02 Límite: cupo 1, fin un minuto después e https son válidos', async () => {
   assert.equal((await nueva({ cupo: 1, horaFin: '09:01', modalidad: 'VIRTUAL', enlace: 'https://reunion.example/a' })).status, 201);
   assert.equal(guardadas[0].lugar, null);
+});
+
+test('HU-016 CA-02 Límite: «fecha futura» se mide contra el inicio en America/Lima', () => {
+  const inicio = new Date('2099-03-10T14:00:00.000Z'); // 09:00 en Lima
+  assert.throws(() => validarSesion(datos, inicio), e => !!e.detalles.fecha);
+  assert.throws(() => validarSesion(datos, new Date(inicio.getTime() + 1)), e => !!e.detalles.fecha);
+  assert.equal(validarSesion(datos, new Date(inicio.getTime() - 1)).inicio.getTime(), inicio.getTime());
 });
 
 test('HU-016 CA-01 Solo capacitaciones publicadas e internas', async () => {
