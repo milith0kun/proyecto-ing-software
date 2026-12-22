@@ -52,7 +52,7 @@ git grep -lE "NextResponse|NextRequest" -- src/lib/servicio-*.ts src/lib/reposit
 git grep -lE "^import .* from '(next|@prisma/client)" -- src/lib/organizacion.ts src/lib/progreso-capacitacion.ts src/lib/rutas-onboarding.ts
 ```
 
-**Deuda conocida (código anterior a esta convención).** Hoy 12 archivos de `src/app` importan Prisma directamente: las rutas de `api/auth/*`, `api/capacitaciones/**`, `api/public/capacitaciones`, `api/health`, y las páginas `admin/capacitaciones/[id]/contenido`, `admin/capacitaciones/[id]/vista-previa` y `capacitaciones/[id]`. No se reescriben en bloque: se migran a servicio y repositorio cuando una historia los modifique, y la historia lo anota. Una HU nueva no puede añadir archivos a esa lista.
+**Deuda conocida (código anterior a esta convención).** Hoy 10 archivos de `src/app` importan Prisma directamente: las rutas de `api/capacitaciones/**`, `api/public/capacitaciones`, `api/health`, y las páginas `admin/capacitaciones/[id]/contenido`, `admin/capacitaciones/[id]/vista-previa` y `capacitaciones/[id]` (`api/auth/login` y `api/auth/logout` migraron a servicio y repositorio en `CGB-126`). No se reescriben en bloque: se migran a servicio y repositorio cuando una historia los modifique, y la historia lo anota. Una HU nueva no puede añadir archivos a esa lista.
 
 ## 5. Propiedad de los datos
 
@@ -65,6 +65,7 @@ Cada colección tiene **un módulo dueño**; los demás la leen a través de su 
 | `progreso_capacitaciones` | CGB-56 (HU-012) | En `main` |
 | `colaboradores` | CGB-41 (HU-009) | Propuesto; PR #18 |
 | `evaluaciones`, `intentos_evaluacion` | CGB-61 (HU-013) | Propuesto; PR #17 |
+| `intentos_acceso` | CGB-126 (HU-025) | En rama `feature/CGB-126-proteger-acceso-credenciales` |
 
 Una historia que necesita datos de otro módulo llama a su servicio. No define una segunda colección para el mismo concepto ni escribe en la ajena.
 

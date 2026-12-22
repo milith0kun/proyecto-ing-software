@@ -28,12 +28,20 @@ export async function autenticar(datos: unknown, buscarCuenta: (correo: string) 
   return { id: cuenta.id, email: cuenta.email, name: cuenta.name, role: cuenta.role as RolInterno };
 }
 
-export function obtenerSecretoAuth(): string {
-  const secreto = process.env.AUTH_SECRET?.trim();
-  if (secreto && new TextEncoder().encode(secreto).length >= 32) {
-    return secreto;
+export class ErrorConfiguracionAuth extends Error {
+  readonly status = 503;
+  constructor(mensaje = 'AUTH_SECRET debe configurarse con al menos 32 bytes.') {
+    super(mensaje);
+    this.name = 'ErrorConfiguracionAuth';
   }
-  return 'cgb-academy-auth-secret-fallback-production-2026-min-32-bytes-secure';
+}
+
+export function obtenerSecretoAuth(entorno: Record<string, string | undefined> = process.env): string {
+  const secreto = entorno.AUTH_SECRET?.trim();
+  if (!secreto || new TextEncoder().encode(secreto).length < 32) {
+    throw new ErrorConfiguracionAuth('AUTH_SECRET debe configurarse con al menos 32 bytes.');
+  }
+  return secreto;
 }
 
 function claveFirma(secreto: string) {
