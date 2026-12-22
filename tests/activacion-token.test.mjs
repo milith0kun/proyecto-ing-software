@@ -286,3 +286,31 @@ test('HU-010 CA-03 HTTP: PUT /api/auth/activar envía exactamente 1 correo con A
     }
   }
 });
+
+test('HU-010 CA-02/CA-03 límites: contraseña de exactamente 8 caracteres es válida y de 7 no', () => {
+  assert.equal(validarPoliticaContrasena('Abcdef1!').valido, true); // 8 caracteres
+  assert.equal(validarPoliticaContrasena('Abcde1!').valido, false); // 7 caracteres
+});
+
+test('HU-010 CA-03 límites: el token vale hasta el último milisegundo y vence en el instante exacto', async () => {
+  const ahora = new Date('2026-11-17T16:00:00Z');
+
+  const vigente = crearRepositorioActivacionEnMemoria({ ahora });
+  vigente.registros[0].tokenExpiraEn = new Date(ahora.getTime() + 1); // le queda 1 ms
+  const info = await crearServicioActivacionCuenta(vigente, hashearClaveFalso).validarToken(
+    'token-secreto-colaborador-123',
+    ahora,
+  );
+  assert.equal(info.email, 'ana.torres@cgb.latam');
+
+  const enElLimite = crearRepositorioActivacionEnMemoria({ ahora });
+  enElLimite.registros[0].tokenExpiraEn = new Date(ahora.getTime()); // vence justo ahora
+  await assert.rejects(
+    () =>
+      crearServicioActivacionCuenta(enElLimite, hashearClaveFalso).validarToken(
+        'token-secreto-colaborador-123',
+        ahora,
+      ),
+    ErrorActivacionCuenta,
+  );
+});
