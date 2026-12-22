@@ -159,21 +159,31 @@ function crearRepositorioMemoria() {
 
   const repo = {
     async listarCuentasInternas() {
-      return [...cuentas.values()].map(({ passwordHash: _ph, ...resto }) => resto);
+      return [...cuentas.values()].map(({ id, email, name, role, activo }) => ({
+        id,
+        email,
+        name,
+        role,
+        activo,
+      }));
     },
     async buscarCuentaPorId(id) {
       const c = cuentas.get(id);
       if (!c) return null;
-      const { passwordHash: _ph, ...resto } = c;
-      return resto;
+      return { id: c.id, email: c.email, name: c.name, role: c.role, activo: c.activo };
     },
     async actualizarRolCuenta(id, rol) {
       const c = cuentas.get(id);
       if (!c) throw new Error('Cuenta inexistente');
       const actualizada = { ...c, role: rol };
       cuentas.set(id, actualizada);
-      const { passwordHash: _ph, ...resto } = actualizada;
-      return resto;
+      return {
+        id: actualizada.id,
+        email: actualizada.email,
+        name: actualizada.name,
+        role: actualizada.role,
+        activo: actualizada.activo,
+      };
     },
     async buscarSesionPorId(sesionId) {
       const s = sesionesCapacitacion.get(sesionId);

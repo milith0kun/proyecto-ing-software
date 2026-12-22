@@ -1,0 +1,96 @@
+// Capa de lógica de negocio para capacitadores y sus sesiones (HU-018 / CGB-91).
+// Sin dependencias de HTTP (NextRequest/NextResponse) ni de Prisma (ARQ-05).
+
+import {
+  autorizarDetalleSesionCapacitador,
+  type CuentaAsignableCapacitador,
+  ErrorCapacitadores,
+  filtrarMisSesionesCapacitador,
+  type RolAsignableCapacitador,
+  type SesionAsignable,
+  validarAsignacionCapacitadorASesion,
+  validarAsignacionRolCapacitador,
+  type VistaMiSesionCapacitador,
+} from './capacitadores';
+
+export interface RepositorioCapacitadores {
+  listarCuentasInternas(): Promise<CuentaAsignableCapacitador[]>;
+  buscarCuentaPorId(id: string): Promise<CuentaAsignableCapacitador | null>;
+  actualizarRolCuenta(
+    id: string,
+    rol: RolAsignableCapacitador,
+  ): Promise<CuentaAsignableCapacitador>;
+  buscarSesionPorId(sesionId: string): Promise<SesionAsignable | null>;
+  listarSesionesPorCapacitador(capacitadorId: string): Promise<SesionAsignable[]>;
+  asignarCapacitadorASesion(
+    sesionId: string,
+    capacitadorId: string,
+  ): Promise<SesionAsignable>;
+}
+
+export async function listarCuentasParaCapacitador(
+  repositorio: RepositorioCapacitadores,
+): Promise<{ cuentas: CuentaAsignableCapacitador[]; capacitadoresActivos: CuentaAsignableCapacitador[] }> {
+  const cuentas = await repositorio.listarCuentasInternas();
+  const elegibles = cuentas.filter((c) => c.role !== 'ADMINISTRADOR');
+  const capacitadoresActivos = elegibles.filter(
+    (c) => c.activo && c.role === 'CAPACITADOR',
+  );
+  return { cuentas: elegibles, capacitadoresActivos };
+}
+
+export async function cambiarRolCapacitadorCuenta(
+  usuarioId: string,
+  nuevoRol: unknown,
+  repositorio: RepositorioCapacitadores,
+): Promise<CuentaAsignableCapacitador> {
+  const idLimpio = usuarioId.trim();
+  if (!idLimpio) {
+    throw new ErrorCapacitadores('El identificador de cuenta es obligatorio.', 400);
+  }
+  const cuenta = await repositorio.buscarCuentaPorId(idLimpio);
+  const rolValidado = validarAsignacionRolCapacitador(cuenta, nuevoRol);
+  return repositorio.actualizarRolCuenta(idLimpio, rolValidado);
+}
+
+export async function designarCapacitadorEnSesion(
+  sesionId: string,
+  capacitadorId: unknown,
+  repositorio: RepositorioCapacitadores,
+): Promise<SesionAsignable> {
+  const idSesion = sesionId.trim();
+  const idCap = typeof capacitadorId === 'string' ? capacitadorId.trim() : '';
+  if (!idSesion || !idCap) {
+    throw new ErrorCapacitadores('La sesión y el capacitador son obligatorios.', 400);
+  }
+
+  const [sesion, capacitador, sesionesActuales] = await Promise.all([
+    repositorio.buscarSesionPorId(idSesion),
+    repositorio.buscarCuentaPorId(idCap),
+    repositorio.listarSesionesPorCapacitador(idCap),
+  ]);
+
+  validarAsignacionCapacitadorASesion(sesion, capacitador, sesionesActuales);
+  return repositorio.asignarCapacitadorASesion(idSesion, idCap);
+}
+
+export async function consultarMisSesionesCapacitador(
+  capacitadorId: string,
+  repositorio: RepositorioCapacitadores,
+): Promise<VistaMiSesionCapacitador[]> {
+  const sesiones = await repositorio.listarSesionesPorCapacitador(capacitadorId);
+  return filtrarMisSesionesCapacitador(sesiones, capacitadorId);
+}
+
+export async function consultarDetalleMiSesionCapacitador(
+  sesionId: string,
+  capacitadorId: string,
+  repositorio: RepositorioCapacitadores,
+): Promise<VistaMiSesionCapacitador> {
+  const idLimpio = sesionId.trim();
+  if (!idLimpio) {
+    throw new ErrorCapacitadores('El identificador de sesión es obligatorio.', 400);
+  }
+  const sesion = await repositorio.buscarSesionPorId(idLimpio);
+  return autorizarDetalleSesionCapacitador(sesion, capacitadorId);
+}

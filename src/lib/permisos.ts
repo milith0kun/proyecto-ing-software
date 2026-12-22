@@ -44,3 +44,17 @@ export async function exigirSesionInterna(solicitud: NextRequest): Promise<{ usu
     return { usuario };
   } catch { return { respuesta: NextResponse.json({ ok: false, error: 'No pudimos verificar tu sesión' }, { status: 503 }) }; }
 }
+
+export async function exigirCapacitador(solicitud: NextRequest): Promise<{ usuario: UsuarioSesion } | { respuesta: NextResponse }> {
+  const sesion = await exigirSesionInterna(solicitud);
+  if ('respuesta' in sesion) return sesion;
+  if (sesion.usuario.role !== 'CAPACITADOR') {
+    return {
+      respuesta: NextResponse.json(
+        { ok: false, error: 'No tienes permiso para esta acción' },
+        { status: 403, headers: { 'Cache-Control': 'no-store' } },
+      ),
+    };
+  }
+  return sesion;
+}

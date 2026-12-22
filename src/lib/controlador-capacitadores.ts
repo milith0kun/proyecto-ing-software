@@ -1,0 +1,171 @@
+// Controlador HTTP para gestión de capacitadores y «Mis sesiones» (HU-018 / CGB-91).
+
+import { NextRequest, NextResponse } from 'next/server';
+import { ErrorCapacitadores } from './capacitadores';
+import { exigirAdministrador, exigirCapacitador } from './permisos';
+import { repositorioCapacitadoresPrisma } from './repositorio-capacitadores';
+import {
+  cambiarRolCapacitadorCuenta,
+  consultarDetalleMiSesionCapacitador,
+  consultarMisSesionesCapacitador,
+  designarCapacitadorEnSesion,
+  listarCuentasParaCapacitador,
+  type RepositorioCapacitadores,
+} from './servicio-capacitadores';
+
+const CABECERAS_NO_STORE = { 'Cache-Control': 'no-store' };
+
+export interface DependenciasControladorCapacitadores {
+  repositorio?: RepositorioCapacitadores;
+}
+
+function responderErrorCapacitadores(error: unknown) {
+  if (error instanceof ErrorCapacitadores) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: error.message,
+        ...(error.sesionConflicto ? { sesionConflicto: error.sesionConflicto } : {}),
+      },
+      { status: error.status, headers: CABECERAS_NO_STORE },
+    );
+  }
+  return NextResponse.json(
+    { ok: false, error: 'No pudimos completar la operación de capacitadores.' },
+    { status: 500, headers: CABECERAS_NO_STORE },
+  );
+}
+
+export async function manejarListarCapacitadoresHttp(
+  solicitud: NextRequest,
+  deps: DependenciasControladorCapacitadores = {},
+) {
+  const rechazo = await exigirAdministrador(solicitud);
+  if (rechazo) return rechazo;
+
+  try {
+    const repo = deps.repositorio ?? repositorioCapacitadoresPrisma;
+    const resultado = await listarCuentasParaCapacitador(repo);
+    return NextResponse.json(
+      { ok: true, ...resultado },
+      { status: 200, headers: CABECERAS_NO_STORE },
+    );
+  } catch (error) {
+    return responderErrorCapacitadores(error);
+  }
+}
+
+export async function manejarAsignarRolCapacitadorHttp(
+  solicitud: NextRequest,
+  usuarioId: string,
+  deps: DependenciasControladorCapacitadores = {},
+) {
+  const rechazo = await exigirAdministrador(solicitud);
+  if (rechazo) return rechazo;
+
+  let cuerpo: Record<string, unknown>;
+  try {
+    cuerpo = (await solicitud.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json(
+      { ok: false, error: 'El cuerpo JSON de la solicitud es inválido.' },
+      { status: 400, headers: CABECERAS_NO_STORE },
+    );
+  }
+
+  try {
+    const repo = deps.repositorio ?? repositorioCapacitadoresPrisma;
+    const cuenta = await cambiarRolCapacitadorCuenta(usuarioId, cuerpo?.rol, repo);
+    return NextResponse.json(
+      { ok: true, cuenta },
+      { status: 200, headers: CABECERAS_NO_STORE },
+    );
+  } catch (error) {
+    return responderErrorCapacitadores(error);
+  }
+}
+
+export async function manejarDesignarSesionHttp(
+  solicitud: NextRequest,
+  sesionId: string,
+  deps: DependenciasControladorCapacitadores = {},
+) {
+  const rechazo = await exigirAdministrador(solicitud);
+  if (rechazo) return rechazo;
+
+  let cuerpo: Record<string, unknown>;
+  try {
+    cuerpo = (await solicitud.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json(
+      { ok: false, error: 'El cuerpo JSON de la solicitud es inválido.' },
+      { status: 400, headers: CABECERAS_NO_STORE },
+    );
+  }
+
+  try {
+    const repo = deps.repositorio ?? repositorioCapacitadoresPrisma;
+    const sesion = await designarCapacitadorEnSesion(sesionId, cuerpo?.capacitadorId, repo);
+    return NextResponse.json(
+      {
+        ok: true,
+        sesion: {
+          id: sesion.id,
+          capacitacionId: sesion.capacitacionId,
+          capacitacionTitulo: sesion.capacitacionTitulo,
+          estado: sesion.estado,
+          inicio: sesion.inicio.toISOString(),
+          fin: sesion.fin.toISOString(),
+          capacitadorId: sesion.capacitadorId,
+          capacitadorNombre: sesion.capacitadorNombre ?? null,
+        },
+      },
+      { status: 200, headers: CABECERAS_NO_STORE },
+    );
+  } catch (error) {
+    return responderErrorCapacitadores(error);
+  }
+}
+
+export async function manejarMisSesionesHttp(
+  solicitud: NextRequest,
+  deps: DependenciasControladorCapacitadores = {},
+) {
+  const sesion = await exigirCapacitador(solicitud);
+  if ('respuesta' in sesion) return sesion.respuesta;
+
+  try {
+    const repo = deps.repositorio ?? repositorioCapacitadoresPrisma;
+    const sesiones = await consultarMisSesionesCapacitador(sesion.usuario.id, repo);
+    return NextResponse.json(
+      { ok: true, sesiones },
+      { status: 200, headers: CABECERAS_NO_STORE },
+    );
+  } catch (error) {
+    return responderErrorCapacitadores(error);
+  }
+}
+
+export async function manejarDetalleMiSesionHttp(
+  solicitud: NextRequest,
+  sesionId: string,
+  deps: DependenciasControladorCapacitadores = {},
+) {
+  const sesion = await exigirCapacitador(solicitud);
+  if ('respuesta' in sesion) return sesion.respuesta;
+
+  try {
+    const repo = deps.repositorio ?? repositorioCapacitadoresPrisma;
+    const detalle = await consultarDetalleMiSesionCapacitador(
+      sesionId,
+      sesion.usuario.id,
+      repo,
+    );
+    return NextResponse.json(
+      { ok: true, sesion: detalle },
+      { status: 200, headers: CABECERAS_NO_STORE },
+    );
+  } catch (error) {
+    return responderErrorCapacitadores(error);
+  }
+}
