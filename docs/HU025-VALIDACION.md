@@ -1,6 +1,6 @@
 # HU-025 — Proteger el acceso contra abuso de credenciales (CGB-126)
 
-- **Rama:** `feature/CGB-126-proteger-acceso-credenciales` (basada en `origin/main` sobre `fa1c6b2`)
+- **Rama:** `feature/CGB-126-proteger-acceso-credenciales` (integrada con `origin/main` `ace6918`)
 - **Issue en Jira:** [CGB-126](https://cgb-academy.atlassian.net/browse/CGB-126)
 - **Subtareas TDD:** [CGB-127](https://cgb-academy.atlassian.net/browse/CGB-127) (`T1 RED`), [CGB-128](https://cgb-academy.atlassian.net/browse/CGB-128) (`T2 GREEN`), [CGB-129](https://cgb-academy.atlassian.net/browse/CGB-129) (`T3 REFACTOR`), [CGB-130](https://cgb-academy.atlassian.net/browse/CGB-130) (`T4 VALIDACIÓN`)
 - **Responsable:** Alex Carpio (`164563`)
@@ -32,11 +32,11 @@
 
 ---
 
-## 3. Verificación Técnica Real (21/12/2026)
+## 3. Verificación Técnica Real (22/12/2026)
 
 1. **Cliente Prisma y Tipado:** `npx prisma generate` y `npx tsc --noEmit` → `0` errores.
 2. **Linter:** `npm run lint` → `0` errores.
-3. **Suite completa de pruebas:** `npm test` → **145/145 pruebas pasando** (134 previas + 11 de `HU-025`, `0` fallos).
+3. **Suite completa de pruebas:** `npm test` → **200/200 pruebas pasando** (189 en `main` + 11 de `HU-025`, `0` fallos).
 4. **Compilación de producción sin `AUTH_SECRET`:** `$env:AUTH_SECRET=""; npm run build` → compilación exitosa (`EXIT 0`).
 5. **Auditoría de dependencias:** `npm audit --omit=dev --audit-level=high` → `0` vulnerabilidades altas o críticas (`EXIT 0`; 1 moderada en `semver` dentro de `sharp`).
 6. **Cabeceras HTTP reales sobre `next start` (`/login`, `/capacitaciones`, `/api/auth/sesion`):** presencia confirmada de `Content-Security-Policy` (`frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` y `Permissions-Policy`.

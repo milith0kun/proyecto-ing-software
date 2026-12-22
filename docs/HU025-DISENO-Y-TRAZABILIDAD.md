@@ -44,7 +44,7 @@ El flujo de acceso interno migra de acceso directo a Prisma en `route.ts` hacia 
   - *Valores límite:* `AUTH_SECRET` de `31`, `32` y `33` bytes; fallos `4`, `5` y `6`; tiempo de bloqueo en `T - 1 ms` y `T` exacto.
   - *Tablas de decisión:* matriz `(TRUST_PROXY: true/false) × (X-Forwarded-For presente/ausente)` y `(APP_URL https/http) × (NODE_ENV production/development)`.
 - **FIRST y cero pruebas *flaky* (láms. 50–55):** reloj inyectado (`ahora`) en lugar de `setTimeout`; cada test crea su propio repositorio en memoria.
-- **Alcance real (Dijkstra, láms. 7, 11, 33):** las 145 pruebas demuestran que los escenarios especificados de `CA-01` a `CA-05` y regresión pasan; no sustituyen un escaneo dinámico completo (OWASP ZAP) sobre el entorno desplegado ni confirman la decisión `D5` del PO.
+- **Alcance real (Dijkstra, láms. 7, 11, 33):** las 200 pruebas demuestran que los escenarios especificados de `CA-01` a `CA-05` y regresión pasan; no sustituyen un escaneo dinámico completo (OWASP ZAP) sobre el entorno desplegado ni confirman la decisión `D5` del PO.
 
 ## 5. Integración Continua (diapositiva 8 — `8_Integracion_Continua.pdf`)
 

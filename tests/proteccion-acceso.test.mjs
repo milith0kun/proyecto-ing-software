@@ -16,6 +16,7 @@ import {
   ErrorDemasiadosIntentos,
   extraerOrigenCliente,
   POLITICA_INTENTOS_POR_DEFECTO,
+  resolverPoliticaIntentos,
   verificarBloqueoActivo,
 } from '../src/lib/proteccion-acceso.ts';
 import { manejarLoginHttp } from '../src/lib/acceso-http.ts';
@@ -347,6 +348,40 @@ test('HU-025 (CGB-126): Protección de acceso contra abuso de credenciales', asy
     assert.doesNotThrow(
       () => verificarBloqueoActivo({ fallos: 5, ventanaDesde: t0, bloqueadoHasta: finBloqueo }, finBloqueo),
     );
+    const trasBloqueoExacto = calcularSiguienteFallo(
+      { fallos: 5, ventanaDesde: t0, bloqueadoHasta: finBloqueo },
+      finBloqueo,
+      POLITICA_INTENTOS_POR_DEFECTO,
+    );
+    assert.equal(trasBloqueoExacto.fallos, 1);
+    assert.equal(trasBloqueoExacto.bloqueadoHasta, null);
+
+    // Frontera temporal de ventana sin bloqueo previo: T - 1 ms acumula el 5.º fallo; T exacto reinicia a 1
+    const antesDeExpirarVentana = calcularSiguienteFallo(
+      { fallos: 4, ventanaDesde: t0, bloqueadoHasta: null },
+      new Date(t0.getTime() + POLITICA_INTENTOS_POR_DEFECTO.ventanaMs - 1),
+      POLITICA_INTENTOS_POR_DEFECTO,
+    );
+    assert.equal(antesDeExpirarVentana.fallos, 5);
+    assert.notEqual(antesDeExpirarVentana.bloqueadoHasta, null);
+
+    const enExpiracionExacta = calcularSiguienteFallo(
+      { fallos: 4, ventanaDesde: t0, bloqueadoHasta: null },
+      new Date(t0.getTime() + POLITICA_INTENTOS_POR_DEFECTO.ventanaMs),
+      POLITICA_INTENTOS_POR_DEFECTO,
+    );
+    assert.equal(enExpiracionExacta.fallos, 1);
+    assert.equal(enExpiracionExacta.bloqueadoHasta, null);
+
+    // Fronteras de configuración AUTH_MAX_INTENTOS (1..50) y AUTH_VENTANA_MIN (1..1440)
+    assert.equal(resolverPoliticaIntentos({ AUTH_MAX_INTENTOS: '0' }).maxIntentos, 5);
+    assert.equal(resolverPoliticaIntentos({ AUTH_MAX_INTENTOS: '1' }).maxIntentos, 1);
+    assert.equal(resolverPoliticaIntentos({ AUTH_MAX_INTENTOS: '50' }).maxIntentos, 50);
+    assert.equal(resolverPoliticaIntentos({ AUTH_MAX_INTENTOS: '51' }).maxIntentos, 5);
+    assert.equal(resolverPoliticaIntentos({ AUTH_VENTANA_MIN: '0' }).ventanaMs, 15 * 60 * 1000);
+    assert.equal(resolverPoliticaIntentos({ AUTH_VENTANA_MIN: '1' }).ventanaMs, 1 * 60 * 1000);
+    assert.equal(resolverPoliticaIntentos({ AUTH_VENTANA_MIN: '1440' }).ventanaMs, 1440 * 60 * 1000);
+    assert.equal(resolverPoliticaIntentos({ AUTH_VENTANA_MIN: '1441' }).ventanaMs, 15 * 60 * 1000);
   });
 
   await t.test('HU-025 PRU-05: tabla de decisión para extraerOrigenCliente y construirCabecerasSeguridad', () => {
