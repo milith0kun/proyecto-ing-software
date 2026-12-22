@@ -28,6 +28,7 @@ export interface SesionAsignable {
   capacitadorId: string | null;
   capacitadorNombre?: string | null;
   inscritosActivos?: ReadonlyArray<Record<string, unknown>>;
+  updatedAt?: Date;
 }
 
 export interface ResumenConflictoSesion {

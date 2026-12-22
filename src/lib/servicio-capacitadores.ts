@@ -25,6 +25,7 @@ export interface RepositorioCapacitadores {
   asignarCapacitadorASesion(
     sesionId: string,
     capacitadorId: string,
+    leidoEn?: Date,
   ): Promise<SesionAsignable>;
 }
 
@@ -71,7 +72,7 @@ export async function designarCapacitadorEnSesion(
   ]);
 
   validarAsignacionCapacitadorASesion(sesion, capacitador, sesionesActuales);
-  return repositorio.asignarCapacitadorASesion(idSesion, idCap);
+  return repositorio.asignarCapacitadorASesion(idSesion, idCap, sesion?.updatedAt);
 }
 
 export async function consultarMisSesionesCapacitador(

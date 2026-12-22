@@ -5,10 +5,18 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { CabeceraAdminCgb } from '@/components/institucional/CabeceraAdminCgb';
 
+export interface CapacitadorOpcion {
+  id: string;
+  nombre: string;
+  email: string;
+}
+
 export interface SesionVista {
   id: string; capacitacionId: string; inicio: string; fin: string; modalidad: string;
   lugar: string | null; enlace: string | null; cupo: number; estado: string;
   motivoCancelacion: string | null; capacitacion: { titulo: string };
+  capacitadorId?: string | null;
+  capacitador?: { id: string; name: string | null; email: string } | null;
 }
 
 const ZONA = 'America/Lima';
@@ -16,12 +24,21 @@ const vacio = { capacitacionId: '', fecha: '', horaInicio: '', horaFin: '', moda
 const fecha = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: ZONA }); // AAAA-MM-DD
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { timeZone: ZONA, hour: '2-digit', minute: '2-digit' });
 
-export default function PanelSesiones({ capacitaciones, sesiones }: { capacitaciones: { id: string; titulo: string }[]; sesiones: SesionVista[] }) {
+export default function PanelSesiones({
+  capacitaciones,
+  sesiones,
+  capacitadores = [],
+}: {
+  capacitaciones: { id: string; titulo: string }[];
+  sesiones: SesionVista[];
+  capacitadores?: CapacitadorOpcion[];
+}) {
   const router = useRouter();
   const [form, setForm] = useState(vacio);
   const [editando, setEditando] = useState<string | null>(null);
   const [cancelando, setCancelando] = useState<string | null>(null);
   const [motivo, setMotivo] = useState('');
+  const [seleccionCap, setSeleccionCap] = useState<Record<string, string>>({});
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [aviso, setAviso] = useState('');
   const [pendiente, setPendiente] = useState(false);
@@ -69,7 +86,8 @@ export default function PanelSesiones({ capacitaciones, sesiones }: { capacitaci
   return (
     <div className="min-h-screen flex flex-col bg-[#F9FAFB] text-[#092A60]">
       <CabeceraAdminCgb>
-        <nav aria-label="Navegación administrativa">
+        <nav aria-label="Navegación administrativa" className="flex gap-2">
+          <Link href="/admin/capacitadores" className="boton-secundario">Capacitadores</Link>
           <Link href="/admin/capacitaciones" className="boton-secundario">Capacitaciones</Link>
         </nav>
       </CabeceraAdminCgb>
@@ -112,7 +130,33 @@ export default function PanelSesiones({ capacitaciones, sesiones }: { capacitaci
             <article key={s.id} className="bg-white rounded-2xl border border-[#D8E2EE] p-4 space-y-2">
               <h3 className="font-semibold">{s.capacitacion.titulo}</h3>
               <p className="text-sm">{fecha(s.inicio)} · {hora(s.inicio)}–{hora(s.fin)} · {s.modalidad === 'VIRTUAL' ? s.enlace : s.lugar} · cupo {s.cupo}</p>
+              <p className="text-sm">Responsable: {s.capacitador ? (s.capacitador.name || s.capacitador.email) : 'Sin asignar'}</p>
               <p className="text-sm">{s.estado === 'CANCELADA' ? `Cancelada: ${s.motivoCancelacion}` : 'Programada'}</p>
+              {s.estado === 'PROGRAMADA' && capacitadores.length > 0 && (
+                <div className="flex flex-wrap gap-2 items-end">
+                  <label className="text-sm font-medium">
+                    Capacitador responsable
+                    <select
+                      className="campo-formulario w-full"
+                      value={seleccionCap[s.id] ?? s.capacitadorId ?? ''}
+                      onChange={e => setSeleccionCap({ ...seleccionCap, [s.id]: e.target.value })}
+                    >
+                      <option value="">Selecciona un capacitador</option>
+                      {capacitadores.map(cap => (
+                        <option key={cap.id} value={cap.id}>{cap.nombre} ({cap.email})</option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    className="boton-secundario"
+                    disabled={pendiente || !(seleccionCap[s.id] ?? s.capacitadorId)}
+                    onClick={() => void enviar(`/api/capacitadores/sesiones/${s.id}`, 'PUT', { capacitadorId: seleccionCap[s.id] ?? s.capacitadorId }, 'Capacitador asignado a la sesión.')}
+                  >
+                    Asignar responsable
+                  </button>
+                </div>
+              )}
               {s.estado === 'PROGRAMADA' && (cancelando === s.id
                 ? <form onSubmit={confirmarCancelacion} className="flex flex-wrap gap-3 items-end">
                     <label className="text-sm font-medium flex-1">Motivo

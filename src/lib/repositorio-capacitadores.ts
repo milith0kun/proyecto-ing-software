@@ -1,8 +1,12 @@
 // Capa de acceso a datos para capacitadores (HU-018 / CGB-91).
-// Único módulo del flujo que importa Prisma. Las operaciones sobre SesionCapacitacion
-// se enlazan al modelo dueño de HU-016 (CGB-81) en cuanto entre en main (ARQ §5 / DIS-15).
+// Gestiona cuentas en `users` y delega el acceso a `sesiones_capacitacion` a su módulo dueño (ARQ §5).
 
 import { prisma } from '@/lib/prisma';
+import {
+  buscarSesionParaCapacitador,
+  guardarCapacitadorDeSesion,
+  listarSesionesAsignadasACapacitador,
+} from '@/lib/repositorio-sesiones-capacitacion';
 import type {
   CuentaAsignableCapacitador,
   RolAsignableCapacitador,
@@ -57,23 +61,19 @@ export const repositorioCapacitadoresPrisma: RepositorioCapacitadores = {
     });
   },
 
-  // Punto de integración con SesionCapacitacion (dueño: HU-016 / CGB-81).
   async buscarSesionPorId(sesionId: string): Promise<SesionAsignable | null> {
-    void sesionId;
-    return null;
+    return buscarSesionParaCapacitador(sesionId);
   },
 
   async listarSesionesPorCapacitador(capacitadorId: string): Promise<SesionAsignable[]> {
-    void capacitadorId;
-    return [];
+    return listarSesionesAsignadasACapacitador(capacitadorId);
   },
 
   async asignarCapacitadorASesion(
     sesionId: string,
     capacitadorId: string,
+    leidoEn?: Date,
   ): Promise<SesionAsignable> {
-    void sesionId;
-    void capacitadorId;
-    throw new Error('Modelo SesionCapacitacion pendiente de integración desde HU-016 (CGB-81).');
+    return guardarCapacitadorDeSesion(sesionId, capacitadorId, leidoEn);
   },
 };

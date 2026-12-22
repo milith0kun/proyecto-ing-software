@@ -1,10 +1,20 @@
 import { prisma } from '@/lib/prisma';
+import { ErrorCapacitadores, type SesionAsignable } from '@/lib/capacitadores';
 import type { RepositorioSesiones, SesionRegistro } from '@/lib/sesiones-capacitacion';
+
+const REGEX_OBJECT_ID = /^[a-f\d]{24}$/i;
 
 export const repositorioSesiones: RepositorioSesiones = {
   buscarCapacitacion: id => prisma.capacitacion.findUnique({ where: { id }, select: { estado: true, ambito: true } }),
   buscar: async id => (await prisma.sesionCapacitacion.findUnique({ where: { id } })) as SesionRegistro | null,
-  listar: () => prisma.sesionCapacitacion.findMany({ orderBy: { inicio: 'asc' }, include: { capacitacion: { select: { titulo: true } } } }),
+  listar: () =>
+    prisma.sesionCapacitacion.findMany({
+      orderBy: { inicio: 'asc' },
+      include: {
+        capacitacion: { select: { titulo: true } },
+        capacitador: { select: { id: true, name: true, email: true } },
+      },
+    }),
   crear: datos => prisma.sesionCapacitacion.create({ data: datos }),
   actualizar: async (id, leidoEn, datos, cambios) =>
     (await prisma.sesionCapacitacion.updateMany({ where: { id, updatedAt: leidoEn }, data: { ...datos, historial: { push: cambios } } })).count,
@@ -14,4 +24,89 @@ export const repositorioSesiones: RepositorioSesiones = {
 
 export function listarCapacitacionesProgramables() {
   return prisma.capacitacion.findMany({ where: { estado: 'PUBLICADA', ambito: 'INTERNO' }, select: { id: true, titulo: true }, orderBy: { titulo: 'asc' } });
+}
+
+function mapearSesionAsignable(registro: {
+  id: string;
+  capacitacionId: string;
+  estado: string;
+  inicio: Date;
+  fin: Date;
+  modalidad: string;
+  lugar: string | null;
+  enlace: string | null;
+  capacitadorId: string | null;
+  updatedAt: Date;
+  capacitacion: { titulo: string };
+  capacitador: { id: string; name: string | null; email: string } | null;
+}): SesionAsignable {
+  return {
+    id: registro.id,
+    capacitacionId: registro.capacitacionId,
+    capacitacionTitulo: registro.capacitacion.titulo,
+    estado: registro.estado,
+    inicio: registro.inicio,
+    fin: registro.fin,
+    modalidad: registro.modalidad,
+    lugarOEnlace: registro.modalidad === 'VIRTUAL' ? registro.enlace : registro.lugar,
+    capacitadorId: registro.capacitadorId,
+    capacitadorNombre: registro.capacitador?.name || registro.capacitador?.email || null,
+    // Nota: las inscripciones en BD llegan con HU-017 (CGB-86); hasta entonces la lista persistida es [].
+    inscritosActivos: [],
+    updatedAt: registro.updatedAt,
+  };
+}
+
+export async function buscarSesionParaCapacitador(sesionId: string): Promise<SesionAsignable | null> {
+  if (!REGEX_OBJECT_ID.test(sesionId)) return null;
+  const encontrada = await prisma.sesionCapacitacion.findUnique({
+    where: { id: sesionId },
+    include: {
+      capacitacion: { select: { titulo: true } },
+      capacitador: { select: { id: true, name: true, email: true } },
+    },
+  });
+  return encontrada ? mapearSesionAsignable(encontrada) : null;
+}
+
+export async function listarSesionesAsignadasACapacitador(capacitadorId: string): Promise<SesionAsignable[]> {
+  if (!REGEX_OBJECT_ID.test(capacitadorId)) return [];
+  const registros = await prisma.sesionCapacitacion.findMany({
+    where: { capacitadorId },
+    orderBy: { inicio: 'asc' },
+    include: {
+      capacitacion: { select: { titulo: true } },
+      capacitador: { select: { id: true, name: true, email: true } },
+    },
+  });
+  return registros.map(mapearSesionAsignable);
+}
+
+export async function guardarCapacitadorDeSesion(
+  sesionId: string,
+  capacitadorId: string,
+  leidoEn?: Date,
+): Promise<SesionAsignable> {
+  if (!REGEX_OBJECT_ID.test(sesionId) || !REGEX_OBJECT_ID.test(capacitadorId)) {
+    throw new ErrorCapacitadores('Identificador de sesión o capacitador inválido.', 400);
+  }
+  const resultado = await prisma.sesionCapacitacion.updateMany({
+    where: {
+      id: sesionId,
+      estado: 'PROGRAMADA',
+      ...(leidoEn ? { updatedAt: leidoEn } : {}),
+    },
+    data: { capacitadorId },
+  });
+  if (resultado.count === 0) {
+    throw new ErrorCapacitadores(
+      'La sesión cambió mientras se asignaba el capacitador. Recarga e inténtalo nuevamente.',
+      409,
+    );
+  }
+  const actualizada = await buscarSesionParaCapacitador(sesionId);
+  if (!actualizada) {
+    throw new ErrorCapacitadores('La sesión indicada no existe.', 404);
+  }
+  return actualizada;
 }
