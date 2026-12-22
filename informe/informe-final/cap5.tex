@@ -10,8 +10,8 @@
 1. Especificar historias con criterios verificables & Cumplido & 15 historias con criterios Dado/Cuando/Entonces y trazabilidad a pruebas (\texttt{docs/HU0xx-VALIDACION.md}); falta la parte ética y legal, propuesta en HU-023 a HU-025. \\
 2. Arquitectura web ligera y mantenible & Cumplido & Monolito modular en capas con regla verificable (\texttt{docs/ARQUITECTURA.md}); deuda de doce archivos documentada. \\
 3. Motor de capacitaciones con slides & Cumplido & HU-001 a HU-006 integradas. \\
-4. Módulo de onboarding & Parcial & Áreas, puestos, rutas y avance integrados; registro, activación y panel con Pull Request abierto. \\
-5. Microtests formativos & Parcial & Configuración integrada (HU-013); ejecución con Pull Request abierto (HU-014). \\
+4. Módulo de onboarding & Cumplido en el código & Áreas, puestos, rutas, avance, registro, activación y panel integrados en \texttt{main} (22/12); falta la prueba real con Resend y MongoDB Atlas. \\
+5. Microtests formativos & Cumplido & Configuración (HU-013) y ejecución (HU-014) integradas; decisiones del PO sobre CA-02 y el temporizador registradas en CGB-66. \\
 6. Scrum con Kanban, WIP, TDD y revisión de pares & Cumplido con desvíos & Tablero con WIP, subtareas T1 a T4, Pull Requests revisados, CI. Desvíos: Jira desactualizado y trabajo integrado en bloque (Laboratorios~8 y 11). \\
 7. Analizar el impacto (AG-C01) & Cumplido en este informe & Sección~\ref{sec:impacto}; las brechas se convierten en historias propuestas. \\
 \bottomrule
@@ -20,7 +20,7 @@
 \end{table}
 
 \subsection{Grado de cumplimiento del Product Backlog}\label{sec:cumplimiento}
-Con el estado de GitHub verificado el 21/12/2026: \textbf{diez de quince historias} integradas en \texttt{main} (67\,\%), equivalentes a \textbf{37 de 58 puntos} (64\,\%); cuatro historias con Pull Request abierto (16 SP) y una planificada sin código (5 SP).
+Con el estado de GitHub verificado el 22/12/2026: \textbf{catorce de quince historias} integradas en \texttt{main} (93\,\%), equivalentes a \textbf{53 de 58 puntos} (91\,\%); queda una planificada sin código (HU-015, 5 SP). Tres de las integradas (HU-009 a HU-011, 11 SP) conservan la prueba real pendiente.
 \begin{table}[H]
 \centering\small
 \begin{tabular}{lrrr}
@@ -28,15 +28,15 @@ Con el estado de GitHub verificado el 21/12/2026: \textbf{diez de quince histori
 \textbf{Sprint} & \textbf{Planificado (SP)} & \textbf{Integrado (SP)} & \textbf{Cumplimiento} \\
 \midrule
 Sprint 1 & 21 & 21 en \texttt{main} (19 aceptados en la revisión del 19/10) & 100\,\% / 90\,\% \\
-Sprint 2 & 32 & 16 & 50\,\% \\
+Sprint 2 & 32 & 32 (16 dentro del sprint y 16 el 22/12) & 100\,\% \\
 Sprint 3 & 5 & 0 & 0\,\% \\
 \midrule
-\textbf{Total} & \textbf{58} & \textbf{37} & \textbf{64\,\%} \\
+\textbf{Total} & \textbf{58} & \textbf{53} & \textbf{91\,\%} \\
 \bottomrule
 \end{tabular}
 \caption{Cumplimiento por sprint (Jira, GitHub y Laboratorios 5, 7 y 11).}
 \end{table}
-Los cuatro Pull Requests siguen abiertos al 21/12/2026. Si se integran antes de la exposición, el total sube hasta 53 SP (91\,\%); con HU-015, hasta 58 SP.
+Los cuatro Pull Requests se integraron el 22/12/2026. Con HU-015, en el Sprint~3, el total llegaría a 58 SP.
 
 \subsection{Evaluación del impacto de la solución}\label{sec:impacto}
 La evaluación sigue los tres criterios de la rúbrica AG-C01. Para cada uno se separa lo que el sistema \emph{hace hoy}, lo que \emph{no hace} y la mejora propuesta. No se afirma cumplimiento legal.
@@ -112,9 +112,9 @@ AG-C01.03 Marco legal, gobierno, emprendimiento & Alcance (1.5); requisitos (2.1
 \toprule
 \textbf{Dificultad encontrada} & \textbf{Evidencia} & \textbf{Medida aplicada o propuesta} \\
 \midrule
-Sprint~2 sobrecargado (32 SP frente a unos 25 de capacidad) & Burndown: 16 SP sin integrar al cierre. & Mover lo que no entra; planificar con la capacidad observada. \\
+Sprint~2 sobrecargado (32 SP frente a unos 25 de capacidad) & Burndown: 16 SP sin integrar al cierre (23/11); se integraron el 22/12. & Mover lo que no entra; planificar con la capacidad observada. \\
 Inicio tardío y Jira desactualizado & Primer cambio de estado el 15/11. & Acuerdo de actualizar Jira el mismo día. \\
-Integración en bloque y revisión como cuello de botella & Cuatro historias integradas en dos días; cuatro Pull Requests abiertos. & Integrar poco a poco; revisar antes de iniciar historias nuevas. \\
+Integración en bloque y revisión como cuello de botella & Cuatro historias integradas en dos días; cuatro Pull Requests abiertos hasta el 22/12. & Integrar poco a poco; revisar antes de iniciar historias nuevas. \\
 Conflictos entre requisitos & Ocho conflictos registrados (DNI, borrado de áreas, caducidad del token, contraseña, activación duplicada, roles). & Decisiones del PO registradas en Jira; DNI retirado y área desactivable. \\
 Cambios de Next.js 16 respecto a lo conocido & Riesgo R04. & Leer la documentación del paquete antes de codificar; pruebas automáticas. \\
 Vulnerabilidades en dependencias & \texttt{next}, \texttt{zod} y \texttt{happy-dom} (CGB-79). & Actualización y \texttt{npm audit} en CI. \\
@@ -127,7 +127,7 @@ Falta de evidencia de ceremonias & Sin actas de daily ni de review. & Levantar u
 
 \subsection{Conclusiones generales}
 \begin{enumerate}[leftmargin=*]
-  \item El sistema cumple el núcleo de una plataforma de capacitaciones: crear, publicar y consultar contenido, estructurar el onboarding, registrar el avance y configurar evaluaciones formativas. Diez de quince historias (37 de 58 puntos) están integradas al corte.
+  \item El sistema cumple el núcleo de una plataforma de capacitaciones: crear, publicar y consultar contenido, estructurar el onboarding, registrar el avance y configurar evaluaciones formativas. Catorce de quince historias (53 de 58 puntos) están integradas al 22/12/2026.
   \item El proceso Scrum con Kanban, TDD y revisión de pares dejó evidencia trazable (Jira, Pull Requests, pruebas y validaciones por historia), pero el seguimiento diario no se reflejó en Jira y la integración se hizo en bloque.
   \item Frente al enunciado faltan la programación de sesiones, la inscripción, los capacitadores, la asistencia, los certificados, los avisos y las estadísticas de asistencia; y frente a la rúbrica faltan el consentimiento, los derechos sobre los datos y la protección contra abuso de credenciales. Se cubren con diez historias nuevas (60 SP provisionales) sin reabrir las existentes.
   \item El análisis de impacto muestra beneficios plausibles en sociedad, economía y ambiente que aún son hipótesis sin medir, y una base de seguridad sólida con tres brechas conocidas.
@@ -135,7 +135,7 @@ Falta de evidencia de ceremonias & Sin actas de daily ni de review. & Levantar u
 
 \subsection{Recomendaciones para futuros desarrollos y mantenimiento}
 \begin{itemize}[leftmargin=*]
-  \item Integrar y revisar los cuatro Pull Requests abiertos antes de empezar historias nuevas.
+  \item Ejecutar la prueba real de HU-009 a HU-011 (correo con Resend, MongoDB Atlas y recorrido de un colaborador) y registrarla en Jira antes de pasarlas a Finalizada.
   \item Registrar la URL de despliegue y comprobar el sistema en producción.
   \item Pedir al PO las decisiones de la sección~D del anexo y cargar las diez historias en Jira.
   \item Configurar la cobertura de pruebas en SonarQube y migrar los doce archivos que usan Prisma directamente.
