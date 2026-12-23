@@ -43,6 +43,14 @@ Verificación manual en Google Chrome contra el servidor local conectado a Mongo
 - **RNF-008 (Consistencia visual):** comprobado visualmente en [01-mis-datos-escritorio.png](evidencias-hu024/01-mis-datos-escritorio.png) y [03-admin-derechos-datos.png](evidencias-hu024/03-admin-derechos-datos.png) (`CabeceraAdminCgb`, `MarcaCgb`, `PieCgb`, `tarjeta-cgb`, `colaborador-hero` y paleta CGB Academy).
 - **RNF-010 (Integridad del historial):** `SolicitudDerechos` usa `onDelete: Restrict`; ni la baja ni la anonimización eliminan `ProgresoCapacitacion`, `IntentoEvaluacion` ni `AceptacionAviso`.
 
+## Gestión de riesgos (RIE-01 a RIE-16)
+
+| ID | Riesgo (causa → efecto) | Categoría | Tipo | Prob. / Efecto / Nivel | Estrategia y medida verificable | Contingencia | Responsable y fecha | Riesgo residual |
+|---|---|---|---|---|---|---|---|---|
+| **R15** | Tratamiento o retención de datos personales sin ejercer derechos ARCO ni anonimización completa (incluidos textos libres) → incumplimiento de la Ley N.º 29733 | Ético / Legal (AG-C01.02) | Conocido | Media / Alto / **Alto** | **Prevenir y minimizar:** exportación JSON sin secretos, solicitudes ARCO trazables, plazo D4 de 365 días al milisegundo y limpieza de `motivoBaja`, `detalle` y `motivoResolucion` al anonimizar (`tests/derechos-datos.test.mjs`). | Atender solicitud documentada por canal administrativo y ejecutar anonimización manual en `/admin/derechos-datos`. | Domingo Quispe / PO (22/12/2026) | Bajo (pendiente confirmación formal del titular y correo legal en D4). |
+| **R-ANON** | Anonimización manual ejecutada por error sobre una cuenta activa o antes del plazo → pérdida irreversible de identidad del colaborador | Operativo / Datos | Conocido | Baja / Alto / **Medio** | **Prevenir:** bloqueo de dominio (`409`) si el estado no es `DESACTIVADO` o si `ahora < desactivadoEn + 365 días`, verificado al milisegundo en `tests/derechos-datos.test.mjs`. | Restauración desde respaldo de MongoDB Atlas y registro del incidente. | Domingo Quispe / Integrador (22/12/2026) | Muy bajo. |
+| **R-EXP** | *(Ocurrido)* Nuevas historias (`HU-017`) agregan datos personales no incluidos en la exportación inicial → expediente «Mis datos» incompleto | Técnico / Integración | Ocurrido (22/12/2026) | Ocurrido / Medio / **Cerrado** | **Mitigado:** incorporadas `inscripcionesSesion` en `obtenerExpedienteUsuario` con prueba sobre el adaptador Prisma real; regla de equipo: toda HU nueva que guarde datos personales actualiza la exportación en su PR. | Actualizar `repositorio-derechos-datos.ts` y volver a exportar el JSON al solicitante. | Domingo Quispe (22/12/2026) | Bajo (se amplía con asistencia al fusionarse `PR #40`). |
+
 ## Ciclo TDD y Uso de IA
 
 - **T1 RED:** `tests/derechos-datos.test.mjs` ejecutada antes de implementar (`ERR_MODULE_NOT_FOUND`).
