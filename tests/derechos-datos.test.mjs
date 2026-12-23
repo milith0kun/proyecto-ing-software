@@ -687,6 +687,14 @@ test('HU-024 adaptador Prisma: exporta inscripciones, borra sesiones al dar de b
         return { count: 1 };
       },
     },
+    inscripcionSesion: {
+      findMany: async () => [{ id: 'insc-1', sesionId: 'ses-1', estado: 'ACTIVA' }],
+      updateMany: async () => ({ count: 1 }),
+    },
+    sesionCapacitacion: {
+      findUnique: async () => ({ inscritosActivos: 1 }),
+      update: async () => ({}),
+    },
   });
 
   try {
@@ -742,7 +750,10 @@ test('HU-017/HU-024: desactivar colaborador cancela inscripciones y libera cupos
       sesion: { deleteMany: async () => ({ count: 1 }), },
       inscripcionSesion: {
         findMany: async () => inscripciones,
-        updateMany: async ({ data }) => { inscripciones = inscripciones.map(item => ({ ...item, ...data })); return { count: inscripciones.length }; },
+        updateMany: async ({ data }) => {
+          inscripciones = inscripciones.map(item => ({ ...item, ...data }));
+          return { count: inscripciones.length };
+        },
       },
       sesionCapacitacion: {
         findUnique: async () => ({ inscritosActivos: cupoSesion }),
