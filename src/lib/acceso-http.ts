@@ -87,6 +87,13 @@ export async function manejarLoginHttp(
     confiarProxy,
     ipSocket,
   );
+  if (entorno.NODE_ENV === 'production' && !origenCliente && entorno.AUTH_SECRET?.trim()) {
+    registrar(
+      'warn',
+      '[auth] Produccion sin IP verificada: configura TRUST_PROXY=true tras el proxy inverso para cumplir CA-03; limitando por correo',
+      { confiarProxy },
+    );
+  }
 
   try {
     const { token, destino } = await iniciarSesionInterna(

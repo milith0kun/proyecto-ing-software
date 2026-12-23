@@ -39,11 +39,13 @@ export interface DependenciasServicioAcceso {
 
 export function derivarClaveIntento(
   correoNormalizado: string,
-  origenCliente: string,
+  origenCliente: string | null,
   secreto: string = obtenerSecretoAuth(),
 ): string {
+  const alcance =
+    origenCliente && origenCliente.trim() ? `ip:${origenCliente.trim()}` : 'correo';
   return createHmac('sha256', secreto)
-    .update(`${correoNormalizado}|${origenCliente}`)
+    .update(`${correoNormalizado}|${alcance}`)
     .digest('hex');
 }
 
@@ -103,13 +105,12 @@ export async function iniciarSesionInterna(
   const correoNormalizado = normalizarCorreoIntento(correoCrudo);
   const politica = resolverPoliticaIntentos(entorno);
 
-  // Si no se conoce una IP verificada del cliente (p. ej. TRUST_PROXY=false sin IP de socket),
-  // nunca se comparte un comodín global que permita bloquear a terceros o al administrador (CA-03).
+  // Decisión D5: con IP verificada (TRUST_PROXY=true o socket) aísla por correo + IP (CA-03);
+  // sin IP verificada mantiene activo el límite CA-02 por correo sin inventar un origen falso compartido.
   const origenVerificado = entrada.origenCliente?.trim() || null;
-  const clave =
-    correoNormalizado && origenVerificado
-      ? derivarClaveIntento(correoNormalizado, origenVerificado, secreto)
-      : null;
+  const clave = correoNormalizado
+    ? derivarClaveIntento(correoNormalizado, origenVerificado, secreto)
+    : null;
 
   if (clave) {
     await reservarIntentoAcceso(repositorio, clave, ahora, politica);

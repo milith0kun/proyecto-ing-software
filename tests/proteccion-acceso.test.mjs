@@ -19,6 +19,8 @@ import {
   resolverPoliticaIntentos,
   verificarBloqueoActivo,
 } from '../src/lib/proteccion-acceso.ts';
+import { prisma } from '../src/lib/prisma.ts';
+import { repositorioAccesoPrisma } from '../src/lib/repositorio-acceso.ts';
 import { derivarClaveIntento } from '../src/lib/servicio-acceso.ts';
 import { manejarLoginHttp, manejarLogoutHttp } from '../src/lib/acceso-http.ts';
 
@@ -267,7 +269,23 @@ test('HU-025 CA-02: tras 4 fallos, el 5.º intento con contraseña correcta inic
   assert.equal(intentos.size, 0);
 });
 
-test('HU-025 CA-03: con TRUST_PROXY=true aísla por último salto y con TRUST_PROXY=false un origen sin IP verificada nunca bloquea a otros clientes', async () => {
+test('HU-025 CA-02: sin TRUST_PROXY el límite sigue activo', async () => {
+  const { repo } = crearRepoEnMemoria();
+  let ultima;
+  for (let i = 0; i < 6; i += 1) {
+    ultima = await manejarLoginHttp(
+      crearSolicitudLogin({ correo: CUENTA_ADMIN.email, contrasena: 'mal' }),
+      {
+        repositorio: repo,
+        entorno: { AUTH_SECRET: SECRETO_VALIDO, TRUST_PROXY: 'false' },
+        registrarEvento: silenciarEventos,
+      },
+    );
+  }
+  assert.equal(ultima.status, 429);
+});
+
+test('HU-025 CA-03: con TRUST_PROXY=true o IP de socket aísla por origen, y sin IP verificada limita por correo y avisa en producción', async () => {
   const { repo } = crearRepoEnMemoria();
   const entornoProxy = { AUTH_SECRET: SECRETO_VALIDO, TRUST_PROXY: 'true' };
 
@@ -301,33 +319,49 @@ test('HU-025 CA-03: con TRUST_PROXY=true aísla por último salto y con TRUST_PR
   );
   assert.equal(otroOrigen.status, 200);
 
-  // Configuración por defecto (TRUST_PROXY=false / omitido) sin IP directa:
-  // 5+ fallos desde un equipo NO bloquean con 429 a otro equipo ni al administrador legítimo (CA-03).
-  const { repo: repoSinProxy, intentos: intentosSinProxy } = crearRepoEnMemoria();
-  const entornoPorDefecto = { AUTH_SECRET: SECRETO_VALIDO, TRUST_PROXY: 'false' };
-  for (let i = 0; i < 6; i += 1) {
-    const falloEquipo1 = await manejarLoginHttp(
+  // Sin TRUST_PROXY y sin IP de socket: ignora X-Forwarded-For falso, limita por correo (429 al 6to fallo),
+  // no bloquea a otro correo distinto y en producción registra aviso exigiendo TRUST_PROXY=true.
+  const { repo: repoSinProxy } = crearRepoEnMemoria();
+  const eventosProd = [];
+  const entornoSinProxyProd = {
+    AUTH_SECRET: SECRETO_VALIDO,
+    TRUST_PROXY: 'false',
+    NODE_ENV: 'production',
+  };
+  for (let i = 0; i < 5; i += 1) {
+    const fallo = await manejarLoginHttp(
       crearSolicitudLogin(
         { correo: CUENTA_ADMIN.email, contrasena: 'mal' },
-        { 'x-forwarded-for': '203.0.113.10' },
+        { 'x-forwarded-for': `203.0.113.${i + 10}` },
       ),
-      { repositorio: repoSinProxy, entorno: entornoPorDefecto, registrarEvento: silenciarEventos },
+      {
+        repositorio: repoSinProxy,
+        entorno: entornoSinProxyProd,
+        registrarEvento: (nivel, evento) => eventosProd.push({ nivel, evento }),
+      },
     );
-    assert.equal(falloEquipo1.status, 401);
+    assert.equal(fallo.status, 401);
   }
-  assert.equal(intentosSinProxy.size, 0);
+  assert.ok(eventosProd.some((e) => e.nivel === 'warn' && e.evento.includes('TRUST_PROXY=true')));
 
-  const adminOtroEquipo = await manejarLoginHttp(
+  const sextoSinProxy = await manejarLoginHttp(
     crearSolicitudLogin(
-      { correo: CUENTA_ADMIN.email, contrasena: CLAVE_ADMIN },
+      { correo: CUENTA_ADMIN.email, contrasena: 'mal' },
       { 'x-forwarded-for': '198.51.100.99' },
     ),
-    { repositorio: repoSinProxy, entorno: entornoPorDefecto, registrarEvento: silenciarEventos },
+    { repositorio: repoSinProxy, entorno: entornoSinProxyProd, registrarEvento: silenciarEventos },
   );
-  assert.equal(adminOtroEquipo.status, 200);
+  assert.equal(sextoSinProxy.status, 429);
+
+  const otroCorreoNoBloqueado = await manejarLoginHttp(
+    crearSolicitudLogin({ correo: 'otro.usuario@cgb.latam', contrasena: 'mal' }),
+    { repositorio: repoSinProxy, entorno: entornoSinProxyProd, registrarEvento: silenciarEventos },
+  );
+  assert.equal(otroCorreoNoBloqueado.status, 401);
 
   // Con TRUST_PROXY=false pero con IP de socket directa conocida: ignora X-Forwarded-For falso, bloquea esa IP y no a otra IP directa.
   const { repo: repoSocket } = crearRepoEnMemoria();
+  const entornoPorDefecto = { AUTH_SECRET: SECRETO_VALIDO, TRUST_PROXY: 'false' };
   for (let i = 0; i < 5; i += 1) {
     const r = await manejarLoginHttp(
       crearSolicitudLogin(
@@ -367,6 +401,35 @@ test('HU-025 CA-03: con TRUST_PROXY=true aísla por último salto y con TRUST_PR
     },
   );
   assert.equal(otroSocketPermitido.status, 200);
+});
+
+test('HU-025 PRU-08: repositorioAccesoPrisma filtra updateMany por estado previo exacto (fallos, ventanaDesde, bloqueadoHasta)', async () => {
+  const origUpdateMany = prisma.intentoAcceso.updateMany;
+  let filtroCapturado = null;
+  try {
+    prisma.intentoAcceso.updateMany = async ({ where }) => {
+      filtroCapturado = where;
+      return { count: 1 };
+    };
+    const t0 = new Date('2026-12-22T10:00:00.000Z');
+    const estadoPrevio = { fallos: 3, ventanaDesde: t0, bloqueadoHasta: null };
+    const siguiente = { fallos: 4, ventanaDesde: t0, bloqueadoHasta: null };
+    const res = await repositorioAccesoPrisma.actualizarIntentoAccesoSiNoCambio(
+      'clave_hmac_prueba',
+      t0,
+      siguiente,
+      estadoPrevio,
+    );
+    assert.equal(res.count, 1);
+    assert.deepEqual(filtroCapturado, {
+      clave: 'clave_hmac_prueba',
+      fallos: 3,
+      ventanaDesde: t0,
+      bloqueadoHasta: null,
+    });
+  } finally {
+    prisma.intentoAcceso.updateMany = origUpdateMany;
+  }
 });
 
 test('HU-025 DIS-14 y ARQ-14: reserva atómica previa a bcrypt frena ráfaga de 40 intentos simultáneos (solo 5 verifican clave y 35 reciben 429)', async () => {
