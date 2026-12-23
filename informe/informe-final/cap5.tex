@@ -70,7 +70,7 @@ Datos personales tratados & Nombre, correo, puesto, avance por slide y resultado
 Derechos de las personas & El colaborador ve su propio avance y, con HU-024 (integrada), consulta y descarga sus datos en JSON, registra solicitudes ARCO y el administrador gestiona la baja y la anonimización manual. & Plazo de conservación de 365 días por defecto (D4) pendiente de confirmar; revisión legal pendiente. \\
 Autenticación y sesión & bcrypt, JWT con vencimiento de 8 h, sesión revocable, cookie \texttt{httpOnly}. & Con HU-025 (integrada): bloqueo tras 5 intentos fallidos en 15 minutos y sin secreto de reserva; la política está confirmada (D5). \\
 Autorización & Roles verificados en servidor; identidad desde la sesión; aislamiento entre cuentas probado. & Rol Capacitador con mínimo privilegio (HU-018, integrada); correcciones de concurrencia integradas (PR \#46). \\
-Ciberseguridad & Verificación de mismo origen, validación con \texttt{zod}, auditoría de dependencias en CI. & Cabeceras de seguridad con CSP (HU-025, integrada); la auditoría de dependencias de CI es ahora bloqueante. \\
+Ciberseguridad & Verificación de mismo origen, validación con \texttt{zod}, auditoría de dependencias en CI. & Cabeceras de seguridad con CSP (HU-025, integrada); la auditoría de dependencias hace ahora fallar la CI. \\
 Salud y seguridad de las personas & Microtests breves, formativos, sin ranking ni sanción; el límite de tiempo es opcional. & Riesgo de estrés si se usa para evaluar al personal: se declara el uso formativo; el uso de los datos del avance debe definirlo el PO (R16). El sistema no es de seguridad crítica. \\
 \bottomrule
 \end{tabularx}
