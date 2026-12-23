@@ -32,7 +32,7 @@ export default async function PaginaAvisoPrivacidad() {
           ))}
           {aceptado
             ? <Link href={destinoPorRol(usuario.role)} className="boton-primario">Volver a mi panel</Link>
-            : <><p>Si no aceptas, puedes cerrar sesión; no se guardará nada.</p><AceptarAviso version={AVISO.version} /></>}
+            : <><p>Si no aceptas, puedes cerrar sesión; tu aceptación no se registrará. Para ejercer tus derechos sobre los datos que ya tenemos, escribe al contacto de este aviso.</p><AceptarAviso version={AVISO.version} /></>}
         </article>
       </main>
     </>
