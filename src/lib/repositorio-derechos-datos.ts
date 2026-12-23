@@ -312,6 +312,33 @@ export function crearRepositorioDerechosDatosPrisma(): RepositorioDerechosDatos 
           });
         }
 
+        const inscripcionesActivas = await tx.inscripcionSesion.findMany({
+          where: { colaboradorId, estado: 'ACTIVA' },
+          select: { id: true, sesionId: true },
+        });
+        if (inscripcionesActivas.length > 0) {
+          await tx.inscripcionSesion.updateMany({
+            where: { colaboradorId, estado: 'ACTIVA' },
+            data: { estado: 'CANCELADA', canceladaEn: desactivadoEn, canceladaPorId: null },
+          });
+          const conteoPorSesion = new Map<string, number>();
+          for (const inscripcion of inscripcionesActivas) {
+            conteoPorSesion.set(inscripcion.sesionId, (conteoPorSesion.get(inscripcion.sesionId) ?? 0) + 1);
+          }
+          for (const [sesionId, cantidad] of conteoPorSesion) {
+            const sesion = await tx.sesionCapacitacion.findUnique({
+              where: { id: sesionId },
+              select: { inscritosActivos: true },
+            });
+            if (sesion) {
+              await tx.sesionCapacitacion.update({
+                where: { id: sesionId },
+                data: { inscritosActivos: Math.max(0, sesion.inscritosActivos - cantidad) },
+              });
+            }
+          }
+        }
+
         return actualizado;
       });
       return resultado ? mapearColaboradorGestion(resultado) : null;

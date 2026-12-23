@@ -12,6 +12,7 @@ export interface RepositorioSesiones {
   // Actualiza solo si nadie cambió el registro desde que se leyó; devuelve cuántos cambió.
   actualizar(id: string, leidoEn: Date, datos: Partial<DatosSesion> & { estado?: string; motivoCancelacion?: string }, cambios: Cambio[]): Promise<number>;
   contarInscritosActivos(sesionId: string): Promise<number>;
+  cancelarAtomica?(id: string, leidoEn: Date, usuarioId: string, motivo: string, cambios: Cambio[]): Promise<number>;
   buscarSolapeCapacitador?(
     capacitadorId: string,
     excluirSesionId: string,
@@ -133,7 +134,14 @@ export function crearServicioSesiones(repo: RepositorioSesiones) {
       const sesion = await programada(id);
       const motivo = texto((cuerpo as Record<string, unknown>)?.motivo).slice(0, 500);
       if (!motivo) throw new ErrorSesionCapacitacion('Indica el motivo de la cancelación.', 400, { motivo: 'El motivo es obligatorio.' });
-      await guardar(sesion, { estado: 'CANCELADA', motivoCancelacion: motivo }, [{ fecha: new Date(), usuarioId, campo: 'estado', anterior: sesion.estado }]);
+      const cambios = [{ fecha: new Date(), usuarioId, campo: 'estado', anterior: sesion.estado }];
+      if (repo.cancelarAtomica) {
+        if ((await repo.cancelarAtomica(id, sesion.updatedAt, usuarioId, motivo, cambios)) !== 1) {
+          throw new ErrorSesionCapacitacion('La sesión cambió mientras la cancelabas. Recarga e inténtalo de nuevo.', 409);
+        }
+      } else {
+        await guardar(sesion, { estado: 'CANCELADA', motivoCancelacion: motivo }, cambios);
+      }
     },
   };
 }

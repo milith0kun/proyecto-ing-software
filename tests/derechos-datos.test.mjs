@@ -18,6 +18,8 @@ import {
   manejarPostAnonimizarColaborador,
 } from '../src/lib/controlador-derechos-datos.ts';
 import { autenticar, crearToken, resolverSesion } from '../src/lib/autenticacion.ts';
+import { prisma } from '../src/lib/prisma.ts';
+import { crearRepositorioDerechosDatosPrisma } from '../src/lib/repositorio-derechos-datos.ts';
 
 const SECRETO_PRUEBA = 'secreto-pruebas-hu024-derechos-datos-32bytes!!';
 
@@ -630,14 +632,12 @@ test('HU-024 adaptador Prisma: exporta inscripciones, borra sesiones al dar de b
       anonimizadoEn: null,
       puesto: { nombre: 'Analista' },
       rutaOnboarding: { titulo: 'Onboarding', nombre: null },
-      inscripcionesSesion: [
-        {
-          id: 'insc-1',
-          sesionId: 'ses-1',
-          estado: 'ACTIVA',
-          sesion: { inicio: new Date('2026-12-20T14:00:00Z'), capacitacion: { titulo: 'Seguridad' } },
-        },
-      ],
+      inscripcionesSesion: [{
+        id: 'insc-1',
+        sesionId: 'ses-1',
+        estado: 'ACTIVA',
+        sesion: { inicio: new Date('2026-12-20T14:00:00Z'), capacitacion: { titulo: 'Seguridad' } },
+      }],
     },
     progresos: [],
     intentosEvaluacion: [],
@@ -694,14 +694,12 @@ test('HU-024 adaptador Prisma: exporta inscripciones, borra sesiones al dar de b
   try {
     const repo = crearRepositorioDerechosDatosPrisma();
 
-    // 1. CA-01: exportación incluye inscripcionesSesion (HU-017) en adaptador y servicio
     const exp = await repo.obtenerExpedienteUsuario('507f1f77bcf86cd799439011');
     assert.equal(exp.inscripcionesSesion.length, 1);
     assert.equal(exp.inscripcionesSesion[0].capacitacionTitulo, 'Seguridad');
     const misDatos = await crearServicioDerechosDatos(repo).obtenerMisDatos('507f1f77bcf86cd799439011');
     assert.equal(misDatos.inscripcionesSesion.length, 1);
 
-    // 2. CA-04: baja en adaptador real desactiva User y ejecuta deleteMany de sesiones
     prisma.$transaction = async fn => fn(crearTx('ACTIVO'));
     await repo.desactivarColaborador({
       colaboradorId: '607f1f77bcf86cd799439011',
@@ -711,7 +709,6 @@ test('HU-024 adaptador Prisma: exporta inscripciones, borra sesiones al dar de b
     assert.equal(userActualizadoBaja?.activo, false);
     assert.equal(sesionesBorradas, 1);
 
-    // 3. CA-05: anonimización en adaptador real desactiva cuenta, borra sesiones y limpia textos libres
     prisma.$transaction = async fn => fn(crearTx('DESACTIVADO'));
     await repo.anonimizarColaborador({
       colaboradorId: '607f1f77bcf86cd799439011',
@@ -730,5 +727,43 @@ test('HU-024 adaptador Prisma: exporta inscripciones, borra sesiones al dar de b
   } finally {
     prisma.user.findUnique = origUserFindUnique;
     prisma.$transaction = origTransaction;
+  }
+});
+
+test('HU-017/HU-024: desactivar colaborador cancela inscripciones y libera cupos', async () => {
+  const originalTransaction = prisma.$transaction;
+  try {
+    let inscripciones = [{ id: 'i1', sesionId: 's1', colaboradorId: '607f1f77bcf86cd799439011', estado: 'ACTIVA' }];
+    let cupoSesion = 1;
+    const tx = {
+      colaborador: {
+        findUnique: async () => ({ id: '607f1f77bcf86cd799439011', userId: '507f1f77bcf86cd799439011', estado: 'ACTIVO' }),
+        update: async () => ({ id: '607f1f77bcf86cd799439011', userId: '507f1f77bcf86cd799439011', nombre: 'Ana', email: 'ana@example.com', estado: 'DESACTIVADO', desactivadoEn: new Date(), motivoBaja: 'Fin de contrato', anonimizadoEn: null, createdAt: new Date(), progreso: 50, puesto: null, rutaOnboarding: null }),
+      },
+      user: { update: async () => ({}), },
+      sesion: { deleteMany: async () => ({ count: 1 }), },
+      inscripcionSesion: {
+        findMany: async () => inscripciones,
+        updateMany: async ({ data }) => { inscripciones = inscripciones.map(item => ({ ...item, ...data })); return { count: inscripciones.length }; },
+      },
+      sesionCapacitacion: {
+        findUnique: async () => ({ inscritosActivos: cupoSesion }),
+        update: async ({ data }) => { cupoSesion = data.inscritosActivos; return {}; },
+      },
+    };
+    prisma.$transaction = async callback => callback(tx);
+
+    const repositorio = crearRepositorioDerechosDatosPrisma();
+    const resultado = await repositorio.desactivarColaborador({
+      colaboradorId: '607f1f77bcf86cd799439011',
+      motivoBaja: 'Fin de contrato',
+      desactivadoEn: new Date(),
+    });
+
+    assert.ok(resultado);
+    assert.equal(inscripciones[0].estado, 'CANCELADA');
+    assert.equal(cupoSesion, 0);
+  } finally {
+    prisma.$transaction = originalTransaction;
   }
 });

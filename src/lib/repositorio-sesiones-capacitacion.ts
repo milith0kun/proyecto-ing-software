@@ -38,6 +38,19 @@ export const repositorioSesiones: RepositorioSesiones = {
         }
       : null;
   },
+  cancelarAtomica: async (id, leidoEn, usuarioId, motivo, cambios) =>
+    prisma.$transaction(async tx => {
+      const actualizada = await tx.sesionCapacitacion.updateMany({
+        where: { id, updatedAt: leidoEn, estado: 'PROGRAMADA' },
+        data: { estado: 'CANCELADA', motivoCancelacion: motivo, inscritosActivos: 0, historial: { push: cambios } },
+      });
+      if (actualizada.count !== 1) return 0;
+      await tx.inscripcionSesion.updateMany({
+        where: { sesionId: id, estado: 'ACTIVA' },
+        data: { estado: 'CANCELADA', canceladaEn: new Date(), canceladaPorId: usuarioId },
+      });
+      return 1;
+    }),
 };
 
 export function listarCapacitacionesProgramables() {

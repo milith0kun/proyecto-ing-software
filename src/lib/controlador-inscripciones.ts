@@ -19,6 +19,7 @@ async function atender(solicitud: NextRequest, accion: (usuarioId: string) => Pr
     if (error instanceof InscripcionError) {
       return NextResponse.json({ ok: false, error: error.message, detalles: error.detalles }, { status: error.status });
     }
+    console.error('HU-017: error al procesar inscripción', error);
     return NextResponse.json({ ok: false, error: 'No pudimos procesar la inscripción.' }, { status: 503 });
   }
 }
