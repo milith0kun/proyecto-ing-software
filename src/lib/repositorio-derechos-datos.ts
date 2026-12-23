@@ -78,6 +78,12 @@ export function crearRepositorioDerechosDatosPrisma(): RepositorioDerechosDatos 
                       capacitacion: { select: { titulo: true } },
                     },
                   },
+                  asistencia: {
+                    select: {
+                      estado: true,
+                      registradoEn: true,
+                    },
+                  },
                 },
                 orderBy: { createdAt: 'desc' },
               },
@@ -171,6 +177,8 @@ export function crearRepositorioDerechosDatosPrisma(): RepositorioDerechosDatos 
           capacitacionTitulo: insc.sesion.capacitacion.titulo,
           inicio: insc.sesion.inicio,
           estadoInscripcion: insc.estado,
+          estadoAsistencia: insc.asistencia?.estado ?? null,
+          asistenciaRegistradaEn: insc.asistencia?.registradoEn ?? null,
         })),
         solicitudesDerechos: usuario.solicitudesDatos,
       };
