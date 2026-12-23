@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import {
   consultarMisSesionesAsignadas,
@@ -104,29 +105,38 @@ export default function MisSesionesPanel() {
             ) : null}
           </dl>
 
-          <h3>Inscritos activos ({sesion.inscritos.length})</h3>
+          <h3 className="mt-4 font-semibold">Inscritos activos ({sesion.inscritos.length})</h3>
           {sesion.inscritos.length === 0 ? (
-            <p>Todavía no hay colaboradores inscritos en esta sesión.</p>
+            <p className="mt-2 text-sm">Todavía no hay colaboradores inscritos en esta sesión.</p>
           ) : (
-            <div className="tabla-admin tabla-admin--compact">
-              <table>
+            <div className="tabla-admin tabla-admin--compact overflow-x-auto mt-2">
+              <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr>
-                    <th scope="col">Nombre</th>
-                    <th scope="col">Correo</th>
+                  <tr className="border-b border-[#D8E2EE]">
+                    <th scope="col" className="py-2.5 pr-4 font-semibold">Nombre</th>
+                    <th scope="col" className="py-2.5 font-semibold">Correo</th>
                   </tr>
                 </thead>
                 <tbody>
                   {sesion.inscritos.map((inscrito) => (
-                    <tr key={inscrito.email}>
-                      <td>{inscrito.nombre}</td>
-                      <td>{inscrito.email}</td>
+                    <tr key={inscrito.email} className="border-b border-[#EEF2F7] last:border-b-0">
+                      <td className="py-2.5 pr-4 align-top font-medium">{inscrito.nombre}</td>
+                      <td className="py-2.5 align-top break-all sm:break-normal">{inscrito.email}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
+
+          <div style={{ marginTop: '0.85rem' }}>
+            <Link
+              href={`/colaborador/mis-sesiones/${sesion.id}/asistencia`}
+              className="boton-primario"
+            >
+              Tomar asistencia
+            </Link>
+          </div>
         </article>
       ))}
     </section>

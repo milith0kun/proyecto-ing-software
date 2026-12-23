@@ -102,6 +102,8 @@ export interface ExpedienteUsuarioDatos {
     capacitacionTitulo: string;
     inicio: Date;
     estadoInscripcion: string;
+    estadoAsistencia: string | null;
+    asistenciaRegistradaEn: Date | null;
   }>;
   solicitudesDerechos: SolicitudDerechosRegistro[];
 }

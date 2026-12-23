@@ -337,10 +337,35 @@ model InscripcionSesion {
   estado         String   @default("ACTIVA") // ACTIVA | CANCELADA
   canceladaEn    DateTime?
   canceladaPorId String?  @db.ObjectId
+  asistencia     AsistenciaSesion?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   @@unique([sesionId, colaboradorId])
   @@index([sesionId, estado])
   @@map("inscripciones_sesion")
+}
+
+// Historial de correcciones de asistencia (HU-019 / CGB-96, RNF-010).
+type CambioAsistencia {
+  fecha           DateTime
+  registradoPorId String
+  estadoAnterior  String
+  estadoNuevo     String
+}
+
+// Registro único de asistencia por inscripción activa de una sesión (HU-019 / CGB-96).
+// Restrict: conservar historial de asistencia sin borrado silencioso (RNF-010).
+model AsistenciaSesion {
+  id              String             @id @default(auto()) @map("_id") @db.ObjectId
+  inscripcionId   String             @unique @db.ObjectId
+  inscripcion     InscripcionSesion  @relation(fields: [inscripcionId], references: [id], onDelete: Restrict)
+  estado          String             // "PRESENTE" | "AUSENTE" | "JUSTIFICADO"
+  registradoPorId String             @db.ObjectId
+  registradoEn    DateTime           @default(now())
+  historial       CambioAsistencia[]
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@map("asistencias_sesion")
 }

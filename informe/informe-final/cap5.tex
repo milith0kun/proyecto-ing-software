@@ -7,7 +7,7 @@
 \toprule
 \textbf{Objetivo específico} & \textbf{Estado} & \textbf{Evidencia} \\
 \midrule
-1. Especificar historias con criterios verificables & Cumplido & 15 historias con criterios Dado/Cuando/Entonces y trazabilidad a pruebas (\texttt{docs/HU0xx-VALIDACION.md}); falta la parte ética y legal, propuesta en HU-023 a HU-025. \\
+1. Especificar historias con criterios verificables & Cumplido & 25 historias con criterios Dado/Cuando/Entonces, formato unificado en Jira (sección~\ref{sec:formatohu}) y trazabilidad a pruebas (\texttt{docs/HU0xx-VALIDACION.md}); la parte ética y legal está en HU-023 a HU-025, integradas, con la revisión legal pendiente. \\
 2. Arquitectura web ligera y mantenible & Cumplido & Monolito modular en capas con regla verificable (\texttt{docs/ARQUITECTURA.md}); deuda de doce archivos documentada. \\
 3. Motor de capacitaciones con slides & Cumplido & HU-001 a HU-006 integradas. \\
 4. Módulo de onboarding & Cumplido en el código & Áreas, puestos, rutas, avance, registro, activación y panel integrados en \texttt{main} (22/12); falta la prueba real con Resend y MongoDB Atlas. \\
@@ -20,7 +20,7 @@
 \end{table}
 
 \subsection{Grado de cumplimiento del Product Backlog}\label{sec:cumplimiento}
-Con el estado de GitHub verificado el 22/12/2026: \textbf{catorce de quince historias} integradas en \texttt{main} (93\,\%), equivalentes a \textbf{53 de 58 puntos} (91\,\%); queda una planificada sin código (HU-015, 5 SP). Tres de las integradas (HU-009 a HU-011, 11 SP) conservan la prueba real pendiente.
+Con el estado de GitHub y Jira verificado el 23/12/2026: las \textbf{quince historias originales} (58 SP) están integradas en \texttt{main}; de las diez nuevas (60 SP), siete están integradas (HU-016, HU-017, HU-018, HU-019, HU-023, HU-024 y HU-025, 34 SP), HU-020 a HU-022 (26 SP) no se iniciaron. En total \textbf{92 de 118 puntos} (78\,\%) están en \texttt{main}. Tres de las integradas (HU-009 a HU-011, 11 SP) conservan la prueba real pendiente y las historias nuevas siguen en Revisión.
 \begin{table}[H]
 \centering\small
 \begin{tabular}{lrrr}
@@ -29,14 +29,16 @@ Con el estado de GitHub verificado el 22/12/2026: \textbf{catorce de quince hist
 \midrule
 Sprint 1 & 21 & 21 en \texttt{main} (19 aceptados en la revisión del 19/10) & 100\,\% / 90\,\% \\
 Sprint 2 & 32 & 32 (16 dentro del sprint y 16 el 22/12) & 100\,\% \\
-Sprint 3 & 5 & 0 & 0\,\% \\
+Sprint 3 (Jira) & 23 & 23 & 100\,\% \\
+Sprint 4 (Jira) & 16 & 16 & 100\,\% \\
+Backlog & 26 & 0 & 0\,\% \\
 \midrule
-\textbf{Total} & \textbf{58} & \textbf{53} & \textbf{91\,\%} \\
+\textbf{Total} & \textbf{118} & \textbf{92} & \textbf{78\,\%} \\
 \bottomrule
 \end{tabular}
-\caption{Cumplimiento por sprint (Jira, GitHub y Laboratorios 5, 7 y 11).}
+\caption{Cumplimiento por sprint (Jira, GitHub y Laboratorios 5, 7 y 11). «Integrado» significa en \texttt{main}; los Sprints 3 y 4 siguen abiertos y sus historias están en Revisión.}
 \end{table}
-Los cuatro Pull Requests se integraron el 22/12/2026. Con HU-015, en el Sprint~3, el total llegaría a 58 SP.
+Los cuatro Pull Requests del Sprint~2 se integraron el 22/12/2026 y HU-015 el mismo día.
 
 \subsection{Evaluación del impacto de la solución}\label{sec:impacto}
 La evaluación sigue los tres criterios de la rúbrica AG-C01. Para cada uno se separa lo que el sistema \emph{hace hoy}, lo que \emph{no hace} y la mejora propuesta. No se afirma cumplimiento legal.
@@ -64,11 +66,11 @@ Ambiente & Menos papel y sesiones repetidas; recursos ligeros y fuentes locales 
 \toprule
 \textbf{Aspecto} & \textbf{Lo que el sistema hace hoy} & \textbf{Brecha y respuesta propuesta} \\
 \midrule
-Datos personales tratados & Nombre, correo, puesto, avance por slide y resultados de microtests. DNI, teléfono y dirección no se piden (RNF-007). & Sin aviso de privacidad ni consentimiento registrado: HU-023. \\
-Derechos de las personas & El colaborador ve su propio avance. & Sin acceso, corrección ni baja formal de datos: HU-024. \\
-Autenticación y sesión & bcrypt, JWT con vencimiento de 8 h, sesión revocable, cookie \texttt{httpOnly}. & Sin bloqueo por intentos fallidos y con un secreto de reserva en el código: HU-025. \\
-Autorización & Roles verificados en servidor; identidad desde la sesión; aislamiento entre cuentas probado. & Rol de capacitador por definir (HU-018). \\
-Ciberseguridad & Verificación de mismo origen, validación con \texttt{zod}, auditoría de dependencias en CI. & Sin cabeceras de seguridad (CSP): HU-025. \\
+Datos personales tratados & Nombre, correo, puesto, avance por slide y resultados de microtests. DNI, teléfono y dirección no se piden (RNF-007). & Aviso de privacidad con aceptación registrada y versionada (HU-023, integrada); titular, contacto y plazo se configuran en el despliegue (D4) y falta la revisión legal. \\
+Derechos de las personas & El colaborador ve su propio avance y, con HU-024 (integrada), consulta y descarga sus datos en JSON, registra solicitudes ARCO y el administrador gestiona la baja y la anonimización manual. & Plazo de conservación de 365 días por defecto (D4) pendiente de confirmar; revisión legal pendiente. \\
+Autenticación y sesión & bcrypt, JWT con vencimiento de 8 h, sesión revocable, cookie \texttt{httpOnly}. & Con HU-025 (integrada): bloqueo tras 5 intentos fallidos en 15 minutos y sin secreto de reserva; la política está confirmada (D5). \\
+Autorización & Roles verificados en servidor; identidad desde la sesión; aislamiento entre cuentas probado. & Rol Capacitador con mínimo privilegio (HU-018, integrada); correcciones de concurrencia integradas (PR \#46). \\
+Ciberseguridad & Verificación de mismo origen, validación con \texttt{zod}, auditoría de dependencias en CI. & Cabeceras de seguridad con CSP (HU-025, integrada); la auditoría de dependencias hace ahora fallar la CI. \\
 Salud y seguridad de las personas & Microtests breves, formativos, sin ranking ni sanción; el límite de tiempo es opcional. & Riesgo de estrés si se usa para evaluar al personal: se declara el uso formativo; el uso de los datos del avance debe definirlo el PO (R16). El sistema no es de seguridad crítica. \\
 \bottomrule
 \end{tabularx}
@@ -120,6 +122,7 @@ Cambios de Next.js 16 respecto a lo conocido & Riesgo R04. & Leer la documentaci
 Vulnerabilidades en dependencias & \texttt{next}, \texttt{zod} y \texttt{happy-dom} (CGB-79). & Actualización y \texttt{npm audit} en CI. \\
 Deuda técnica de capas y funciones grandes & Doce archivos con Prisma directo; función de 454 líneas. & Migración gradual y refactorización (Laboratorio~12). \\
 Falta de evidencia de ceremonias & Sin actas de daily ni de review. & Levantar un acta por cada ceremonia a partir de ahora. \\
+Historias con tres formatos distintos en Jira & HU-001 a HU-015 con redacción antigua, intermedia o completa; actores y DoD obsoletos. & Unificación el 22/12/2026 sin perder criterios (sección~\ref{sec:formatohu}). \\
 \bottomrule
 \end{tabularx}
 \caption{Dificultades y mitigaciones.}
@@ -127,17 +130,17 @@ Falta de evidencia de ceremonias & Sin actas de daily ni de review. & Levantar u
 
 \subsection{Conclusiones generales}
 \begin{enumerate}[leftmargin=*]
-  \item El sistema cumple el núcleo de una plataforma de capacitaciones: crear, publicar y consultar contenido, estructurar el onboarding, registrar el avance y configurar evaluaciones formativas. Catorce de quince historias (53 de 58 puntos) están integradas al 22/12/2026.
+  \item El sistema cumple el núcleo de una plataforma de capacitaciones: crear, publicar y consultar contenido, estructurar el onboarding, registrar el avance y configurar evaluaciones formativas. Las quince historias originales (58 SP) y siete de las diez nuevas están integradas al 23/12/2026 (92 de 118 puntos); las nuevas siguen en Revisión.
   \item El proceso Scrum con Kanban, TDD y revisión de pares dejó evidencia trazable (Jira, Pull Requests, pruebas y validaciones por historia), pero el seguimiento diario no se reflejó en Jira y la integración se hizo en bloque.
-  \item Frente al enunciado faltan la programación de sesiones, la inscripción, los capacitadores, la asistencia, los certificados, los avisos y las estadísticas de asistencia; y frente a la rúbrica faltan el consentimiento, los derechos sobre los datos y la protección contra abuso de credenciales. Se cubren con diez historias nuevas (60 SP provisionales) sin reabrir las existentes.
-  \item El análisis de impacto muestra beneficios plausibles en sociedad, economía y ambiente que aún son hipótesis sin medir, y una base de seguridad sólida con tres brechas conocidas.
+  \item Frente al enunciado se añadieron la programación de sesiones, la inscripción y los capacitadores, y frente a la rúbrica el consentimiento, los derechos sobre los datos y la protección contra abuso de credenciales, sin reabrir las historias existentes. Faltan los certificados, los avisos y las estadísticas de asistencia (HU-020 a HU-022, sin iniciar).
+  \item El análisis de impacto muestra beneficios plausibles en sociedad, economía y ambiente que aún son hipótesis sin medir, y una base de seguridad que ya incorpora límite de intentos, cabeceras y aviso de privacidad; quedan la revisión legal y comprobar la versión desplegada en producción.
 \end{enumerate}
 
 \subsection{Recomendaciones para futuros desarrollos y mantenimiento}
 \begin{itemize}[leftmargin=*]
   \item Ejecutar la prueba real de HU-009 a HU-011 (correo con Resend, MongoDB Atlas y recorrido de un colaborador) y registrarla en Jira antes de pasarlas a Finalizada.
-  \item Registrar la URL de despliegue y comprobar el sistema en producción.
-  \item Pedir al PO las decisiones de la sección~D del anexo y cargar las diez historias en Jira.
+  \item Registrar la URL pública, comprobar el sistema en producción y exigir la CI en verde antes de integrar en \texttt{main} (sección~\ref{sec:despliegue}).
+  \item Pedir al PO las decisiones de la sección~D del anexo, cerrar la DoD de las historias en Revisión y resolver las incoherencias de Jira declaradas en la sección~\ref{sec:formatohu}.
   \item Configurar la cobertura de pruebas en SonarQube y migrar los doce archivos que usan Prisma directamente.
   \item Medir la hipótesis del MVP (colaboradores que completan su ruta sin consultas manuales) con las estadísticas de HU-015 y HU-022.
   \item Considerar, como mejoras futuras, la auditoría de accesibilidad, el registro de fuente y licencia del contenido y una bitácora de acciones administrativas.
