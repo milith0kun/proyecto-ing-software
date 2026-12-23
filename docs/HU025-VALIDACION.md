@@ -39,7 +39,7 @@
 
 1. **Cliente Prisma y esquema en Atlas (`GC-10`):** `npx prisma generate` y `npx tsc --noEmit` → `0` errores. Colección `intentos_acceso` e índice único `clave` ya aplicados en MongoDB Atlas mediante `npx prisma db push` tras integrar `PR #31`.
 2. **Linter:** `npm run lint` → `0` errores.
-3. **Suite completa e independencia (`PRU-17`):** `npm test` → la totalidad de pruebas del repositorio en verde (`0` fallos), con 9 casos `test()` independientes en `tests/proteccion-acceso.test.mjs`.
+3. **Suite completa e independencia (`PRU-17`, `PRU-21`):** `npm test` → **268/268 pruebas pasando** sobre `main` (`94a0400`, `0` fallos), con **11/11 casos `test()` independientes** en `tests/proteccion-acceso.test.mjs`.
 4. **Sondas reproducidas (`DIS-14`, `CA-03`):**
    - Ráfaga de **40 solicitudes simultáneas** contra el mismo `(correo, IP)` → **5 respuestas `401`**, **35 respuestas `429`** y exactamente **5 verificaciones de cuenta/`bcrypt`**.
    - Sonda de **origen desconocido con `TRUST_PROXY=false`** → **6 fallos** desde un cliente no generan ningún `429` para otro cliente ni bloquean al administrador (`200`).

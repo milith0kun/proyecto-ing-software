@@ -46,7 +46,7 @@ El flujo de acceso interno respeta las **4 capas estrictas ($n \to n-1$)** de `d
 
 ## 4. Pruebas de software (diapositiva 7 — `7_Pruebas_de_Software.pdf`)
 
-- **Independencia total (`PRU-17`):** 9 `test()` independientes de nivel superior en `tests/proteccion-acceso.test.mjs`, ejecutables de forma aislada y con su propio `crearRepoEnMemoria()`.
+- **Independencia total (`PRU-17`):** 11 casos `test()` independientes de nivel superior en `tests/proteccion-acceso.test.mjs`, ejecutables de forma aislada y con su propio `crearRepoEnMemoria()`.
 - **Sondas de concurrencia y aislamiento (`PRU-08`, `PRU-11`, `DIS-14`):** prueba concurrente determinista con `40` solicitudes simultáneas (`5` respuestas `401`, `35` respuestas `429` y exactamente `5` consultas de cuenta/`bcrypt`), sonda sin proxy (`TRUST_PROXY=false` sin bloqueo cruzado `429`) y cobertura completa de `manejarLogoutHttp` y observabilidad (`ARQ-15`).
 - **Alcance honesto (`PRU-25`):** `CA-02` (bloqueo por origen) opera cuando el servidor dispone de IP verificada (`TRUST_PROXY=true` tras el proxy de Dokploy o IP de socket); sin IP verificada prevalece `CA-03` (no bloquear cruzadamente a terceros). Las pruebas automatizadas no sustituyen la verificación de variables e índices en el entorno desplegado ni un escaneo dinámico externo con OWASP ZAP.
 

@@ -40,7 +40,7 @@ export interface DependenciasServicioAcceso {
 export function derivarClaveIntento(
   correoNormalizado: string,
   origenCliente: string,
-  secreto: string,
+  secreto: string = obtenerSecretoAuth(),
 ): string {
   return createHmac('sha256', secreto)
     .update(`${correoNormalizado}|${origenCliente}`)
