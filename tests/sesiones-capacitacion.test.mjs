@@ -21,9 +21,12 @@ for (const [k, v] of Object.entries(cuentas)) tokens[k] = await crearToken(v, k,
 
 const datos = { capacitacionId, fecha: '2099-03-10', horaInicio: '09:00', horaFin: '11:00', modalidad: 'PRESENCIAL', lugar: 'Aula 1', cupo: 20 };
 let guardadas, capacitacion;
+let inscripcionesSesion;
 
 test.beforeEach(() => {
   guardadas = [];
+  inscripcionesSesion = [];
+  prisma.$transaction = async callback => callback(prisma);
   capacitacion = { id: capacitacionId, titulo: 'Inducción', estado: 'PUBLICADA', ambito: 'INTERNO' };
   prisma.sesion.findUnique = async ({ where }) => cuentas[where.id] && { usuarioId: cuentas[where.id].id, expiraEn: new Date(Date.now() + 60000), usuario: cuentas[where.id] };
   prisma.aceptacionAviso.findUnique = async () => ({ id: 'aceptada' });
@@ -32,13 +35,24 @@ test.beforeEach(() => {
   prisma.sesionCapacitacion.findMany = async () => structuredClone([...guardadas].sort((a, b) => a.inicio - b.inicio));
   prisma.sesionCapacitacion.findUnique = async ({ where }) => structuredClone(guardadas.find(s => s.id === where.id) ?? null);
   prisma.sesionCapacitacion.updateMany = async ({ where, data }) => {
-    const s = guardadas.find(x => x.id === where.id && x.updatedAt.getTime() === where.updatedAt.getTime());
+    const s = guardadas.find(x => x.id === where.id && (!where.updatedAt || x.updatedAt.getTime() === where.updatedAt.getTime()));
     if (!s) return { count: 0 };
     const { historial, ...resto } = data;
     Object.assign(s, resto, { historial: [...s.historial, ...historial.push], updatedAt: new Date(s.updatedAt.getTime() + 1) });
     return { count: 1 };
   };
   prisma.inscripcionSesion.count = async () => 0;
+  prisma.inscripcionSesion.updateMany = async ({ where, data }) => {
+    const afectadas = inscripcionesSesion.filter(item => item.sesionId === where.sesionId && item.estado === 'ACTIVA');
+    for (const item of afectadas) Object.assign(item, data);
+    if (afectadas.length > 0) {
+      const s = guardadas.find(item => item.id === where.sesionId);
+      if (s) s.inscritosActivos = 0;
+    }
+    return { count: afectadas.length };
+  };
+  inscripcionesSesion = [];
+  prisma.$transaction = async callback => callback(prisma);
 });
 
 function pedir(quien, method, body, origen = 'http://localhost:3000') {
@@ -143,4 +157,28 @@ test('HU-016 CA-05 Sin sesión 401, colaborador 403, origen ajeno 403, sin escri
   }
   assert.equal((await crear(pedir('admin', 'POST', datos, 'https://malo.example'))).status, 403);
   assert.equal(guardadas.length, 0);
+});
+
+test('HU-017: cancelar sesión cancela inscripciones activas y deja cupo libre', async () => {
+  await nueva();
+  const sesion = guardadas[0];
+  sesion.inscritosActivos = 2;
+  inscripcionesSesion = [
+    { id: 'i1', sesionId: sesionId, estado: 'ACTIVA' },
+    { id: 'i2', sesionId: sesionId, estado: 'ACTIVA' },
+  ];
+  const respuesta = await cancelar(pedir('admin', 'POST', { motivo: 'Cambio de agenda' }), ctx);
+  assert.equal(respuesta.status, 200);
+  assert.equal(guardadas[0].estado, 'CANCELADA');
+  assert.equal(guardadas[0].inscritosActivos, 0);
+  assert.equal(inscripcionesSesion.every(item => item.estado === 'CANCELADA'), true);
+});
+
+test('HU-016: una sesión iniciada o realizada no se edita ni se cancela', async () => {
+  await nueva();
+  guardadas[0].inicio = new Date(Date.now() - 3600e3);
+  const antes = structuredClone(guardadas[0]);
+  assert.equal((await cancelar(pedir('admin', 'POST', { motivo: 'Tarde' }), ctx)).status, 409);
+  assert.equal((await editar(pedir('admin', 'PUT', datos), ctx)).status, 409);
+  assert.deepEqual(guardadas[0], antes);
 });

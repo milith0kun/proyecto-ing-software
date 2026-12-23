@@ -12,6 +12,7 @@ export interface RepositorioSesiones {
   // Actualiza solo si nadie cambió el registro desde que se leyó; devuelve cuántos cambió.
   actualizar(id: string, leidoEn: Date, datos: Partial<DatosSesion> & { estado?: string; motivoCancelacion?: string }, cambios: Cambio[]): Promise<number>;
   contarInscritosActivos(sesionId: string): Promise<number>;
+  cancelarAtomica?(id: string, leidoEn: Date, usuarioId: string, motivo: string, cambios: Cambio[]): Promise<number>;
   buscarSolapeCapacitador?(
     capacitadorId: string,
     excluirSesionId: string,
@@ -82,6 +83,12 @@ export function crearServicioSesiones(repo: RepositorioSesiones) {
     if (sesion.estado !== 'PROGRAMADA') throw new ErrorSesionCapacitacion('La sesión está cancelada.', 409);
     return sesion;
   }
+  // Una sesión iniciada o ya realizada es historial: no se reprograma ni se cancela.
+  async function porEmpezar(id: string) {
+    const sesion = await programada(id);
+    if (sesion.inicio <= new Date()) throw new ErrorSesionCapacitacion('La sesión ya empezó; no se puede modificar ni cancelar.', 409);
+    return sesion;
+  }
   async function guardar(sesion: SesionRegistro, datos: Parameters<RepositorioSesiones['actualizar']>[2], cambios: Cambio[]) {
     if ((await repo.actualizar(sesion.id, sesion.updatedAt, datos, cambios)) !== 1) {
       throw new ErrorSesionCapacitacion('La sesión cambió mientras la editabas. Recarga e inténtalo de nuevo.', 409);
@@ -100,7 +107,7 @@ export function crearServicioSesiones(repo: RepositorioSesiones) {
       return repo.crear({ ...datos, capacitacionId, estado: 'PROGRAMADA' });
     },
     async editar(usuarioId: string, id: string, cuerpo: unknown) {
-      const sesion = await programada(id);
+      const sesion = await porEmpezar(id);
       const datos = validarSesion(cuerpo);
       const inscritos = await repo.contarInscritosActivos(id);
       if (datos.cupo < inscritos) {
@@ -130,10 +137,17 @@ export function crearServicioSesiones(repo: RepositorioSesiones) {
       if (cambios.length) await guardar(sesion, datos, cambios);
     },
     async cancelar(usuarioId: string, id: string, cuerpo: unknown) {
-      const sesion = await programada(id);
+      const sesion = await porEmpezar(id);
       const motivo = texto((cuerpo as Record<string, unknown>)?.motivo).slice(0, 500);
       if (!motivo) throw new ErrorSesionCapacitacion('Indica el motivo de la cancelación.', 400, { motivo: 'El motivo es obligatorio.' });
-      await guardar(sesion, { estado: 'CANCELADA', motivoCancelacion: motivo }, [{ fecha: new Date(), usuarioId, campo: 'estado', anterior: sesion.estado }]);
+      const cambios = [{ fecha: new Date(), usuarioId, campo: 'estado', anterior: sesion.estado }];
+      if (repo.cancelarAtomica) {
+        if ((await repo.cancelarAtomica(id, sesion.updatedAt, usuarioId, motivo, cambios)) !== 1) {
+          throw new ErrorSesionCapacitacion('La sesión cambió mientras la cancelabas. Recarga e inténtalo de nuevo.', 409);
+        }
+      } else {
+        await guardar(sesion, { estado: 'CANCELADA', motivoCancelacion: motivo }, cambios);
+      }
     },
   };
 }

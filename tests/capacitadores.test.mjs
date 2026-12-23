@@ -1537,6 +1537,9 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
                 return { count: 1 };
               },
             },
+            inscripcionSesion: {
+              findMany: async () => [],
+            },
             sesionCapacitacion: {
               updateMany: async ({ where }) => {
                 sesionWhereBaja = where;

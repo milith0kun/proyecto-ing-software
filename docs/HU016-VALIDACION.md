@@ -35,3 +35,10 @@ Rama: `feature/CGB-81-programar-sesion`, desde `main` (`0b95d4c`). Reasignada a 
 ## Uso de IA
 
 Claude Code redactó el diseño, el código y las pruebas. Falta la revisión del autor.
+
+## Verificación y correcciones del 23/12/2026
+
+Aplicación compilada y levantada en local contra una base temporal de Atlas con datos ficticios (no la base real). No es una comprobación en producción.
+
+- Una sesión ya iniciada o realizada se podía cancelar y reprogramar. Ahora la API responde 409 y la pantalla oculta «Editar» y «Cancelar sesión»; regresión en `tests/sesiones-capacitacion.test.mjs`.
+- Recorrido en Edge: programar, editar y cancelar desde la pantalla.

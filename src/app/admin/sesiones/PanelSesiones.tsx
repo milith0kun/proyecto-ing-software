@@ -35,7 +35,7 @@ export interface SesionVista {
 }
 
 const ZONA = 'America/Lima';
-const vacio = { capacitacionId: '', fecha: '', horaInicio: '', horaFin: '', modalidad: 'PRESENCIAL', lugar: '', enlace: '', cupo: '', colaboradorId: '' };
+const vacio = { capacitacionId: '', fecha: '', horaInicio: '', horaFin: '', modalidad: 'PRESENCIAL', lugar: '', enlace: '', cupo: '' };
 const fecha = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: ZONA }); // AAAA-MM-DD
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { timeZone: ZONA, hour: '2-digit', minute: '2-digit' });
 
@@ -54,11 +54,13 @@ export default function PanelSesiones({
   const [cancelando, setCancelando] = useState<string | null>(null);
   const [motivo, setMotivo] = useState('');
   const [seleccionCap, setSeleccionCap] = useState<Record<string, string>>({});
+  const [seleccionColaborador, setSeleccionColaborador] = useState<Record<string, string>>({});
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [aviso, setAviso] = useState('');
   const [pendiente, setPendiente] = useState(false);
   const [colaboradores, setColaboradores] = useState<ColaboradorInscripcion[]>([]);
   const [inscritos, setInscritos] = useState<Record<string, InscritoSesion[]>>({});
+  const [ahora, setAhora] = useState<number>(0);
 
   async function enviar(url: string, method: string, cuerpo: unknown, exito: string) {
     setPendiente(true); setErrores({}); setAviso('');
@@ -88,7 +90,7 @@ export default function PanelSesiones({
 
   function editar(s: SesionVista) {
     setEditando(s.id); setErrores({}); setAviso('');
-    setForm({ capacitacionId: s.capacitacionId, fecha: fecha(s.inicio), horaInicio: hora(s.inicio), horaFin: hora(s.fin), modalidad: s.modalidad, lugar: s.lugar ?? '', enlace: s.enlace ?? '', cupo: String(s.cupo), colaboradorId: form.colaboradorId });
+    setForm({ capacitacionId: s.capacitacionId, fecha: fecha(s.inicio), horaInicio: hora(s.inicio), horaFin: hora(s.fin), modalidad: s.modalidad, lugar: s.lugar ?? '', enlace: s.enlace ?? '', cupo: String(s.cupo) });
   }
 
   const campo = (nombre: keyof typeof vacio, etiqueta: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
@@ -121,8 +123,17 @@ export default function PanelSesiones({
     return () => window.clearTimeout(temporizador);
   }, [sesiones]);
 
+  useEffect(() => {
+    const inicial = window.setTimeout(() => setAhora(Date.now()), 0);
+    const id = window.setInterval(() => setAhora(Date.now()), 60000);
+    return () => {
+      window.clearTimeout(inicial);
+      window.clearInterval(id);
+    };
+  }, []);
+
   async function inscribir(sesionId: string) {
-    const colaboradorId = form.colaboradorId;
+    const colaboradorId = seleccionColaborador[sesionId] ?? '';
     if (!colaboradorId) { setAviso('Selecciona un colaborador activo.'); return; }
     setPendiente(true);
     try {
@@ -237,12 +248,14 @@ export default function PanelSesiones({
                 <section aria-label={`Inscritos en ${s.capacitacion.titulo}`} className="rounded-xl border border-[#D8E2EE] p-3 space-y-3">
                   <div className="flex flex-wrap items-end gap-3">
                     <label className="text-sm font-medium flex-1 min-w-56">Colaborador activo
-                      <select className="campo-formulario w-full" value={form.colaboradorId ?? ''} onChange={e => setForm({ ...form, colaboradorId: e.target.value })}>
+                      <select className="campo-formulario w-full" value={seleccionColaborador[s.id] ?? ''} onChange={e => setSeleccionColaborador(actual => ({ ...actual, [s.id]: e.target.value }))}>
                         <option value="">Selecciona un colaborador</option>
                         {colaboradores.map(colaborador => <option key={colaborador.id} value={colaborador.id}>{colaborador.nombre} · {colaborador.email}</option>)}
                       </select>
                     </label>
-                    <button type="button" className="boton-primario" disabled={pendiente || !form.colaboradorId} onClick={() => inscribir(s.id)}>Inscribir</button>
+                    <button type="button" className="boton-primario" disabled={pendiente || !seleccionColaborador[s.id] || (ahora > 0 && new Date(s.inicio).getTime() <= ahora)} onClick={() => inscribir(s.id)}>
+                      {(ahora > 0 && new Date(s.inicio).getTime() <= ahora) ? 'Sesión iniciada' : 'Inscribir'}
+                    </button>
                   </div>
                   <div>
                     <strong className="text-sm">Inscritos activos</strong>
@@ -257,7 +270,10 @@ export default function PanelSesiones({
                   </div>
                 </section>
               )}
-              {s.estado === 'PROGRAMADA' && (cancelando === s.id
+              {s.estado === 'PROGRAMADA' && ahora > 0 && new Date(s.inicio).getTime() <= ahora && (
+                <p className="text-sm">La sesión ya empezó: no se puede editar ni cancelar.</p>
+              )}
+              {s.estado === 'PROGRAMADA' && !(ahora > 0 && new Date(s.inicio).getTime() <= ahora) && (cancelando === s.id
                 ? <form onSubmit={confirmarCancelacion} className="flex flex-wrap gap-3 items-end">
                     <label className="text-sm font-medium flex-1">Motivo
                       <input className="campo-formulario w-full" value={motivo} onChange={e => setMotivo(e.target.value)} autoFocus />

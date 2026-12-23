@@ -26,3 +26,10 @@ La lista solo se expone mediante `exigirAdministrador`, además del aviso de pri
 - R07: permisos y acceso a datos personales. Mitigado por 401/403 y vista exclusiva de administrador.
 - R09: persistencia en MongoDB Atlas. Requiere aplicar el esquema a un entorno autorizado y validar concurrencia real.
 - R15/R16: datos personales y uso del progreso. Seguimiento pendiente según el PO.
+
+## Correcciones posteriores a revisión
+
+- El panel usa una selección independiente por `sesionId`; no comparte colaborador entre sesiones.
+- Cancelar una sesión es transaccional: cambia el estado, cancela inscripciones activas y fija el contador en cero.
+- Dar de baja a un colaborador cancela sus inscripciones activas y decrece los contadores de sus sesiones.
+- Las reglas ejecutables están concentradas en `repositorio-inscripciones.ts` y el dominio duplicado fue eliminado.
