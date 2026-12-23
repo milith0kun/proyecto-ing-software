@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import {
   consultarMisSesionesAsignadas,
@@ -127,6 +128,15 @@ export default function MisSesionesPanel() {
               </table>
             </div>
           )}
+
+          <div style={{ marginTop: '0.85rem' }}>
+            <Link
+              href={`/colaborador/mis-sesiones/${sesion.id}/asistencia`}
+              className="boton-primario"
+            >
+              Tomar asistencia
+            </Link>
+          </div>
         </article>
       ))}
     </section>
