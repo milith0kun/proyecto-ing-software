@@ -44,3 +44,8 @@ El reporte solo permite `ADMINISTRADOR`. La identidad sale de la sesión persist
 ## Límites
 
 No se afirman aceptación manual, recorrido en Atlas ni aprobación humana. La carga/escala real debe medirse antes de declarar rendimiento; el filtrado actual trae los registros relacionados y calcula en memoria, por lo que se revisará si el volumen exige agregaciones del repositorio.
+
+## Navegación y periodo
+
+- Navegación: el panel administrativo enlaza `/admin/reportes` desde la barra de acciones.
+- Periodo: el estado y el avance se presentan como vigentes al final de `hasta`; las finalizaciones posteriores quedan excluidas. Las notas solo incluyen intentos enviados dentro de `desde` a `hasta`.
