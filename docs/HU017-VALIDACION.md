@@ -27,7 +27,7 @@ Rama `feature/CGB-86-inscribir-colaboradores-sesion`, integrada con `origin/main
 ## Evidencia técnica ejecutada
 
 - `npx prisma generate`
-- `npx tsx --test tests/inscripcion-sesion.test.mjs tests/inscripcion-sesion-api.test.mjs tests/sesiones-capacitacion.test.mjs`: 25 pruebas aprobadas.
+- `npx tsx --test tests/inscripcion-sesion-api.test.mjs tests/sesiones-capacitacion.test.mjs`: pruebas específicas relacionadas aprobadas.
 - `npm test`: 266 pruebas aprobadas, 0 fallos.
 - `npm run lint`: aprobado sin advertencias ni errores.
 - `npx tsc --noEmit`: aprobado.

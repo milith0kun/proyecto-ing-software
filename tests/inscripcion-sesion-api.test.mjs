@@ -71,9 +71,15 @@ test.beforeEach(() => {
     Object.assign(registro, data);
     return registro;
   };
-  prisma.sesionCapacitacion.updateMany = async ({ data }) => {
+  prisma.sesionCapacitacion.updateMany = async ({ where, data }) => {
     if (data.inscritosActivos?.increment) {
-      if (sesionMock.estado !== 'PROGRAMADA' || sesionMock.inscritosActivos >= sesionMock.cupo) return { count: 0 };
+      const filtro = where.inscritosActivos ?? {};
+      const cabe = filtro.lt !== undefined
+        ? sesionMock.inscritosActivos < filtro.lt
+        : filtro.lte !== undefined
+          ? sesionMock.inscritosActivos <= filtro.lte
+          : true;
+      if (sesionMock.estado !== 'PROGRAMADA' || !cabe) return { count: 0 };
       sesionMock.inscritosActivos += 1;
       return { count: 1 };
     }

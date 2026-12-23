@@ -4,15 +4,15 @@
 
 - Vista: `src/app/admin/sesiones/PanelSesiones.tsx` permite seleccionar colaborador activo, inscribir, cancelar individualmente y ver inscritos.
 - Controlador: `src/lib/controlador-inscripciones.ts` y las rutas bajo `src/app/api/sesiones/[id]/inscripciones` validan sesión y rol.
-- Servicio: `src/lib/servicio-inscripciones.ts` aplica estados, duplicados y cupos.
-- Dominio: `src/lib/inscripcion.ts` contiene reglas puras sin HTTP ni Prisma.
-- Repositorio: `src/lib/repositorio-inscripciones.ts` usa Prisma y el modelo `InscripcionSesion`.
+- Servicio: `src/lib/servicio-inscripciones.ts` aplica la operación sobre el repositorio atómico.
+- Reglas reales: `src/lib/repositorio-inscripciones.ts` valida estados, duplica protección y reserva cupo dentro de la transacción Prisma.
+- Repositorio: el mismo módulo usa Prisma y el modelo `InscripcionSesion`.
 
 ## Trazabilidad
 
 | Tarea | Evidencia |
 |---|---|
-| CGB-87 RED | `tests/inscripcion-sesion.test.mjs` |
+| CGB-87 RED | `tests/inscripcion-sesion-api.test.mjs` cubre las reglas del repositorio real |
 | CGB-88 GREEN | Modelo, repositorio, servicio, rutas y `tests/inscripcion-sesion-api.test.mjs` |
 | CGB-89 REFACTOR | Panel administrativo integrado en sesiones |
 | CGB-90 VALIDACIÓN | Este documento y verificaciones reproducibles |
