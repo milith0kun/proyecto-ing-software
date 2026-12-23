@@ -251,13 +251,12 @@ export async function guardarCapacitadorDeSesion(
         );
       }
 
+      const marcaVersion = leidoEn ?? sesionObjetivo.updatedAt;
       const resultado = await tx.sesionCapacitacion.updateMany({
         where: {
           id: sesionId,
           estado: 'PROGRAMADA',
-          ...(leidoEn
-            ? { updatedAt: leidoEn }
-            : { capacitadorId: anterior ? anterior : null }),
+          ...(marcaVersion ? { updatedAt: marcaVersion } : {}),
         },
         data: {
           capacitadorId,
