@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
@@ -304,3 +305,10 @@ test('HU-015 CA-02: una nota fuera del periodo no entra en el promedio', () => {
   const reporte = calcularMetricasReporte([registro], { desde: '2026-12-10', hasta: '2026-12-10' });
   assert.equal(reporte.colaboradores[0].promedioNotas, null);
 });
+
+test('HU-015 RNF-001: la tabla de reportes no desborda la página a 360 px', () => {
+  // Sin position: relative, el texto .sr-only de la tabla escapa del scroll horizontal y ensancha el documento.
+  const css = readFileSync(new URL('../src/app/globals.css', import.meta.url), 'utf8');
+  assert.match(css, /\.reporte-tabla-wrap \{[^}]*position: relative;[^}]*overflow-x: auto;/);
+});
+
