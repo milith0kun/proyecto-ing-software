@@ -170,8 +170,10 @@ test('HU-017 CA-03: reactivar limpia canceladaEn y canceladaPorId', async () => 
 });
 
 test('HU-017 CA-04: rechaza cancelar inscripción cancelada o de otra sesión', async () => {
+  sesionMock.inscritosActivos = 1;
   inscripciones = [{ id: 'i1', sesionId, colaboradorId, estado: 'CANCELADA', canceladaEn: new Date(), canceladaPorId: admin.id }];
   assert.equal((await cancelar(solicitud('admin'), { params: Promise.resolve({ id: sesionId, inscripcionId: 'i1' }) })).status, 409);
+  assert.equal(sesionMock.inscritosActivos, 1);
 
   inscripciones = [{ id: 'i2', sesionId: '507f1f77bcf86cd799439042', colaboradorId, estado: 'ACTIVA', canceladaEn: null, canceladaPorId: null }];
   assert.equal((await cancelar(solicitud('admin'), { params: Promise.resolve({ id: sesionId, inscripcionId: 'i2' }) })).status, 404);
