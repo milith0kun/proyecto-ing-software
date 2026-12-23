@@ -98,11 +98,15 @@ export function validarAsignacionRolCapacitador(
 
 export function validarRevocacionRolCapacitador(
   sesionesCapacitador: ReadonlyArray<SesionAsignable>,
+  ahora: Date = new Date(),
 ): void {
-  const sesionActiva = sesionesCapacitador.find((s) => s.estado === 'PROGRAMADA');
+  const ahoraMs = ahora.getTime();
+  const sesionActiva = sesionesCapacitador.find(
+    (s) => s.estado === 'PROGRAMADA' && s.fin.getTime() > ahoraMs,
+  );
   if (sesionActiva) {
     throw new ErrorCapacitadores(
-      `No se puede revocar el rol Capacitador mientras tenga asignada la sesión PROGRAMADA "${sesionActiva.capacitacionTitulo}" (${sesionActiva.inicio.toISOString()} – ${sesionActiva.fin.toISOString()}). Reasigna o cancela primero la sesión.`,
+      `No se puede revocar el rol Capacitador mientras tenga asignada la sesión PROGRAMADA vigente "${sesionActiva.capacitacionTitulo}" (${sesionActiva.inicio.toISOString()} – ${sesionActiva.fin.toISOString()}). Reasigna o cancela primero la sesión.`,
       409,
       {
         id: sesionActiva.id,
@@ -122,6 +126,28 @@ export function seSolapanHorarios(
   finB: Date,
 ): boolean {
   return inicioA.getTime() < finB.getTime() && inicioB.getTime() < finA.getTime();
+}
+
+const colasPorCapacitador = new Map<string, Promise<unknown>>();
+
+export async function ejecutarEnSeriePorCapacitador<T>(
+  capacitadorId: string,
+  operacion: () => Promise<T>,
+): Promise<T> {
+  const previa = colasPorCapacitador.get(capacitadorId) ?? Promise.resolve();
+  const actual = previa.catch(() => undefined).then(operacion);
+  const centinela = actual.then(
+    () => undefined,
+    () => undefined,
+  );
+  colasPorCapacitador.set(capacitadorId, centinela);
+  try {
+    return await actual;
+  } finally {
+    if (colasPorCapacitador.get(capacitadorId) === centinela) {
+      colasPorCapacitador.delete(capacitadorId);
+    }
+  }
 }
 
 export function detectarConflictoHorarioCapacitador(
