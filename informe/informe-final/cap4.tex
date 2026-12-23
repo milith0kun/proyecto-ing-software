@@ -6,7 +6,7 @@ El sistema es un \textbf{monolito modular en capas con MVC web}: una sola aplica
 \textbf{Regla de capas.} La capa $n$ solo usa la capa $n-1$: la vista llama al controlador, este al servicio, el servicio al dominio y al repositorio, y solo el repositorio habla con Prisma. La regla se verifica con tres comandos \texttt{git grep} que deben salir vacíos para código nuevo.
 
 \figural{figuras/fig_arquitectura_capas.png}{Arquitectura en capas y elementos transversales de seguridad.}{0.9}{fig:capas}
-\figural{figuras/fig_componentes.png}{Componentes por módulo e historia. Borde ámbar: con Pull Request abierto al 21/12 (integrado el 22/12); gris: planificado. La imagen es anterior a la integración de HU-015 a HU-018 y de HU-023 a HU-025; HU-019 sigue en Pull Request.}{0.92}{fig:comp}
+\figural{figuras/fig_componentes.png}{Componentes por módulo e historia. Borde ámbar: con Pull Request abierto al 21/12 (integrado el 22/12); gris: planificado. La imagen es anterior a la integración de HU-015 a HU-018 y de HU-023 a HU-025; tampoco muestra HU-019.}{0.92}{fig:comp}
 \figural{figuras/fig_despliegue.png}{Vista de despliegue.}{0.92}{fig:desp}
 
 \subsection{Despliegue continuo con Dokploy}\label{sec:despliegue}
@@ -42,7 +42,7 @@ La aplicación se despliega en un VPS de 2 vCPU y 8 GB administrado con \textbf{
 \caption{Variables del entorno de producción. Los valores viven en Dokploy, nunca en el repositorio.}
 \end{table}
 
-\textbf{Base de datos.} El despliegue automático \emph{no} aplica cambios de esquema: los índices nuevos se crean con \texttt{npx prisma db push}, con autorización del administrador y registro en la validación de la historia. El 23/12/2026 se comprobó en modo lectura que Atlas tiene los índices únicos de las historias integradas en \texttt{main}; faltará el de asistencia cuando se integre HU-019.
+\textbf{Base de datos.} El despliegue automático \emph{no} aplica cambios de esquema: los índices nuevos se crean con \texttt{npx prisma db push}, con autorización del administrador y registro en la validación de la historia. El 23/12/2026 se comprobó en modo lectura que Atlas tiene los índices únicos de las historias integradas en \texttt{main}; al integrar HU-019 se creó además el índice único de \texttt{asistencias\_sesion}, sin tocar otros índices.
 
 \textbf{Vuelta atrás.} Para retirar un cambio se integra un Pull Request que lo revierta, lo que dispara un nuevo despliegue. Los datos no se revierten con el código.
 
@@ -162,7 +162,7 @@ Fuga por el navegador & Cookie \texttt{httpOnly}. & El aviso de privacidad (HU-0
 \begin{itemize}[leftmargin=*]
   \item \textbf{Escalabilidad:} el monolito en un servidor de 2 vCPU y 8 GB sirve a la escala de una organización mediana. Los puntos de crecimiento previstos son el índice del catálogo, la paginación de listados y, más adelante, extraer los avisos por correo a un servicio aparte. La carga real no se midió en producción.
   \item \textbf{Mantenimiento:} documentación de arquitectura, reglas de nombres y de capas, y una Definition of Done común. El Laboratorio~12 redujo las líneas duplicadas de 103 a 28, los avisos de ESLint de 138 a 66 y la función más larga de 454 a 48 líneas, con 145 pruebas aprobadas.
-  \item \textbf{Evolución:} las historias HU-016, HU-017 y HU-018 (integradas) añaden entidades de sesión, inscripción y capacitador como módulos con su propio servicio y repositorio, siguiendo la propiedad de datos por módulo; la asistencia (HU-019) está en el Pull Request \#40.
+  \item \textbf{Evolución:} las historias HU-016, HU-017 y HU-018 (integradas) añaden entidades de sesión, inscripción y capacitador como módulos con su propio servicio y repositorio, siguiendo la propiedad de datos por módulo; HU-019 añadió la asistencia de la misma forma.
 \end{itemize}
 \figura{figuras/fig_calidad.png}{Efecto de la refactorización sobre duplicación, avisos y complejidad (Laboratorio~12).}{0.88}
 \figura{figuras/fig_codigo_capas.png}{Tamaño real del código de \texttt{main} por capa, contado con \texttt{git grep -c} el 18/11/2026. Las pruebas equivalen aproximadamente al 31\,\% de las líneas del producto.}{0.95}
