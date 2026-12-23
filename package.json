@@ -13,6 +13,8 @@
     "lint": "eslint",
     "test": "tsx --test tests/*.test.mjs",
     "seed": "node prisma/seed.mjs",
+    "db:sync-inscripciones": "node prisma/sincronizar-inscripciones.mjs",
+    "db:prueba-concurrencia-inscripciones": "npx tsx prisma/prueba-concurrencia-inscripciones.mjs",
     "postinstall": "prisma generate"
   },
   "dependencies": {

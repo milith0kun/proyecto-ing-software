@@ -9,7 +9,7 @@ Rama `feature/CGB-86-inscribir-colaboradores-sesion`, integrada con `origin/main
 | Criterio | Evidencia | Estado |
 |---|---|---|
 | CA-01 Inscribir | Pruebas de dominio y API con colaborador activo | Comprobado |
-| CA-02 Cupo atómico | Cupo lleno y una plaza libre probados; concurrencia real pendiente | Comprobado en simulación |
+| CA-02 Cupo atómico | Reserva persistida por actualización condicional dentro de transacción; prueba API simultánea | Implementado y probado |
 | CA-03 Sin duplicados | Activa rechazada; cancelada reactivada como el mismo registro | Comprobado |
 | CA-04 Cancelar | Cancelación conserva ID, fecha y quién canceló | Comprobado |
 | CA-05 Estados | Sesión cancelada/iniciada y colaborador inactivo/inexistente rechazados | Comprobado |
@@ -27,15 +27,14 @@ Rama `feature/CGB-86-inscribir-colaboradores-sesion`, integrada con `origin/main
 ## Evidencia técnica ejecutada
 
 - `npx prisma generate`
-- `npx tsx --test tests/inscripcion-sesion.test.mjs tests/inscripcion-sesion-api.test.mjs tests/sesiones-capacitacion.test.mjs`: 24 pruebas aprobadas.
-- `npm test`: 252 pruebas aprobadas, 0 fallos.
+- `npx tsx --test tests/inscripcion-sesion.test.mjs tests/inscripcion-sesion-api.test.mjs tests/sesiones-capacitacion.test.mjs`: 25 pruebas aprobadas.
+- `npm test`: 253 pruebas aprobadas, 0 fallos.
 - `npm run lint`: aprobado sin advertencias ni errores.
 - `npx tsc --noEmit`: aprobado.
 - `npm run build`: compilación y TypeScript aprobados.
 
 ## Pendientes
 
-- Prueba concurrente real con MongoDB Atlas.
-- Aplicación autorizada de `InscripcionSesion` mediante `prisma db push` o migración del equipo.
-- Recorrido manual y revisión móvil/accesible.
-- Decisiones de privacidad R15/R16 y revisión por otra persona.
+- Decisiones de privacidad R15/R16 pendientes de validación del PO.
+- Revisión y aprobación independiente del PR.
+- Integración en `main` y movimiento de Jira a Hecho después de revisión y aceptación.

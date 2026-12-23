@@ -17,6 +17,7 @@ const tokenAdmin = await crearToken(admin, 'admin-inscripcion', process.env.AUTH
 const tokenColab = await crearToken(colaborador, 'colab-inscripcion', process.env.AUTH_SECRET);
 
 let inscripciones;
+let sesionMock;
 
 function solicitud(queryRole = 'admin', cuerpo) {
   return new NextRequest(`http://localhost:3000/api/sesiones/${sesionId}/inscripciones`, {
@@ -34,17 +35,20 @@ const ctx = { params: Promise.resolve({ id: sesionId }) };
 
 test.beforeEach(() => {
   inscripciones = [];
+  sesionMock = {
+    id: sesionId,
+    estado: 'PROGRAMADA',
+    inicio: new Date('2099-12-22T15:00:00Z'),
+    cupo: 2,
+    inscritosActivos: 0,
+  };
+  prisma.$transaction = async callback => callback(prisma);
   prisma.sesion.findUnique = async ({ where }) => {
     const usuario = where.id === 'admin-inscripcion' ? admin : where.id === 'colab-inscripcion' ? colaborador : null;
     return usuario ? { usuarioId: usuario.id, expiraEn: new Date(Date.now() + 60000), usuario } : null;
   };
   prisma.aceptacionAviso.findUnique = async () => ({ id: 'aceptada' });
-  prisma.sesionCapacitacion.findUnique = async () => ({
-    id: sesionId,
-    estado: 'PROGRAMADA',
-    inicio: new Date('2099-12-22T15:00:00Z'),
-    cupo: 2,
-  });
+  prisma.sesionCapacitacion.findUnique = async () => ({ ...sesionMock });
   prisma.colaborador.findUnique = async () => ({ id: colaboradorId, nombre: 'Ana Torres', email: 'ana@example.com', estado: 'ACTIVO' });
   prisma.inscripcionSesion.findMany = async () => inscripciones.map(item => ({
     ...item,
@@ -65,6 +69,19 @@ test.beforeEach(() => {
     Object.assign(registro, data);
     return registro;
   };
+  prisma.sesionCapacitacion.updateMany = async ({ data }) => {
+    if (data.inscritosActivos?.increment) {
+      if (sesionMock.estado !== 'PROGRAMADA' || sesionMock.inscritosActivos >= sesionMock.cupo) return { count: 0 };
+      sesionMock.inscritosActivos += 1;
+      return { count: 1 };
+    }
+    if (data.inscritosActivos?.decrement) {
+      if (sesionMock.inscritosActivos < 1) return { count: 0 };
+      sesionMock.inscritosActivos -= 1;
+      return { count: 1 };
+    }
+    return { count: 0 };
+  };
 });
 
 test('HU-017 CA-01/CA-02 API: inscribe activo, aplica cupo y rechaza segundo duplicado', async () => {
@@ -78,6 +95,7 @@ test('HU-017 CA-01/CA-02 API: inscribe activo, aplica cupo y rechaza segundo dup
 });
 
 test('HU-017 CA-02: cupo lleno rechaza una nueva inscripción con 409', async () => {
+  sesionMock.inscritosActivos = 2;
   inscripciones = [
     { id: 'i1', sesionId, colaboradorId, estado: 'ACTIVA', canceladaEn: null, canceladaPorId: null },
     { id: 'i2', sesionId, colaboradorId: '507f1f77bcf86cd799439052', estado: 'ACTIVA', canceladaEn: null, canceladaPorId: null },
@@ -85,6 +103,19 @@ test('HU-017 CA-02: cupo lleno rechaza una nueva inscripción con 409', async ()
   const tercera = await inscribir(solicitud('admin', { colaboradorId: '507f1f77bcf86cd799439053' }), ctx);
   assert.equal(tercera.status, 409);
   assert.equal(inscripciones.length, 2);
+});
+
+test('HU-017 CA-02: dos solicitudes simultáneas dejan solo una inscripción activa', async () => {
+  sesionMock.cupo = 1;
+  sesionMock.inscritosActivos = 0;
+  const [primera, segunda] = await Promise.all([
+    inscribir(solicitud('admin', { colaboradorId }), ctx),
+    inscribir(solicitud('admin', { colaboradorId: '507f1f77bcf86cd799439052' }), ctx),
+  ]);
+  const estados = [primera.status, segunda.status].sort();
+  assert.deepEqual(estados, [201, 409]);
+  assert.equal(inscripciones.filter(item => item.estado === 'ACTIVA').length, 1);
+  assert.equal(sesionMock.inscritosActivos, 1);
 });
 
 test('HU-017 CA-05/CA-06 Seguridad: anónimo y colaborador no consultan ni inscriben', async () => {
@@ -102,6 +133,7 @@ test('HU-017 CA-06: la lista solo devuelve inscritos activos y datos mínimos', 
 });
 
 test('HU-017 CA-04: cancelar una inscripción activa registra cancelación y libera cupo', async () => {
+  sesionMock.inscritosActivos = 1;
   inscripciones = [{ id: 'i1', sesionId, colaboradorId, estado: 'ACTIVA', canceladaEn: null, canceladaPorId: null }];
   const respuesta = await cancelar(solicitud('admin'), { params: Promise.resolve({ id: sesionId, inscripcionId: 'i1' }) });
   assert.equal(respuesta.status, 200);
