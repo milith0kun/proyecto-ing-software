@@ -254,6 +254,7 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
 
     const findSesionOriginal = prisma.sesion.findUnique;
     const findUserOriginal = prisma.user.findUnique;
+    const findInscripcionOriginal = prisma.inscripcionSesion.findMany;
     try {
       const mapaSesionesAuth = new Map([
         ['sid_admin_hu18', '507f1f77bcf86cd799439021'],
@@ -283,6 +284,7 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
           progresos: [],
         };
       };
+      prisma.inscripcionSesion.findMany = async () => [];
 
       // Admin asigna rol CAPACITADOR a Carla (cuenta activa)
       const resRol = await manejarAsignarRolCapacitadorHttp(
@@ -366,6 +368,7 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
     } finally {
       prisma.sesion.findUnique = findSesionOriginal;
       prisma.user.findUnique = findUserOriginal;
+      prisma.inscripcionSesion.findMany = findInscripcionOriginal;
     }
   });
 
@@ -712,7 +715,7 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
     const origCapSesionFind = prisma.sesionCapacitacion.findUnique;
     const origCapSesionMany = prisma.sesionCapacitacion.findMany;
     const origCapSesionUpdate = prisma.sesionCapacitacion.updateMany;
-
+    const origInscripcionMany = prisma.inscripcionSesion.findMany;
     try {
       prisma.sesion.findUnique = async () => ({
         usuarioId: admin.id,
@@ -741,6 +744,7 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
             }
           : null;
       prisma.sesionCapacitacion.findMany = async () => [];
+      prisma.inscripcionSesion.findMany = async () => [];
 
       // Origen externo en mutación -> 403
       const resOrigenAjeno = await manejarDesignarSesionHttp(
@@ -809,6 +813,7 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
       prisma.sesionCapacitacion.findUnique = origCapSesionFind;
       prisma.sesionCapacitacion.findMany = origCapSesionMany;
       prisma.sesionCapacitacion.updateMany = origCapSesionUpdate;
+      prisma.inscripcionSesion.findMany = origInscripcionMany;
     }
   });
 
@@ -860,6 +865,7 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
     };
 
     const origSesion = prisma.sesion.findUnique;
+    const origInscripcionMany = prisma.inscripcionSesion.findMany;
     try {
       const mapa = new Map([
         ['sid_adm_mut', admin],
@@ -1098,6 +1104,7 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
       assert.equal(resSinAviso.status, 403);
     } finally {
       prisma.sesion.findUnique = origSesion;
+      prisma.inscripcionSesion.findMany = origInscripcionMany;
     }
   });
 
