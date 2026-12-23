@@ -4,6 +4,7 @@
 import {
   autorizarDetalleSesionCapacitador,
   type CuentaAsignableCapacitador,
+  ejecutarEnSeriePorCapacitador,
   ErrorCapacitadores,
   filtrarMisSesionesCapacitador,
   type RolAsignableCapacitador,
@@ -33,29 +34,7 @@ export interface RepositorioCapacitadores {
   ): Promise<SesionAsignable>;
 }
 
-// Serializa mutaciones concurrentes sobre un mismo capacitador en el proceso,
-// complementando la transacción atómica de base de datos en el repositorio.
-const colasPorCapacitador = new Map<string, Promise<unknown>>();
-
-async function ejecutarEnSeriePorCapacitador<T>(
-  capacitadorId: string,
-  operacion: () => Promise<T>,
-): Promise<T> {
-  const previa = colasPorCapacitador.get(capacitadorId) ?? Promise.resolve();
-  const actual = previa.catch(() => undefined).then(operacion);
-  const centinela = actual.then(
-    () => undefined,
-    () => undefined,
-  );
-  colasPorCapacitador.set(capacitadorId, centinela);
-  try {
-    return await actual;
-  } finally {
-    if (colasPorCapacitador.get(capacitadorId) === centinela) {
-      colasPorCapacitador.delete(capacitadorId);
-    }
-  }
-}
+// Reutiliza la cola compartida de dominio por capacitadorId.
 
 export async function listarCuentasParaCapacitador(
   repositorio: RepositorioCapacitadores = repositorioCapacitadoresPrisma,

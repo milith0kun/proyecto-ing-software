@@ -30,6 +30,7 @@ import {
   listarSesionesAsignadasACapacitador,
 } from '../src/lib/repositorio-sesiones-capacitacion.ts';
 import { repositorioCapacitadoresPrisma } from '../src/lib/repositorio-capacitadores.ts';
+import { crearRepositorioDerechosDatosPrisma } from '../src/lib/repositorio-derechos-datos.ts';
 import {
   cambiarRolCapacitadorCuenta,
   designarCapacitadorEnSesion,
@@ -1449,6 +1450,64 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
       assert.equal(filtroBaja.estado, 'PROGRAMADA');
       assert.equal(filtroBaja.fin.gt.getTime(), instanteBaja.getTime());
       assert.equal(datosBaja.capacitadorId, null);
+
+      // Prueba directa contra crearRepositorioDerechosDatosPrisma().desactivarColaborador (detecta mutación en repositorio-derechos-datos.ts)
+      const origTxBaja = prisma.$transaction;
+      let userDataBaja = null;
+      let sesionWhereBaja = null;
+      try {
+        prisma.$transaction = async (fn) =>
+          fn({
+            colaborador: {
+              findUnique: async () => ({
+                id: '607f1f77bcf86cd799439011',
+                userId: '507f1f77bcf86cd799439023',
+                estado: 'ACTIVO',
+              }),
+              update: async ({ data }) => ({
+                id: '607f1f77bcf86cd799439011',
+                userId: '507f1f77bcf86cd799439023',
+                nombre: 'Marco Salas',
+                email: 'marco@cgb.latam',
+                estado: data.estado,
+                progreso: 0,
+                desactivadoEn: data.desactivadoEn,
+                motivoBaja: data.motivoBaja,
+                anonimizadoEn: null,
+                createdAt: new Date(),
+                puesto: null,
+                rutaOnboarding: null,
+              }),
+            },
+            user: {
+              update: async ({ data }) => {
+                userDataBaja = data;
+                return {};
+              },
+            },
+            sesionCapacitacion: {
+              updateMany: async ({ where }) => {
+                sesionWhereBaja = where;
+                return { count: 1 };
+              },
+            },
+            sesion: {
+              deleteMany: async () => ({ count: 1 }),
+            },
+          });
+        const repoDerechos = crearRepositorioDerechosDatosPrisma();
+        const colBaja = await repoDerechos.desactivarColaborador({
+          colaboradorId: '607f1f77bcf86cd799439011',
+          motivoBaja: 'Fin de vínculo laboral',
+          desactivadoEn: instanteBaja,
+        });
+        assert.equal(colBaja?.estado, 'DESACTIVADO');
+        assert.deepEqual(userDataBaja, { activo: false, role: 'COLABORADOR' });
+        assert.equal(sesionWhereBaja?.capacitadorId, '507f1f77bcf86cd799439023');
+        assert.equal(sesionWhereBaja?.fin?.gt?.getTime(), instanteBaja.getTime());
+      } finally {
+        prisma.$transaction = origTxBaja;
+      }
 
       // ARQ-15: controlador registra error inesperado 503 sin exponer PII
       const { cuentas, repo } = crearRepositorioMemoria();

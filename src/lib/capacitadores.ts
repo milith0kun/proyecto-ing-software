@@ -128,6 +128,28 @@ export function seSolapanHorarios(
   return inicioA.getTime() < finB.getTime() && inicioB.getTime() < finA.getTime();
 }
 
+const colasPorCapacitador = new Map<string, Promise<unknown>>();
+
+export async function ejecutarEnSeriePorCapacitador<T>(
+  capacitadorId: string,
+  operacion: () => Promise<T>,
+): Promise<T> {
+  const previa = colasPorCapacitador.get(capacitadorId) ?? Promise.resolve();
+  const actual = previa.catch(() => undefined).then(operacion);
+  const centinela = actual.then(
+    () => undefined,
+    () => undefined,
+  );
+  colasPorCapacitador.set(capacitadorId, centinela);
+  try {
+    return await actual;
+  } finally {
+    if (colasPorCapacitador.get(capacitadorId) === centinela) {
+      colasPorCapacitador.delete(capacitadorId);
+    }
+  }
+}
+
 export function detectarConflictoHorarioCapacitador(
   sesionObjetivo: SesionAsignable,
   sesionesCapacitador: ReadonlyArray<SesionAsignable>,

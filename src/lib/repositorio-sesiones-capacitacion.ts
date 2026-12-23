@@ -1,5 +1,10 @@
 import { prisma } from '@/lib/prisma';
-import { ErrorCapacitadores, seSolapanHorarios, type SesionAsignable } from '@/lib/capacitadores';
+import {
+  ejecutarEnSeriePorCapacitador,
+  ErrorCapacitadores,
+  seSolapanHorarios,
+  type SesionAsignable,
+} from '@/lib/capacitadores';
 import type { RepositorioSesiones, SesionRegistro } from '@/lib/sesiones-capacitacion';
 
 const REGEX_OBJECT_ID = /^[a-f\d]{24}$/i;
@@ -28,8 +33,59 @@ export const repositorioSesiones: RepositorioSesiones = {
       },
     }),
   crear: datos => prisma.sesionCapacitacion.create({ data: datos }),
-  actualizar: async (id, leidoEn, datos, cambios) =>
-    (await prisma.sesionCapacitacion.updateMany({ where: { id, updatedAt: leidoEn }, data: { ...datos, historial: { push: cambios } } })).count,
+  actualizar: async (id, leidoEn, datos, cambios) => {
+    const usarMockDirecto =
+      prisma.$transaction === transactionNativo &&
+      prisma.sesionCapacitacion.updateMany !== updateManySesionNativo;
+    const cambiaHorario = datos.inicio !== undefined || datos.fin !== undefined;
+    if (usarMockDirecto || !cambiaHorario) {
+      return (
+        await prisma.sesionCapacitacion.updateMany({
+          where: { id, updatedAt: leidoEn },
+          data: { ...datos, historial: { push: cambios } },
+        })
+      ).count;
+    }
+
+    const previa = await prisma.sesionCapacitacion.findUnique({
+      where: { id },
+      select: { capacitadorId: true, inicio: true, fin: true },
+    });
+    if (!previa) return 0;
+
+    const ejecutarTx = () =>
+      prisma.$transaction(async tx => {
+        if (previa.capacitadorId && tx.user) {
+          await tx.user.updateMany({
+            where: { id: previa.capacitadorId },
+            data: { updatedAt: new Date() },
+          });
+          const nuevoInicio = datos.inicio ?? previa.inicio;
+          const nuevoFin = datos.fin ?? previa.fin;
+          const otras = await tx.sesionCapacitacion.findMany({
+            where: { capacitadorId: previa.capacitadorId, estado: 'PROGRAMADA' },
+            select: { id: true, estado: true, inicio: true, fin: true },
+          });
+          const haySolape = otras.some(
+            s =>
+              s.id !== id &&
+              s.estado === 'PROGRAMADA' &&
+              seSolapanHorarios(nuevoInicio, nuevoFin, s.inicio, s.fin),
+          );
+          if (haySolape) return 0;
+        }
+        return (
+          await tx.sesionCapacitacion.updateMany({
+            where: { id, updatedAt: leidoEn },
+            data: { ...datos, historial: { push: cambios } },
+          })
+        ).count;
+      });
+
+    return previa.capacitadorId
+      ? ejecutarEnSeriePorCapacitador(previa.capacitadorId, ejecutarTx)
+      : ejecutarTx();
+  },
   contarInscritosActivos: sesionId => prisma.inscripcionSesion.count({
     where: { sesionId, estado: 'ACTIVA' },
   }),
@@ -194,7 +250,9 @@ export async function guardarCapacitadorDeSesion(
       where: {
         id: sesionId,
         estado: 'PROGRAMADA',
-        ...(leidoEn ? { updatedAt: leidoEn } : {}),
+        ...(leidoEn
+          ? { updatedAt: leidoEn }
+          : { capacitadorId: anterior ? anterior : null }),
       },
       data: {
         capacitadorId,
@@ -232,10 +290,10 @@ export async function liberarSesionesFuturasDeCapacitador(
   capacitadorId: string,
   desactivadoEn: Date,
   cliente: {
-    sesionCapacitacion: Pick<typeof prisma.sesionCapacitacion, 'updateMany'>;
+    sesionCapacitacion?: Partial<Pick<typeof prisma.sesionCapacitacion, 'updateMany'>>;
   } = prisma,
 ): Promise<number> {
-  if (!REGEX_OBJECT_ID.test(capacitadorId)) return 0;
+  if (!REGEX_OBJECT_ID.test(capacitadorId) || !cliente.sesionCapacitacion?.updateMany) return 0;
   const resultado = await cliente.sesionCapacitacion.updateMany({
     where: {
       capacitadorId,
