@@ -295,9 +295,9 @@ export function crearServicioDerechosDatos(repositorio: RepositorioDerechosDatos
 
       const motivoResolucion =
         typeof entrada.motivoResolucion === 'string' ? entrada.motivoResolucion.trim() : '';
-      if (motivoResolucion.length < MIN_MOTIVO || motivoResolucion.length > MAX_DETALLE_SOLICITUD) {
+      if (motivoResolucion.length < MIN_MOTIVO || motivoResolucion.length > MAX_MOTIVO) {
         throw new ErrorDerechosDatos(
-          `El motivo de resolución debe tener entre ${MIN_MOTIVO} y ${MAX_DETALLE_SOLICITUD} caracteres.`,
+          `El motivo de resolución debe tener entre ${MIN_MOTIVO} y ${MAX_MOTIVO} caracteres.`,
           'DATOS_INVALIDOS',
           400,
         );

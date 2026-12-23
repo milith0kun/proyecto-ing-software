@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
 import { prisma } from '../src/lib/prisma.ts';
 import { crearToken } from '../src/lib/autenticacion.ts';
-import { AVISO } from '../src/lib/aviso-privacidad.ts';
+import { AVISO, construirAviso } from '../src/lib/aviso-privacidad.ts';
 import { exigirAdministrador, exigirSesionInterna, exigirGestorColaboradores, esAdministrador } from '../src/lib/permisos.ts';
 import { POST as aceptar } from '../src/app/api/aviso-privacidad/route.ts';
 import { GET as miOnboarding } from '../src/app/api/colaborador/mi-onboarding/route.ts';
@@ -62,13 +62,22 @@ test('HU-023 CA-01 Sin aceptar, las API privadas responden 403', async () => {
 test('HU-023 CA-02 El aviso declara versión, fecha y los datos tratados', () => {
   assert.ok(AVISO.version && AVISO.fecha);
   const texto = JSON.stringify(AVISO.secciones);
-  for (const dato of ['nombre', 'correo', 'puesto', 'avance', 'microtest', 'Recordar mi correo']) assert.match(texto, new RegExp(dato, 'i'));
+  for (const dato of ['nombre', 'correo', 'puesto', 'avance', 'microtest', 'inscripciones', 'solicitudes', 'capacitador ve', 'Mis datos', 'Recordar mi correo']) assert.match(texto, new RegExp(dato, 'i'));
 });
 
 test('HU-023 CA-02 Sin configurar, titular y contacto quedan pendientes y el plazo es el provisional', () => {
   const texto = titulo => AVISO.secciones.find(s => s.titulo === titulo).texto;
   for (const titulo of ['Titular', 'Contacto']) assert.match(texto(titulo), /Pendiente de definir/);
   assert.match(texto('Cuánto tiempo'), /12 meses/);
+});
+
+test('HU-023 CA-03 La versión cambia sola si cambia lo configurado', () => {
+  const base = construirAviso({}).version;
+  assert.equal(construirAviso({}).version, base);
+  for (const entorno of [{ AVISO_TITULAR: 'Otra entidad' }, { AVISO_CONTACTO: 'x@example.com' }, { PLAZO_CONSERVACION_DIAS: '30' }]) {
+    assert.notEqual(construirAviso(entorno).version, base, JSON.stringify(entorno));
+  }
+  assert.match(JSON.stringify(construirAviso({ PLAZO_CONSERVACION_DIAS: '30' }).secciones), /30 días/);
 });
 
 test('HU-023 CA-03 Aceptar guarda usuario, versión y fecha, y habilita el acceso', async () => {

@@ -259,10 +259,12 @@ export default function PanelCapacitaciones() {
           <span className="indicador-operativo" />
           <span>Administración de contenidos</span>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link href="/admin/sesiones" className="boton-secundario">Sesiones</Link>
           <Link href="/admin/capacitadores" className="boton-secundario">Capacitadores</Link>
           <Link href="/admin/asistencia" className="boton-secundario">Asistencia</Link>
+          <Link href="/admin/derechos-datos" className="boton-secundario">Derechos y bajas</Link>
+          <Link href="/admin/reportes" className="boton-secundario">Reportes</Link>
         </div>
       </CabeceraAdminCgb>
 

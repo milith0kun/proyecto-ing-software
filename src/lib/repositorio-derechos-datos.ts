@@ -337,6 +337,7 @@ export function crearRepositorioDerechosDatosPrisma(): RepositorioDerechosDatos 
             email: emailAnonimo,
             estado: 'ANONIMIZADO',
             anonimizadoEn,
+            motivoBaja: '[Anonimizado]',
             tokenActivacion: null,
             tokenExpiraEn: null,
           },
@@ -354,6 +355,13 @@ export function crearRepositorioDerechosDatosPrisma(): RepositorioDerechosDatos 
               email: emailAnonimo,
               activo: false,
               passwordHash: null,
+            },
+          });
+          await tx.solicitudDerechos.updateMany({
+            where: { usuarioId: col.userId },
+            data: {
+              detalle: '[Anonimizado]',
+              motivoResolucion: '[Anonimizado]',
             },
           });
           await tx.sesion.deleteMany({
