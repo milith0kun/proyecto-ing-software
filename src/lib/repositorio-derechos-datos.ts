@@ -66,6 +66,26 @@ export function crearRepositorioDerechosDatosPrisma(): RepositorioDerechosDatos 
               anonimizadoEn: true,
               puesto: { select: { nombre: true } },
               rutaOnboarding: { select: { titulo: true, nombre: true } },
+              inscripcionesSesion: {
+                select: {
+                  id: true,
+                  sesionId: true,
+                  estado: true,
+                  sesion: {
+                    select: {
+                      inicio: true,
+                      capacitacion: { select: { titulo: true } },
+                    },
+                  },
+                  asistencia: {
+                    select: {
+                      estado: true,
+                      registradoEn: true,
+                    },
+                  },
+                },
+                orderBy: { createdAt: 'desc' },
+              },
             },
           },
           progresos: {
@@ -150,6 +170,15 @@ export function crearRepositorioDerechosDatosPrisma(): RepositorioDerechosDatos 
           enviadoEn: i.enviadoEn,
         })),
         aceptacionesAviso: usuario.aceptacionesAviso,
+        inscripcionesSesion: (usuario.colaborador?.inscripcionesSesion ?? []).map(insc => ({
+          id: insc.id,
+          sesionId: insc.sesionId,
+          capacitacionTitulo: insc.sesion.capacitacion.titulo,
+          inicio: insc.sesion.inicio,
+          estadoInscripcion: insc.estado,
+          estadoAsistencia: insc.asistencia?.estado ?? null,
+          asistenciaRegistradaEn: insc.asistencia?.registradoEn ?? null,
+        })),
         solicitudesDerechos: usuario.solicitudesDatos,
       };
     },

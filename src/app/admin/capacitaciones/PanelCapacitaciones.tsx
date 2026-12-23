@@ -262,6 +262,7 @@ export default function PanelCapacitaciones() {
         <div className="flex gap-2">
           <Link href="/admin/sesiones" className="boton-secundario">Sesiones</Link>
           <Link href="/admin/capacitadores" className="boton-secundario">Capacitadores</Link>
+          <Link href="/admin/asistencia" className="boton-secundario">Asistencia</Link>
         </div>
       </CabeceraAdminCgb>
 

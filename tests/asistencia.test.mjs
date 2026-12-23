@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
+import { prisma } from '../src/lib/prisma.ts';
+import { AVISO } from '../src/lib/aviso-privacidad.ts';
 import {
   calcularResumenAsistencia,
   crearServicioAsistencia,
   ErrorAsistencia,
   FORMULA_ASISTENCIA,
 } from '../src/lib/asistencia.ts';
+import { crearRepositorioAsistenciaPrisma } from '../src/lib/repositorio-asistencia.ts';
 import {
   manejarGetAsistenciaSesion,
   manejarPutAsistenciaSesion,
@@ -120,14 +123,17 @@ function crearRepositorioAsistenciaEnMemoria() {
       };
     },
 
-    async guardarAsistencia({ inscripcionId, estado, registradoPorId, registradoEn, historial }) {
+    async guardarAsistencia({ inscripcionId, estado, registradoPorId, registradoEn, cambio }) {
+      const previa = asistencias.get(inscripcionId);
+      const historial = previa ? [...previa.historial] : [];
+      if (cambio) historial.push(structuredClone(cambio));
       const registro = {
         id: `907f1f77bcf86cd7994390${inscripcionId.slice(-2)}`,
         inscripcionId,
         estado,
         registradoPorId,
         registradoEn,
-        historial: structuredClone(historial),
+        historial,
       };
       asistencias.set(inscripcionId, registro);
       return structuredClone(registro);
@@ -478,4 +484,132 @@ test('HU-019 CA-05: resumen del administrador calcula presentes, ausentes, justi
   assert.equal(resSesAdmin.status, 200);
   const sesBody = await resSesAdmin.json();
   assert.equal(sesBody.resumen.porcentajeAsistencia, 50);
+});
+
+test('HU-019 CA-03 lectura de nómina: otro capacitador y colaborador reciben 403 sin filtrar nombres ni correos', async () => {
+  const repo = crearRepositorioAsistenciaEnMemoria();
+  const servicio = crearServicioAsistencia(repo);
+
+  const otroCap = { id: ID_CAPACITADOR_B, role: 'CAPACITADOR', email: 'capb@cgb.latam', name: 'Cap B' };
+  const colab = { id: ID_COLAB_USER_A, role: 'COLABORADOR', email: 'ana@cgb.latam', name: 'Ana' };
+
+  const resOtroCap = await manejarGetAsistenciaSesion(
+    new NextRequest(`http://localhost:3000/api/sesiones/${ID_SESION_1}/asistencia`),
+    ID_SESION_1,
+    servicio,
+    crearGuardias({ usuario: otroCap }),
+  );
+  assert.equal(resOtroCap.status, 403);
+  const textoOtroCap = await resOtroCap.text();
+  assert.equal(textoOtroCap.includes('ana@cgb.latam'), false);
+  assert.equal(textoOtroCap.includes('Ana Torres'), false);
+
+  const resColab = await manejarGetAsistenciaSesion(
+    new NextRequest(`http://localhost:3000/api/sesiones/${ID_SESION_1}/asistencia`),
+    ID_SESION_1,
+    servicio,
+    crearGuardias({ usuario: colab }),
+  );
+  assert.equal(resColab.status, 403);
+});
+
+test('HU-019 CA-02 concurrencia: dos correcciones simultáneas conservan ambos cambios en el historial sin perder ninguno', async () => {
+  const repo = crearRepositorioAsistenciaEnMemoria();
+  const servicio = crearServicioAsistencia(repo);
+  const t0 = new Date('2026-12-20T14:05:00Z');
+  const t1 = new Date('2026-12-20T14:15:00Z');
+  const t2 = new Date('2026-12-20T14:15:01Z');
+
+  await servicio.marcarAsistencia(ID_CAPACITADOR_A, ID_SESION_1, ID_INSC_A, 'AUSENTE', t0);
+
+  // Dos correcciones disparadas concurrentemente desde el mismo estado inicial AUSENTE
+  await Promise.all([
+    servicio.marcarAsistencia(ID_CAPACITADOR_A, ID_SESION_1, ID_INSC_A, 'PRESENTE', t1),
+    servicio.marcarAsistencia(ID_CAPACITADOR_A, ID_SESION_1, ID_INSC_A, 'JUSTIFICADO', t2),
+  ]);
+
+  const final = await repo.buscarInscripcionPorId(ID_INSC_A);
+  assert.equal(final.asistencia.historial.length, 2);
+  const estadosNuevos = final.asistencia.historial.map(h => h.estadoNuevo).sort();
+  assert.deepEqual(estadosNuevos, ['JUSTIFICADO', 'PRESENTE']);
+});
+
+test('HU-019 adaptador Prisma: filtra solo lo mío en CA-04, anexa historial con push atómico y aviso declara asistencia', async () => {
+  const origColabFindUnique = prisma.colaborador.findUnique;
+  const origInscFindMany = prisma.inscripcionSesion.findMany;
+  const origAsisUpsert = prisma.asistenciaSesion.upsert;
+
+  let whereColab = null;
+  let whereInsc = null;
+  let argsUpsert = null;
+
+  prisma.colaborador.findUnique = async args => {
+    whereColab = args.where;
+    return args.where.userId === ID_COLAB_USER_A ? { id: 'col-ana-real' } : null;
+  };
+  prisma.inscripcionSesion.findMany = async args => {
+    whereInsc = args.where;
+    return [
+      {
+        id: ID_INSC_A,
+        sesionId: ID_SESION_1,
+        sesion: {
+          inicio: new Date('2026-12-20T14:00:00Z'),
+          fin: new Date('2026-12-20T16:00:00Z'),
+          modalidad: 'VIRTUAL',
+          estado: 'PROGRAMADA',
+          capacitacion: { titulo: 'Seguridad' },
+        },
+        asistencia: { estado: 'PRESENTE', registradoEn: new Date('2026-12-20T14:05:00Z') },
+      },
+    ];
+  };
+  prisma.asistenciaSesion.upsert = async args => {
+    argsUpsert = args;
+    return {
+      id: 'asis-real-1',
+      inscripcionId: args.where.inscripcionId,
+      estado: args.update.estado,
+      registradoPorId: args.update.registradoPorId,
+      registradoEn: args.update.registradoEn,
+      historial: args.update.historial?.push ? [args.update.historial.push] : [],
+    };
+  };
+
+  try {
+    const repoPrisma = crearRepositorioAsistenciaPrisma();
+
+    // 1. CA-04 filtro estricto por usuarioId -> colaboradorId
+    const mia = await repoPrisma.listarAsistenciaPorUsuario(ID_COLAB_USER_A);
+    assert.deepEqual(whereColab, { userId: ID_COLAB_USER_A });
+    assert.deepEqual(whereInsc, { colaboradorId: 'col-ana-real', estado: 'ACTIVA' });
+    assert.equal(mia.length, 1);
+    assert.equal(mia[0].estadoAsistencia, 'PRESENTE');
+
+    // 2. CA-02 push atómico de historial al corregir
+    const cambio = {
+      fecha: new Date('2026-12-20T14:20:00Z'),
+      registradoPorId: ID_CAPACITADOR_A,
+      estadoAnterior: 'AUSENTE',
+      estadoNuevo: 'PRESENTE',
+    };
+    const guardada = await repoPrisma.guardarAsistencia({
+      inscripcionId: ID_INSC_A,
+      estado: 'PRESENTE',
+      registradoPorId: ID_CAPACITADOR_A,
+      registradoEn: cambio.fecha,
+      cambio,
+    });
+    assert.deepEqual(argsUpsert.update.historial, { push: cambio });
+    assert.equal(guardada.historial.length, 1);
+
+    // 3. Aviso de privacidad declara asistencia y capacitadores
+    const textoAviso = JSON.stringify(AVISO.secciones);
+    assert.match(textoAviso, /asistencia/i);
+    assert.match(textoAviso, /capacitadores/i);
+  } finally {
+    prisma.colaborador.findUnique = origColabFindUnique;
+    prisma.inscripcionSesion.findMany = origInscFindMany;
+    prisma.asistenciaSesion.upsert = origAsisUpsert;
+  }
 });

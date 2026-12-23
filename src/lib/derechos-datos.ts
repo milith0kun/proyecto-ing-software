@@ -96,6 +96,15 @@ export interface ExpedienteUsuarioDatos {
     version: string;
     aceptadoEn: Date;
   }>;
+  inscripcionesSesion?: Array<{
+    id: string;
+    sesionId: string;
+    capacitacionTitulo: string;
+    inicio: Date;
+    estadoInscripcion: string;
+    estadoAsistencia: string | null;
+    asistenciaRegistradaEn: Date | null;
+  }>;
   solicitudesDerechos: SolicitudDerechosRegistro[];
 }
 
@@ -200,6 +209,7 @@ export function crearServicioDerechosDatos(repositorio: RepositorioDerechosDatos
         progresos: expediente.progresos,
         intentosMicrotest: expediente.intentosMicrotest,
         aceptacionesAviso: expediente.aceptacionesAviso,
+        inscripcionesSesion: expediente.inscripcionesSesion ?? [],
         solicitudesDerechos: expediente.solicitudesDerechos,
       };
     },

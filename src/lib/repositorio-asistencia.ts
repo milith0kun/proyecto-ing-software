@@ -77,7 +77,7 @@ export function crearRepositorioAsistenciaPrisma(): RepositorioAsistencia {
       };
     },
 
-    async guardarAsistencia({ inscripcionId, estado, registradoPorId, registradoEn, historial }) {
+    async guardarAsistencia({ inscripcionId, estado, registradoPorId, registradoEn, cambio }) {
       const guardada = await prisma.asistenciaSesion.upsert({
         where: { inscripcionId },
         create: {
@@ -85,13 +85,13 @@ export function crearRepositorioAsistenciaPrisma(): RepositorioAsistencia {
           estado,
           registradoPorId,
           registradoEn,
-          historial,
+          historial: cambio ? [cambio] : [],
         },
         update: {
           estado,
           registradoPorId,
           registradoEn,
-          historial,
+          ...(cambio ? { historial: { push: cambio } } : {}),
         },
       });
       return mapearAsistencia(guardada)!;

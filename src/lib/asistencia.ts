@@ -96,7 +96,7 @@ export interface RepositorioAsistencia {
     estado: EstadoAsistencia;
     registradoPorId: string;
     registradoEn: Date;
-    historial: CambioAsistenciaRegistro[];
+    cambio?: CambioAsistenciaRegistro;
   }): Promise<AsistenciaRegistro>;
   listarInscritosConAsistencia(sesionId: string): Promise<InscritoAsistenciaInfo[]>;
   listarAsistenciaPorUsuario(usuarioId: string): Promise<MiAsistenciaItem[]>;
@@ -221,24 +221,23 @@ export function crearServicioAsistencia(repositorio: RepositorioAsistencia) {
       }
 
       const existente = inscripcion.asistencia;
-      const historial = existente ? [...existente.historial] : [];
-
-      // CA-02: si cambia un valor previo, conservar el anterior en el historial con fecha y autor
-      if (existente && existente.estado !== estado) {
-        historial.push({
-          fecha: ahora,
-          registradoPorId: capacitadorId,
-          estadoAnterior: existente.estado,
-          estadoNuevo: estado,
-        });
-      }
+      // CA-02: si cambia un valor previo, enviar solo el delta para anexarlo atómicamente (push)
+      const cambio: CambioAsistenciaRegistro | undefined =
+        existente && existente.estado !== estado
+          ? {
+              fecha: ahora,
+              registradoPorId: capacitadorId,
+              estadoAnterior: existente.estado,
+              estadoNuevo: estado,
+            }
+          : undefined;
 
       return repositorio.guardarAsistencia({
         inscripcionId,
         estado: estado as EstadoAsistencia,
         registradoPorId: capacitadorId,
         registradoEn: ahora,
-        historial,
+        cambio,
       });
     },
 

@@ -7,12 +7,12 @@ const valorDe = (valor: string | undefined, porDefecto = 'Pendiente de definir p
 
 // Borrador: titular, contacto, plazos y revisión legal dependen de la decisión D4 del Product Owner.
 export const AVISO = {
-  version: '1.1-borrador',
+  version: '1.2-borrador',
   fecha: '22 de diciembre de 2026',
   secciones: [
-    { titulo: 'Datos que tratamos', texto: 'Tu nombre, correo, puesto, avance en las capacitaciones y tus intentos de microtest.' },
-    { titulo: 'Para qué', texto: 'Darte acceso, registrar tu inducción y capacitación y acreditar lo que completaste.' },
-    { titulo: 'Quién accede', texto: 'Tú y los administradores de CGB Academy.' },
+    { titulo: 'Datos que tratamos', texto: 'Tu nombre, correo, puesto, avance en las capacitaciones, intentos de microtest, inscripciones y asistencia a sesiones.' },
+    { titulo: 'Para qué', texto: 'Darte acceso, registrar tu inducción y capacitación, controlar tu asistencia y acreditar lo que completaste.' },
+    { titulo: 'Quién accede', texto: 'Tú, los administradores de CGB Academy y los capacitadores asignados a tus sesiones (solo para la nómina y asistencia de sus sesiones).' },
     { titulo: 'Cuánto tiempo', texto: valorDe(process.env.AVISO_PLAZO_CONSERVACION, 'Mientras dure tu vínculo con CGB Academy y 12 meses más (plazo provisional).') },
     { titulo: 'Tus derechos', texto: 'Puedes pedir acceso, rectificación, cancelación u oposición (Ley N.º 29733). Por ahora, solicítalo a tu administrador.' },
     { titulo: 'Titular', texto: valorDe(process.env.AVISO_TITULAR) },
