@@ -96,6 +96,13 @@ export interface ExpedienteUsuarioDatos {
     version: string;
     aceptadoEn: Date;
   }>;
+  inscripcionesSesion?: Array<{
+    id: string;
+    sesionId: string;
+    capacitacionTitulo: string;
+    inicio: Date;
+    estadoInscripcion: string;
+  }>;
   solicitudesDerechos: SolicitudDerechosRegistro[];
 }
 
@@ -200,6 +207,7 @@ export function crearServicioDerechosDatos(repositorio: RepositorioDerechosDatos
         progresos: expediente.progresos,
         intentosMicrotest: expediente.intentosMicrotest,
         aceptacionesAviso: expediente.aceptacionesAviso,
+        inscripcionesSesion: expediente.inscripcionesSesion ?? [],
         solicitudesDerechos: expediente.solicitudesDerechos,
       };
     },
@@ -285,9 +293,9 @@ export function crearServicioDerechosDatos(repositorio: RepositorioDerechosDatos
 
       const motivoResolucion =
         typeof entrada.motivoResolucion === 'string' ? entrada.motivoResolucion.trim() : '';
-      if (motivoResolucion.length < MIN_MOTIVO || motivoResolucion.length > MAX_DETALLE_SOLICITUD) {
+      if (motivoResolucion.length < MIN_MOTIVO || motivoResolucion.length > MAX_MOTIVO) {
         throw new ErrorDerechosDatos(
-          `El motivo de resolución debe tener entre ${MIN_MOTIVO} y ${MAX_DETALLE_SOLICITUD} caracteres.`,
+          `El motivo de resolución debe tener entre ${MIN_MOTIVO} y ${MAX_MOTIVO} caracteres.`,
           'DATOS_INVALIDOS',
           400,
         );

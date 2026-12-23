@@ -66,6 +66,20 @@ export function crearRepositorioDerechosDatosPrisma(): RepositorioDerechosDatos 
               anonimizadoEn: true,
               puesto: { select: { nombre: true } },
               rutaOnboarding: { select: { titulo: true, nombre: true } },
+              inscripcionesSesion: {
+                select: {
+                  id: true,
+                  sesionId: true,
+                  estado: true,
+                  sesion: {
+                    select: {
+                      inicio: true,
+                      capacitacion: { select: { titulo: true } },
+                    },
+                  },
+                },
+                orderBy: { createdAt: 'desc' },
+              },
             },
           },
           progresos: {
@@ -150,6 +164,13 @@ export function crearRepositorioDerechosDatosPrisma(): RepositorioDerechosDatos 
           enviadoEn: i.enviadoEn,
         })),
         aceptacionesAviso: usuario.aceptacionesAviso,
+        inscripcionesSesion: (usuario.colaborador?.inscripcionesSesion ?? []).map(insc => ({
+          id: insc.id,
+          sesionId: insc.sesionId,
+          capacitacionTitulo: insc.sesion.capacitacion.titulo,
+          inicio: insc.sesion.inicio,
+          estadoInscripcion: insc.estado,
+        })),
         solicitudesDerechos: usuario.solicitudesDatos,
       };
     },
@@ -308,6 +329,7 @@ export function crearRepositorioDerechosDatosPrisma(): RepositorioDerechosDatos 
             email: emailAnonimo,
             estado: 'ANONIMIZADO',
             anonimizadoEn,
+            motivoBaja: '[Anonimizado]',
             tokenActivacion: null,
             tokenExpiraEn: null,
           },
@@ -325,6 +347,13 @@ export function crearRepositorioDerechosDatosPrisma(): RepositorioDerechosDatos 
               email: emailAnonimo,
               activo: false,
               passwordHash: null,
+            },
+          });
+          await tx.solicitudDerechos.updateMany({
+            where: { usuarioId: col.userId },
+            data: {
+              detalle: '[Anonimizado]',
+              motivoResolucion: '[Anonimizado]',
             },
           });
           await tx.sesion.deleteMany({

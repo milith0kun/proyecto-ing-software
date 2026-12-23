@@ -113,7 +113,9 @@ export default function PaginaReportes() {
   function fechaLegible(valor: string | null) {
     if (!valor) return 'Sin registro';
     const fecha = new Date(valor);
-    return Number.isNaN(fecha.getTime()) ? 'Sin registro' : fecha.toLocaleDateString('es-PE');
+    return Number.isNaN(fecha.getTime())
+      ? 'Sin registro'
+      : fecha.toLocaleDateString('es-PE', { timeZone: 'America/Lima' });
   }
 
   useEffect(() => {
