@@ -53,7 +53,7 @@ Se compiló y levantó la aplicación de producción (`npm run build` + `npx nex
 
 1. `npx prisma generate` y `npx tsc --noEmit` → `0` errores.
 2. `npm run lint` → `0` errores y `0` advertencias.
-3. `npm test` → **259/259 pruebas pasando** (`0` fallos).
+3. `npm test` → **266/266 pruebas pasando** (`0` fallos).
 4. `$env:AUTH_SECRET=""; npm run build` → compilación de producción exitosa (`EXIT 0`).
 5. `db push` en MongoDB Atlas → ejecutado y verificado (`sesiones_capacitacion_capacitadorId_inicio_idx` e `inscripciones_sesion`).
 6. **Uso de IA (`GC-17`):** Se empleó Antigravity bajo supervisión del autor (Alex Carpio) para ajustar el espaciado responsivo de las tablas de `HU-018` tras inspección visual a `360 px` y documentar la verificación E2E contra Atlas.
