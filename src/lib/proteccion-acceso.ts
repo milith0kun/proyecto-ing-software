@@ -67,9 +67,9 @@ export function extraerOrigenCliente(
   cabeceras: { xForwardedFor?: string | null; xRealIp?: string | null },
   confiarProxy: boolean,
   ipDirecta?: string | null,
-): string {
+): string | null {
   if (!confiarProxy) {
-    return ipDirecta && ipDirecta.trim() ? normalizarIp(ipDirecta) : 'directo';
+    return ipDirecta && ipDirecta.trim() ? normalizarIp(ipDirecta) : null;
   }
   if (cabeceras.xForwardedFor) {
     const saltos = cabeceras.xForwardedFor
@@ -86,7 +86,7 @@ export function extraerOrigenCliente(
   if (ipDirecta && ipDirecta.trim()) {
     return normalizarIp(ipDirecta);
   }
-  return 'proxy-sin-ip';
+  return null;
 }
 
 export function verificarBloqueoActivo(estado: EstadoIntentosAcceso | null, ahora: Date): void {

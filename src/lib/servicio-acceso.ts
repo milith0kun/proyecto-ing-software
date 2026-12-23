@@ -1,5 +1,5 @@
 // Capa de servicio de acceso interno (HU-025 / CGB-126): sin HTTP ni Prisma.
-import { createHash, randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import {
   autenticar,
   crearToken,
@@ -10,6 +10,7 @@ import {
 } from '@/lib/autenticacion';
 import {
   calcularSiguienteFallo,
+  ErrorDemasiadosIntentos,
   MENSAJE_CREDENCIALES_INVALIDAS,
   normalizarCorreoIntento,
   resolverPoliticaIntentos,
@@ -18,7 +19,6 @@ import {
 } from '@/lib/proteccion-acceso';
 import {
   repositorioAccesoPrisma,
-  type RegistroIntentoAcceso,
   type RepositorioAcceso,
 } from '@/lib/repositorio-acceso';
 
@@ -37,26 +37,32 @@ export interface DependenciasServicioAcceso {
   generarId?: () => string;
 }
 
-export function derivarClaveIntento(correoNormalizado: string, origenCliente: string): string {
-  return createHash('sha256')
-    .update(`${correoNormalizado}|${origenCliente}`)
+export function derivarClaveIntento(
+  correoNormalizado: string,
+  origenCliente: string | null,
+  secreto: string = obtenerSecretoAuth(),
+): string {
+  const alcance =
+    origenCliente && origenCliente.trim() ? `ip:${origenCliente.trim()}` : 'correo';
+  return createHmac('sha256', secreto)
+    .update(`${correoNormalizado}|${alcance}`)
     .digest('hex');
 }
 
-const MAX_REINTENTOS_CONCURRENCIA = 5;
+const MAX_REINTENTOS_CONCURRENCIA = 128;
 
-async function registrarIntentoFallido(
+// Reserva atómicamente una ranura en la ventana antes de consultar cuentas o verificar bcrypt.
+// Así una ráfaga concurrente de 40 peticiones solo verifica las primeras N contraseñas y rechaza el resto con 429.
+async function reservarIntentoAcceso(
   repositorio: RepositorioAcceso,
   clave: string,
-  inicial: RegistroIntentoAcceso | null,
   ahora: Date,
   politica: PoliticaIntentosAcceso,
 ): Promise<void> {
-  let actual = inicial;
   for (let intento = 0; intento < MAX_REINTENTOS_CONCURRENCIA; intento += 1) {
-    if (intento > 0) {
-      actual = await repositorio.buscarIntentoAcceso(clave);
-    }
+    const actual = await repositorio.buscarIntentoAcceso(clave);
+    verificarBloqueoActivo(actual, ahora);
+
     const siguiente = calcularSiguienteFallo(actual, ahora, politica);
     if (!actual) {
       try {
@@ -67,17 +73,21 @@ async function registrarIntentoFallido(
         throw error;
       }
     }
+
     const { count } = await repositorio.actualizarIntentoAccesoSiNoCambio(
       clave,
       actual.updatedAt,
       siguiente,
+      actual,
     );
     if (count === 1) return;
   }
+
+  throw new ErrorDemasiadosIntentos(Math.ceil(politica.ventanaMs / 1000));
 }
 
 export async function iniciarSesionInterna(
-  entrada: { datos: unknown; origenCliente: string },
+  entrada: { datos: unknown; origenCliente: string | null },
   dependencias: DependenciasServicioAcceso = {},
 ): Promise<{ token: string; destino: string }> {
   const repositorio = dependencias.repositorio ?? repositorioAccesoPrisma;
@@ -93,11 +103,18 @@ export async function iniciarSesionInterna(
       ? (entrada.datos as Record<string, unknown>).correo
       : '';
   const correoNormalizado = normalizarCorreoIntento(correoCrudo);
-  const clave = derivarClaveIntento(correoNormalizado, entrada.origenCliente);
   const politica = resolverPoliticaIntentos(entorno);
 
-  const intentoActual = await repositorio.buscarIntentoAcceso(clave);
-  verificarBloqueoActivo(intentoActual, ahora);
+  // Decisión D5: con IP verificada (TRUST_PROXY=true o socket) aísla por correo + IP (CA-03);
+  // sin IP verificada mantiene activo el límite CA-02 por correo sin inventar un origen falso compartido.
+  const origenVerificado = entrada.origenCliente?.trim() || null;
+  const clave = correoNormalizado
+    ? derivarClaveIntento(correoNormalizado, origenVerificado, secreto)
+    : null;
+
+  if (clave) {
+    await reservarIntentoAcceso(repositorio, clave, ahora, politica);
+  }
 
   let usuario;
   try {
@@ -106,13 +123,12 @@ export async function iniciarSesionInterna(
     );
   } catch (error) {
     if (error instanceof Error && error.message === MENSAJE_CREDENCIALES_INVALIDAS) {
-      await registrarIntentoFallido(repositorio, clave, intentoActual, ahora, politica);
       throw new ErrorCredencialesInvalidas();
     }
     throw error;
   }
 
-  if (intentoActual) {
+  if (clave) {
     await repositorio.reiniciarIntentoAcceso(clave);
   }
 

@@ -31,6 +31,7 @@ export interface RepositorioAcceso {
     clave: string,
     updatedAt: Date | undefined,
     datos: DatosActualizarIntentoAcceso,
+    estadoPrevio?: EstadoIntentosAcceso,
   ): Promise<{ count: number }>;
   reiniciarIntentoAcceso(clave: string): Promise<void>;
 }
@@ -51,7 +52,18 @@ export const repositorioAccesoPrisma: RepositorioAcceso = {
   crearIntentoAcceso(datos) {
     return prisma.intentoAcceso.create({ data: datos });
   },
-  actualizarIntentoAccesoSiNoCambio(clave, updatedAt, datos) {
+  actualizarIntentoAccesoSiNoCambio(clave, updatedAt, datos, estadoPrevio) {
+    if (estadoPrevio) {
+      return prisma.intentoAcceso.updateMany({
+        where: {
+          clave,
+          fallos: estadoPrevio.fallos,
+          ventanaDesde: estadoPrevio.ventanaDesde,
+          bloqueadoHasta: estadoPrevio.bloqueadoHasta,
+        },
+        data: datos,
+      });
+    }
     return prisma.intentoAcceso.updateMany({ where: { clave, updatedAt }, data: datos });
   },
   async reiniciarIntentoAcceso(clave) {

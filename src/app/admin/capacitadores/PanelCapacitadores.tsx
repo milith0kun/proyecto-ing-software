@@ -99,33 +99,33 @@ export default function PanelCapacitadores() {
           ) : null}
 
           {cargando ? (
-            <p>Cargando cuentas internas...</p>
+            <p className="mt-4">Cargando cuentas internas...</p>
           ) : (
-            <div className="tabla-admin tabla-admin--compact">
-              <table>
+            <div className="tabla-admin tabla-admin--compact overflow-x-auto mt-4">
+              <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr>
-                    <th scope="col">Nombre</th>
-                    <th scope="col">Correo</th>
-                    <th scope="col">Estado</th>
-                    <th scope="col">Rol actual</th>
-                    <th scope="col">Acción</th>
+                  <tr className="border-b border-[#D8E2EE]">
+                    <th scope="col" className="py-3 pr-4 font-semibold">Nombre</th>
+                    <th scope="col" className="py-3 pr-4 font-semibold">Correo</th>
+                    <th scope="col" className="py-3 pr-4 font-semibold">Estado</th>
+                    <th scope="col" className="py-3 pr-4 font-semibold">Rol actual</th>
+                    <th scope="col" className="py-3 font-semibold">Acción</th>
                   </tr>
                 </thead>
                 <tbody>
                   {cuentas.length === 0 ? (
                     <tr>
-                      <td colSpan={5}>No hay cuentas registradas disponibles.</td>
+                      <td colSpan={5} className="py-4">No hay cuentas registradas disponibles.</td>
                     </tr>
                   ) : (
                     cuentas.map((cuenta) => {
                       const esCap = cuenta.role === 'CAPACITADOR';
                       const ocupada = actualizandoId === cuenta.id;
                       return (
-                        <tr key={cuenta.id}>
-                          <td>{cuenta.name || 'Sin nombre'}</td>
-                          <td>{cuenta.email}</td>
-                          <td>
+                        <tr key={cuenta.id} className="border-b border-[#EEF2F7] last:border-b-0">
+                          <td className="py-3 pr-4 align-middle font-medium">{cuenta.name || 'Sin nombre'}</td>
+                          <td className="py-3 pr-4 align-middle break-all sm:break-normal">{cuenta.email}</td>
+                          <td className="py-3 pr-4 align-middle">
                             <span
                               className={
                                 cuenta.activo
@@ -136,8 +136,8 @@ export default function PanelCapacitadores() {
                               {cuenta.activo ? 'Activa' : 'Inactiva'}
                             </span>
                           </td>
-                          <td>{esCap ? 'Capacitador' : 'Colaborador'}</td>
-                          <td>
+                          <td className="py-3 pr-4 align-middle">{esCap ? 'Capacitador' : 'Colaborador'}</td>
+                          <td className="py-3 align-middle">
                             {cuenta.activo ? (
                               <button
                                 type="button"
