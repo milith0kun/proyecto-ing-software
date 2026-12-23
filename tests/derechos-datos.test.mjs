@@ -694,10 +694,12 @@ test('HU-024 adaptador Prisma: exporta inscripciones, borra sesiones al dar de b
   try {
     const repo = crearRepositorioDerechosDatosPrisma();
 
-    // 1. CA-01: exportación incluye inscripcionesSesion (HU-017)
+    // 1. CA-01: exportación incluye inscripcionesSesion (HU-017) en adaptador y servicio
     const exp = await repo.obtenerExpedienteUsuario('507f1f77bcf86cd799439011');
     assert.equal(exp.inscripcionesSesion.length, 1);
     assert.equal(exp.inscripcionesSesion[0].capacitacionTitulo, 'Seguridad');
+    const misDatos = await crearServicioDerechosDatos(repo).obtenerMisDatos('507f1f77bcf86cd799439011');
+    assert.equal(misDatos.inscripcionesSesion.length, 1);
 
     // 2. CA-04: baja en adaptador real desactiva User y ejecuta deleteMany de sesiones
     prisma.$transaction = async fn => fn(crearTx('ACTIVO'));
