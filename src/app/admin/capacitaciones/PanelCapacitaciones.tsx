@@ -263,6 +263,7 @@ export default function PanelCapacitaciones() {
           <Link href="/admin/sesiones" className="boton-secundario">Sesiones</Link>
           <Link href="/admin/capacitadores" className="boton-secundario">Capacitadores</Link>
           <Link href="/admin/derechos-datos" className="boton-secundario">Derechos y bajas</Link>
+          <Link href="/admin/reportes" className="boton-secundario">Reportes</Link>
         </div>
       </CabeceraAdminCgb>
 

@@ -71,18 +71,17 @@ function fechaIso(valor: Date | string | null | undefined) {
   return Number.isNaN(fecha.getTime()) ? null : fecha.toISOString();
 }
 
+function limiteLima(dia: string, inicio: boolean) {
+  const hora = inicio ? '00:00:00.000' : '23:59:59.999';
+  return new Date(`${dia}T${hora}-05:00`);
+}
+
 function dentroDeFechas(valor: Date | string | null | undefined, filtros: FiltrosReporte) {
   if (!valor || (!filtros.desde && !filtros.hasta)) return false;
   const fecha = valor instanceof Date ? valor : new Date(valor);
   if (Number.isNaN(fecha.getTime())) return false;
-  if (filtros.desde) {
-    const desde = new Date(`${filtros.desde}T00:00:00.000Z`);
-    if (fecha < desde) return false;
-  }
-  if (filtros.hasta) {
-    const hasta = new Date(`${filtros.hasta}T23:59:59.999Z`);
-    if (fecha > hasta) return false;
-  }
+  if (filtros.desde && fecha < limiteLima(filtros.desde, true)) return false;
+  if (filtros.hasta && fecha > limiteLima(filtros.hasta, false)) return false;
   return true;
 }
 
@@ -111,13 +110,21 @@ export function calcularMetricasReporte(registros: RegistroColaboradorReporte[],
     const pasos = (registro.rutaOnboarding?.pasos ?? []).filter((paso) => paso.obligatorio);
     const progresos = registro.user?.progresos ?? [];
     const intentos = registro.user?.intentosEvaluacion ?? [];
+    const hayPeriodo = !!(filtros.desde || filtros.hasta);
+
+    const progresosPeriodo = hayPeriodo
+      ? progresos.filter((item) => dentroDeFechas(item.completadaEn, filtros))
+      : progresos;
+    const intentosPeriodo = hayPeriodo
+      ? intentos.filter((item) => dentroDeFechas(item.enviadoEn, filtros))
+      : intentos;
 
     const capacitaciones: CapacitacionReporte[] = pasos
       .slice()
       .sort((a, b) => a.orden - b.orden)
       .map((paso) => {
-        const progreso = progresos.find((item) => item.capacitacionId === paso.capacitacion.id);
-        const intentosCapacitacion = intentos.filter((item) => item.evaluacion?.capacitacion?.id === paso.capacitacion.id);
+        const progreso = progresosPeriodo.find((item) => item.capacitacionId === paso.capacitacion.id);
+        const intentosCapacitacion = intentosPeriodo.filter((item) => item.evaluacion?.capacitacion?.id === paso.capacitacion.id);
         const ultimoIntento = intentosCapacitacion
           .slice()
           .sort((a, b) => (fechaIso(b.enviadoEn) ?? '').localeCompare(fechaIso(a.enviadoEn) ?? ''))[0];

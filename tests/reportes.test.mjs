@@ -247,12 +247,42 @@ test('HU-015 CA-02 límite: actividad en el primer y último instante del rango 
     user: { progresos: [{ capacitacionId: 'cap-1', estado: 'COMPLETADA', completadaEn: new Date(fecha) }], intentosEvaluacion: [] },
   });
   const filtros = { desde: '2026-12-10', hasta: '2026-12-10' };
-  assert.equal(agregarFiltrosReporte([conCompletada('2026-12-10T00:00:00.000Z')], filtros).length, 1);
-  assert.equal(agregarFiltrosReporte([conCompletada('2026-12-10T23:59:59.999Z')], filtros).length, 1);
-  assert.equal(agregarFiltrosReporte([conCompletada('2026-12-09T23:59:59.999Z')], filtros).length, 0);
-  assert.equal(agregarFiltrosReporte([conCompletada('2026-12-11T00:00:00.000Z')], filtros).length, 0);
+  assert.equal(agregarFiltrosReporte([conCompletada('2026-12-10T05:00:00.000Z')], filtros).length, 1);
+  assert.equal(agregarFiltrosReporte([conCompletada('2026-12-11T04:59:59.999Z')], filtros).length, 1);
+  assert.equal(agregarFiltrosReporte([conCompletada('2026-12-10T04:59:59.999Z')], filtros).length, 0);
+  assert.equal(agregarFiltrosReporte([conCompletada('2026-12-11T05:00:00.000Z')], filtros).length, 0);
 });
 
-test('HU-015 CA-02 límite: un rango de un solo día (desde igual a hasta) es válido', () => {
+test('HU-015 CA-02: las métricas se recalculan dentro del periodo seleccionado', () => {
+  const reporte = calcularMetricasReporte(colaboradores, { desde: '2026-12-10', hasta: '2026-12-10' });
+  assert.equal(reporte.kpis.tasaFinalizacion, 50);
+  assert.equal(reporte.kpis.promedioNotas, 80);
+  assert.equal(reporte.colaboradores[0].progreso, 50);
+  assert.equal(reporte.colaboradores[0].promedioNotas, 80);
+});
+
+test('HU-015 CA-02: no cuenta como completada una finalización fuera del periodo', () => {
+  const registro = {
+    ...colaboradores[0],
+    user: {
+      progresos: [{ capacitacionId: 'cap-1', estado: 'COMPLETADA', completadaEn: new Date('2026-11-20T10:00:00Z') }],
+      intentosEvaluacion: [{ evaluacion: { capacitacion: { id: 'cap-1', titulo: 'Bioseguridad' } }, puntaje: 80, enviadoEn: new Date('2026-12-10T11:00:00Z') }],
+    },
+  };
+  const reporte = calcularMetricasReporte([registro], { desde: '2026-12-10', hasta: '2026-12-10' });
+  assert.equal(reporte.kpis.tasaFinalizacion, 0);
+  assert.equal(reporte.colaboradores[0].progreso, 0);
+  assert.equal(reporte.kpis.promedioNotas, 80);
+});
+
+test('HU-015 CA-02 Lima: una actividad a las 20:00 sí pertenece al día Lima', () => {
+  const registro = { ...colaboradores[0], user: {
+    progresos: [{ capacitacionId: 'cap-1', estado: 'COMPLETADA', completadaEn: new Date('2026-12-11T01:00:00.000Z') }],
+    intentosEvaluacion: [],
+  } };
+  assert.deepEqual(agregarFiltrosReporte([registro], { desde: '2026-12-10', hasta: '2026-12-10' }).map(item => item.nombre), ['Ana Torres']);
+});
+
+test('HU-015 CA-02: un rango de un solo día (desde igual a hasta) es válido', () => {
   assert.equal(validarFiltrosReporte({ desde: '2026-12-10', hasta: '2026-12-10' }), null);
 });
