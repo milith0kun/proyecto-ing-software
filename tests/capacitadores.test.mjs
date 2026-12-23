@@ -723,17 +723,25 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
 
     const origSesion = prisma.sesion.findUnique;
     const origUserFind = prisma.user.findUnique;
+    const origUserUpdateMany = prisma.user.updateMany;
+    const origTransaction = prisma.$transaction;
     const origCapSesionFind = prisma.sesionCapacitacion.findUnique;
     const origCapSesionMany = prisma.sesionCapacitacion.findMany;
     const origCapSesionUpdate = prisma.sesionCapacitacion.updateMany;
     const origInscripcionMany = prisma.inscripcionSesion.findMany;
+    let llamadasTransaction = 0;
     try {
+      prisma.$transaction = async (fn) => {
+        llamadasTransaction += 1;
+        return fn(prisma);
+      };
       prisma.sesion.findUnique = async () => ({
         usuarioId: admin.id,
         expiraEn: new Date(Date.now() + 60_000),
         usuario: admin,
       });
       prisma.user.findUnique = async ({ where }) => cuentas.get(where.id) ?? null;
+      prisma.user.updateMany = async () => ({ count: 1 });
 
       const sesionId = '507f1f77bcf86cd799439088';
       const leidoEn = new Date('2026-12-22T15:00:00.000Z');
@@ -782,6 +790,42 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
         { repositorio: repositorioCapacitadoresPrisma },
       );
       assert.equal(resConcurrente.status, 409);
+      assert.ok(llamadasTransaction >= 1);
+
+      // Si el bloqueo transaccional sobre User devuelve count === 0 (cuenta dejó de ser CAPACITADOR activa en paralelo) -> 400
+      prisma.user.updateMany = async () => ({ count: 0 });
+      const resBloqueoUserCero = await manejarDesignarSesionHttp(
+        crearReq(`http://localhost:3000/api/capacitadores/sesiones/${sesionId}`, {
+          method: 'PUT',
+          token: tokenAdmin,
+          body: { capacitadorId: marco.id },
+        }),
+        sesionId,
+        { repositorio: repositorioCapacitadoresPrisma },
+      );
+      assert.equal(resBloqueoUserCero.status, 400);
+      prisma.user.updateMany = async () => ({ count: 1 });
+
+      // Si MongoDB aborta la transacción por conflicto de escritura (P2034) -> responde 409 (no 503)
+      prisma.$transaction = async () => {
+        throw Object.assign(new Error('Transaction failed due to a write conflict'), {
+          code: 'P2034',
+        });
+      };
+      const resP2034 = await manejarDesignarSesionHttp(
+        crearReq(`http://localhost:3000/api/capacitadores/sesiones/${sesionId}`, {
+          method: 'PUT',
+          token: tokenAdmin,
+          body: { capacitadorId: marco.id },
+        }),
+        sesionId,
+        { repositorio: repositorioCapacitadoresPrisma },
+      );
+      assert.equal(resP2034.status, 409);
+      prisma.$transaction = async (fn) => {
+        llamadasTransaction += 1;
+        return fn(prisma);
+      };
 
       // Con count === 1 persiste y devuelve el responsable asignado (200)
       prisma.sesionCapacitacion.updateMany = async ({ where, data }) => {
@@ -818,9 +862,12 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
       const datosOk = await resOk.json();
       assert.equal(datosOk.sesion.capacitadorId, marco.id);
       assert.equal(datosOk.sesion.capacitadorNombre, marco.name);
+      assert.ok(llamadasTransaction >= 3);
     } finally {
       prisma.sesion.findUnique = origSesion;
       prisma.user.findUnique = origUserFind;
+      prisma.user.updateMany = origUserUpdateMany;
+      prisma.$transaction = origTransaction;
       prisma.sesionCapacitacion.findUnique = origCapSesionFind;
       prisma.sesionCapacitacion.findMany = origCapSesionMany;
       prisma.sesionCapacitacion.updateMany = origCapSesionUpdate;
@@ -1454,6 +1501,7 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
       // Prueba directa contra crearRepositorioDerechosDatosPrisma().desactivarColaborador (detecta mutación en repositorio-derechos-datos.ts)
       const origTxBaja = prisma.$transaction;
       let userDataBaja = null;
+      let userRevocacionCapacitador = null;
       let sesionWhereBaja = null;
       try {
         prisma.$transaction = async (fn) =>
@@ -1484,6 +1532,10 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
                 userDataBaja = data;
                 return {};
               },
+              updateMany: async ({ where, data }) => {
+                userRevocacionCapacitador = { where, data };
+                return { count: 1 };
+              },
             },
             sesionCapacitacion: {
               updateMany: async ({ where }) => {
@@ -1502,7 +1554,11 @@ test('HU-018 (CGB-91): Registrar capacitadores con cuenta y asignarlos a sesione
           desactivadoEn: instanteBaja,
         });
         assert.equal(colBaja?.estado, 'DESACTIVADO');
-        assert.deepEqual(userDataBaja, { activo: false, role: 'COLABORADOR' });
+        assert.deepEqual(userDataBaja, { activo: false });
+        assert.deepEqual(userRevocacionCapacitador, {
+          where: { id: '507f1f77bcf86cd799439023', role: 'CAPACITADOR' },
+          data: { role: 'COLABORADOR' },
+        });
         assert.equal(sesionWhereBaja?.capacitadorId, '507f1f77bcf86cd799439023');
         assert.equal(sesionWhereBaja?.fin?.gt?.getTime(), instanteBaja.getTime());
       } finally {
