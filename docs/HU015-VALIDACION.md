@@ -16,7 +16,7 @@ Rama `feature/CGB-71-consultar-reportes-colaboradores`, actualizada desde `origi
 | Criterio | Evidencia técnica | Estado |
 |---|---|---|
 | CA-01 KPIs | `tests/reportes.test.mjs:103-109`, cálculo en `src/lib/reportes.ts` y KPI en `/admin/reportes` | Comprobado en pruebas e interfaz; falta datos reales |
-| CA-02 Filtros | `tests/reportes.test.mjs:111-120`, consulta `?areaId`, `?puestoId`, `?desde` y `?hasta` | Comprobado con dobles; falta Atlas |
+| CA-02 Filtros | `tests/reportes.test.mjs`, consulta `?areaId`, `?puestoId`, `?desde` y `?hasta` | Comprobado: periodo, fronteras Lima y métricas recalculadas; falta Atlas |
 | CA-03 Expediente | `tests/reportes.test.mjs:122-129`, modal en `src/app/admin/reportes/page.tsx` | Comprobado en pruebas e interfaz; falta recorrido manual |
 | CA-04 CSV | `tests/reportes.test.mjs:131-137`, `generarCsvReporte` y `formato=csv` | Comprobado con descarga simulada por HTTP; falta descarga en navegador |
 
@@ -52,7 +52,7 @@ La decisión por capas y la trazabilidad están en `docs/HU015-DISENO-Y-TRAZABIL
 La última ejecución se registró el 22 de diciembre de 2026 sobre el SHA final de la rama:
 
 - `npm ci`: instalación limpia completada.
-- `npm test`: 200 pruebas aprobadas, 0 fallos.
+- `npm test`: 273 pruebas aprobadas, 0 fallos.
 - `npm run lint`: aprobado sin errores ni advertencias.
 - `npm run build`: compilación y TypeScript aprobados; `/admin/reportes` y `/api/reportes/metres` generados.
 
@@ -70,3 +70,14 @@ No se afirma aceptación manual ni E2E automatizado. Antes de aprobar se requier
 ## Uso de IA
 
 GitHub Copilot propuso la separación por capas, los cálculos, filtros, CSV, pruebas y documentación. Se revisaron los archivos modificados y se validaron con npm test, lint y build. No se afirma revisión humana ni aprobación externa.
+
+## Cambios recientes
+
+- El periodo seleccionado recalcula tasa, progreso individual, promedio de notas y actividad incluida.
+- Los límites del periodo usan Lima UTC-5: inicio 00:00 y fin 23:59:59.999.
+- `/admin/reportes` quedó enlazada desde el panel administrativo de capacitaciones.
+
+## Notas de Pruebas Históricas
+
+- Estado histórico al corte: las finalizaciones anteriores al periodo se conservan como completadas al final de `hasta`.
+- Promedio por periodo: notas enviadas fuera de `desde`–`hasta` quedan excluidas.
