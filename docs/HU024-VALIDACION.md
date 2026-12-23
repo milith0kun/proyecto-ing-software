@@ -20,15 +20,27 @@ Atiende el riesgo ético-legal **R15** (Ley N.º 29733 — derechos de acceso, r
 
 - **Decisión D8 (22/12/2026 en Jira `CGB-121`):** la anonimización es **manual**, ejecutada por un administrador tras solicitud documentada; no hay tareas programadas automáticas en este incremento.
 - **Decisión D4 (plazo de conservación):** parametrizado vía `PLAZO_CONSERVACION_DIAS` con valor por defecto **`365` días** (vínculo + 12 meses, coherente con el aviso de privacidad de `HU-023` y las decisiones registradas en `CGB-116` y `CGB-121`).
-- **Base de datos compartida (Atlas):** no se ejecutó `prisma db push` desde esta rama; tras fusionar a `main`, quien administre Atlas aplicará el esquema (`SolicitudDerechos` e índices, más campos opcionales `desactivadoEn`, `motivoBaja`, `anonimizadoEn` en `Colaborador`). La transacción Prisma de baja (`tx.sesion.deleteMany`) se verificó con repositorio en memoria y no contra Atlas en vivo.
+- **Base de datos compartida (Atlas) y prueba real de baja (`22/12/2026 21:17 America/Lima`):** tras el `prisma db push` ejecutado al fusionar el PR #37 (`608392a`), se ejecutó la transacción real `crearRepositorioDerechosDatosPrisma().desactivarColaborador(...)` contra MongoDB Atlas con un usuario, colaborador, solicitud en `solicitudes_derechos` y 2 sesiones temporales activas en `sesiones`:
+  - `sesionesAntes`: `2` → `sesionesDespues`: **`0`** (`tx.sesion.deleteMany` eliminó las sesiones activas realmente dentro de `prisma.$transaction`).
+  - `userActivoDespues`: **`false`**, `colaboradorEstadoDespues`: **`DESACTIVADO`**, `desactivadoEnRegistrado`: **`true`**.
+  - `solicitudesConservadas`: **`1`** (constancia histórica preservada en `solicitudes_derechos`).
+  - Limpieza inmediata verificada: todos los registros temporales fueron eliminados (`LIMPIEZA_ATLAS_RESIDUAL=0`).
+
+## Evidencia visual en navegador (`docs/evidencias-hu024/`)
+
+Verificación manual en Google Chrome contra el servidor local conectado a MongoDB Atlas (`22/12/2026`):
+
+1. **«Mis datos y solicitudes» en escritorio (`RNF-002`, `RNF-008`):** [01-mis-datos-escritorio.png](evidencias-hu024/01-mis-datos-escritorio.png) — muestra datos propios, aceptación de aviso (`1`), botón *Descargar mis datos (JSON)*, textos 100 % en español y paleta oficial CGB Academy.
+2. **«Mis datos y solicitudes» en vista móvil `390×844` (`RNF-001`):** [02-mis-datos-movil.png](evidencias-hu024/02-mis-datos-movil.png) — tarjetas, botón y resumen adaptados sin desbordamiento horizontal *(observación menor: en el encabezado móvil el botón «Volver a mi espacio» roza ligeramente la marca `CGB Academy`)*.
+3. **Panel admin «Solicitudes de derechos y bajas» (`RNF-002`, `RNF-008`, D4):** [03-admin-derechos-datos.png](evidencias-hu024/03-admin-derechos-datos.png) — muestra plazo vigente de **365 días**, filtro de Solicitudes ARCO y sección de Bajas y anonimización.
 
 ## Requisitos No Funcionales (RNF) comprobados por ID
 
-- **RNF-001 (Responsive):** vistas `/colaborador/mis-datos` y `/admin/derechos-datos` construidas con layout adaptativo (`grid` / `flex-wrap`) y compiladas en `npm run build`. *(Captura visual en navegador contra Atlas pendiente hasta `db push` de `solicitudes_derechos`.)*
-- **RNF-002 (Español):** etiquetas, alertas `role="alert"`/`role="status"`, opciones de formulario y mensajes de `ErrorDerechosDatos` 100 % en español.
+- **RNF-001 (Responsive):** medido manualmente en navegador (escritorio y móvil `390×844`) en [01-mis-datos-escritorio.png](evidencias-hu024/01-mis-datos-escritorio.png) y [02-mis-datos-movil.png](evidencias-hu024/02-mis-datos-movil.png); contenido y tarjetas sin desbordamiento horizontal.
+- **RNF-002 (Español):** verificado manualmente en [01-mis-datos-escritorio.png](evidencias-hu024/01-mis-datos-escritorio.png) y [03-admin-derechos-datos.png](evidencias-hu024/03-admin-derechos-datos.png) (etiquetas, alertas ARIA, filtros y mensajes `ErrorDerechosDatos` 100 % en español).
 - **RNF-005 (Acceso interno):** todas las rutas exigen `exigirSesionInterna` (con validación de aviso vigente de `HU-023` y verificación `Same-Origin` en mutaciones) y las rutas administrativas exigen rol `ADMINISTRADOR`.
 - **RNF-007 (Minimización y privacidad):** saneamiento explícito sin `passwordHash` ni `tokenActivacion`, aislamiento estricto por sesión y anonimización irreversible (`anon-<hex>@anonimizado.cgb.invalid`).
-- **RNF-008 (Consistencia visual):** reutiliza `CabeceraAdminCgb`, `MarcaCgb`, `PieCgb`, `tarjeta-cgb`, `colaborador-hero` y `chip-estado`.
+- **RNF-008 (Consistencia visual):** comprobado visualmente en [01-mis-datos-escritorio.png](evidencias-hu024/01-mis-datos-escritorio.png) y [03-admin-derechos-datos.png](evidencias-hu024/03-admin-derechos-datos.png) (`CabeceraAdminCgb`, `MarcaCgb`, `PieCgb`, `tarjeta-cgb`, `colaborador-hero` y paleta CGB Academy).
 - **RNF-010 (Integridad del historial):** `SolicitudDerechos` usa `onDelete: Restrict`; ni la baja ni la anonimización eliminan `ProgresoCapacitacion`, `IntentoEvaluacion` ni `AceptacionAviso`.
 
 ## Ciclo TDD y Uso de IA
