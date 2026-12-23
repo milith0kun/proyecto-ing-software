@@ -45,7 +45,9 @@ export async function GET(request: NextRequest) {
       { ok: true, datos: reporte, opciones },
       { headers: { 'Cache-Control': 'no-store' } },
     );
-  } catch {
+  } catch (error) {
+    console.error('HU-015: error al calcular reportes', error);
+
     return NextResponse.json(
       { ok: false, error: 'No pudimos calcular los reportes de colaboradores.' },
       { status: 503 },
