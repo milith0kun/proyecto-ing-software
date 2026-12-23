@@ -6,7 +6,7 @@ El sistema es un \textbf{monolito modular en capas con MVC web}: una sola aplica
 \textbf{Regla de capas.} La capa $n$ solo usa la capa $n-1$: la vista llama al controlador, este al servicio, el servicio al dominio y al repositorio, y solo el repositorio habla con Prisma. La regla se verifica con tres comandos \texttt{git grep} que deben salir vacíos para código nuevo.
 
 \figural{figuras/fig_arquitectura_capas.png}{Arquitectura en capas y elementos transversales de seguridad.}{0.9}{fig:capas}
-\figural{figuras/fig_componentes.png}{Componentes por módulo e historia. Borde ámbar: con Pull Request abierto al 21/12 (integrado el 22/12); gris: planificado.}{0.92}{fig:comp}
+\figural{figuras/fig_componentes.png}{Componentes por módulo e historia. Borde ámbar: con Pull Request abierto al 21/12 (integrado el 22/12); gris: planificado. La imagen es anterior a la integración de HU-015 a HU-018 y de HU-023 a HU-025; HU-019 sigue en Pull Request.}{0.92}{fig:comp}
 \figural{figuras/fig_despliegue.png}{Vista de despliegue.}{0.92}{fig:desp}
 
 \subsection{Modelo de base de datos}
@@ -106,14 +106,14 @@ Dos roles internos: \texttt{ADMINISTRADOR} (crea y publica contenido, gestiona o
 \toprule
 \textbf{Amenaza} & \textbf{Control existente} & \textbf{Brecha y propuesta} \\
 \midrule
-Adivinar contraseñas & Mensaje único, \emph{hash} bcrypt, \emph{hash} de reserva. & Sin límite de intentos: HU-025. \\
-Falsificar sesiones & JWT firmado con emisor y audiencia; sesión revocable. & Existe un secreto de reserva en el código si falta \texttt{AUTH\_SECRET}: HU-025 exige fallar al arrancar. \\
+Adivinar contraseñas & Mensaje único, \emph{hash} bcrypt y bloqueo temporal tras 5 intentos fallidos en 15 minutos con respuesta 429 (HU-025, PR \#31). & La política de 5 intentos y 15 minutos espera la confirmación del PO; hay una corrección abierta (PR \#45). \\
+Falsificar sesiones & JWT firmado con emisor y audiencia; sesión revocable. & El secreto de reserva se eliminó: sin \texttt{AUTH\_SECRET} de al menos 32 bytes el inicio de sesión responde 503 (HU-025). \\
 Falsificación de peticiones & Verificación de mismo origen y cookie \texttt{sameSite}. & En desarrollo la verificación se relaja para hosts locales; confirmar que no aplica en producción. \\
 Acceso a datos de otra persona & Identidad desde la sesión; pruebas de aislamiento. & Sin registro de auditoría: mejora futura. \\
-Inyección y entradas hostiles & Esquemas \texttt{zod}; Prisma parametriza consultas. & Sin cabeceras de seguridad (CSP): HU-025. \\
+Inyección y entradas hostiles & Esquemas \texttt{zod}; Prisma parametriza consultas; cabeceras \texttt{Content-Security-Policy} (con \texttt{frame-ancestors}), \texttt{X-Frame-Options}, \texttt{nosniff} y otras en páginas y APIs (HU-025). & \emph{Strict-Transport-Security} solo con \texttt{APP\_URL} en https; sin despliegue verificado. \\
 Dependencias vulnerables & CI con \texttt{npm audit}; actualización CGB-79. & Revisión periódica. \\
 Pérdida de datos & Restricciones \texttt{Restrict} y respaldo de Atlas del proveedor. & Plan de respaldo y restauración sin probar: tarea técnica. \\
-Fuga por el navegador & Cookie \texttt{httpOnly}. & El correo recordado se guarda en el navegador; informarlo en el aviso de privacidad (HU-023). \\
+Fuga por el navegador & Cookie \texttt{httpOnly}. & El aviso de privacidad (HU-023) informa el uso de «Recordar mi correo»; falta la revisión legal del texto. \\
 \bottomrule
 \end{tabularx}
 \caption{Amenazas, controles y brechas (la matriz completa de 18 riesgos está en el Anexo~G).}
@@ -123,7 +123,7 @@ Fuga por el navegador & Cookie \texttt{httpOnly}. & El correo recordado se guard
 \begin{itemize}[leftmargin=*]
   \item \textbf{Escalabilidad:} el monolito en un servidor de 2 vCPU y 8 GB sirve a la escala de una organización mediana. Los puntos de crecimiento previstos son el índice del catálogo, la paginación de listados y, más adelante, extraer los avisos por correo a un servicio aparte. La carga real no se midió en producción.
   \item \textbf{Mantenimiento:} documentación de arquitectura, reglas de nombres y de capas, y una Definition of Done común. El Laboratorio~12 redujo las líneas duplicadas de 103 a 28, los avisos de ESLint de 138 a 66 y la función más larga de 454 a 48 líneas, con 145 pruebas aprobadas.
-  \item \textbf{Evolución:} las historias HU-016 a HU-019 añaden entidades de sesión, inscripción, capacitador y asistencia como módulos con su propio servicio y repositorio, siguiendo la propiedad de datos por módulo.
+  \item \textbf{Evolución:} las historias HU-016, HU-017 y HU-018 (integradas) añaden entidades de sesión, inscripción y capacitador como módulos con su propio servicio y repositorio, siguiendo la propiedad de datos por módulo; la asistencia (HU-019) está en el Pull Request \#40.
 \end{itemize}
 \figura{figuras/fig_calidad.png}{Efecto de la refactorización sobre duplicación, avisos y complejidad (Laboratorio~12).}{0.88}
 \figura{figuras/fig_codigo_capas.png}{Tamaño real del código de \texttt{main} por capa, contado con \texttt{git grep -c} el 18/11/2026. Las pruebas equivalen aproximadamente al 31\,\% de las líneas del producto.}{0.95}

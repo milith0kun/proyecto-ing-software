@@ -41,17 +41,17 @@ Las quince historias originales están en la sección~2.1. Esta tabla muestra c�
 \centering\footnotesize
 \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.7cm} >{\raggedright\arraybackslash}p{4.4cm} Y}
 \toprule
-\textbf{Función del enunciado} & \textbf{Cobertura al 07/12} & \textbf{Historia nueva} \\
+\textbf{Función del enunciado} & \textbf{Cobertura al 23/12} & \textbf{Historia nueva} \\
 \midrule
-Usuarios, inicio de sesión, roles & Cubierto (HU-001; HU-009 con PR) & Rol de capacitador en HU-018 \\
-Crear, editar, eliminar y consultar capacitaciones & Cubierto (HU-002 a HU-006) & Programar sesión: HU-016 \\
-Registrar e inscribir participantes & Registrar (HU-009, PR) & Inscribir: HU-017 \\
-Registrar y asignar capacitadores & No existe & HU-018 \\
-Registrar y consultar asistencia & No existe & HU-019 \\
-Evaluaciones y calificaciones & Cubierto (HU-013; HU-014 con PR) & — \\
-Generar y descargar certificados & No existe (excluido del alcance original) & HU-020 \\
-Recordatorios y avisos & Solo correo de activación (HU-010) & HU-021 \\
-Estadísticas de capacitaciones, participantes y asistencia & HU-015, sin código & HU-022 \\
+Usuarios, inicio de sesión, roles & Cubierto (HU-001, HU-009) & Rol de capacitador en HU-018 (integrada) \\
+Crear, editar, eliminar y consultar capacitaciones & Cubierto (HU-002 a HU-006) & Programar sesión: HU-016 (integrada) \\
+Registrar e inscribir participantes & Registrar (HU-009) e inscribir (HU-017) & HU-017 (integrada) \\
+Registrar y asignar capacitadores & Cubierto (HU-018) & HU-018 (integrada) \\
+Registrar y consultar asistencia & En Pull Request abierto (\#40) & HU-019 (sin integrar) \\
+Evaluaciones y calificaciones & Cubierto (HU-013, HU-014) & — \\
+Generar y descargar certificados & No existe (excluido del alcance original) & HU-020 (sin iniciar) \\
+Recordatorios y avisos & Solo correo de activación (HU-010) & HU-021 (sin iniciar) \\
+Estadísticas de capacitaciones, participantes y asistencia & Avance y exportación CSV (HU-015, integrada); sin estadísticas de asistencia & HU-022 (sin iniciar) \\
 \bottomrule
 \end{tabularx}
 \caption{Cobertura de las funciones de referencia del enunciado.}
@@ -151,14 +151,14 @@ Roles verificados en servidor & Cumple & \texttt{permisos.ts}, \texttt{proxy.ts}
 Identidad desde la sesión, no desde la petición & Cumple & Pruebas de HU-012 \\
 Aislamiento del avance entre cuentas & Cumple & Pruebas de HU-012 (CA-04) \\
 Respuesta correcta no enviada antes de calificar & Cumple & Modelo \texttt{PreguntaEvaluacion} (HU-013) \\
-Minimización de datos & Parcial & DNI retirado en la rama de CGB-46; confirmar en \texttt{main} \\
+Minimización de datos & Cumple & El DNI no se captura: ni el modelo ni el código de \texttt{main} lo contienen (RNF-007) \\
 Integridad de historial (\texttt{Restrict}) & Cumple & \texttt{schema.prisma} \\
 Dependencias auditadas & Cumple & CI con \texttt{npm audit}; CGB-79 \\
-Secretos fuera del repositorio & Parcial & \texttt{.env} ignorado; secreto de reserva en el código; el PR \#6 que exigía la clave se cerró sin fusionar (HU-025) \\
-Límite de intentos de inicio de sesión & No & HU-025 \\
-Cabeceras de seguridad (CSP) & No & HU-025 \\
-Aviso de privacidad y consentimiento & No & HU-023 \\
-Derechos sobre los datos personales y baja & No & HU-024 \\
+Secretos fuera del repositorio & Parcial & \texttt{.env} ignorado y sin secreto de reserva en el código (HU-025, PR \#31); queda una cadena con aspecto de secreto en una prueba (\texttt{tests/autenticacion.test.mjs}, línea 15) por revisar y, si es real, rotar \\
+Límite de intentos de inicio de sesión & Cumple & HU-025 (PR \#31); política de 5 intentos en 15 minutos pendiente de confirmación del PO \\
+Cabeceras de seguridad (CSP) & Cumple & HU-025 (PR \#31); \emph{Strict-Transport-Security} solo con https \\
+Aviso de privacidad y consentimiento & Parcial & HU-023 integrada (PR \#33, \#34 y \#42); titular, contacto y plazo por configurar (D4) y falta la revisión legal \\
+Derechos sobre los datos personales y baja & Parcial & HU-024 integrada (PR \#37 y \#39): Mis datos, solicitudes ARCO, baja y anonimización manual; falta la revisión legal y confirmar el plazo (D4) \\
 Contenido sin datos personales en el área pública & Cumple & Catálogo público sin cuentas \\
 Accesibilidad auditada & No & Mejora futura \\
 Licencia del contenido publicado & No & Mejora futura \\
@@ -176,7 +176,7 @@ El calendario real de los Pull Requests de cada historia, comparado con la venta
 \midrule
 Entrega 1 (capítulo I y bosquejo del II) & Semana 6 & Informe de proceso del 07/10 con 16 secciones. \\
 Entrega 2 (capítulos I a II, bosquejo del III; sistema al 50\,\%) & Semana 12 & Sprint 2 hasta el 23/11; 10 de 15 historias en \texttt{main} (67\,\%) al 07/12. \\
-Entrega 3 (informe completo; sistema al 100\,\% desplegado) & Semana 16 & Este informe; las cuatro historias del Sprint 2 integradas el 22/12/2026, HU-015 sin código y URL de despliegue sin registrar. \\
+Entrega 3 (informe completo; sistema al 100\,\% desplegado) & Semana 16 & Este informe; las cuatro historias del Sprint 2, HU-015 y seis historias nuevas integradas el 22 y 23/12/2026 (267 pruebas automáticas aprobadas en \texttt{main}), HU-019 en Pull Request y URL de despliegue sin registrar. \\
 Carga de HU-016 a HU-025 en Jira & No planificado & 21/12/2026: diez tareas y cuarenta subtareas (CGB-81 a CGB-130), asignadas a los Sprints 3 (22/12/2026 a 05/01/2027) y 4 (05/01 a 19/01/2027) o dejadas en el backlog, con responsable propuesto y sin aprobación del PO. \\
 Exposición & 23/12/2026 & Por realizar. \\
 \bottomrule

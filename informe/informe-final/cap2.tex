@@ -59,7 +59,7 @@ La prioridad la fija el Product Owner en Jira (Highest para HU-011 y HU-012 en e
 \centering\footnotesize
 \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.45cm} Y p{0.8cm} p{1cm} p{3.2cm}}
 \toprule
-\textbf{HU (Jira)} & \textbf{Historia} & \textbf{SP} & \textbf{Sprint} & \textbf{Estado al 22/12} \\
+\textbf{HU (Jira)} & \textbf{Historia} & \textbf{SP} & \textbf{Sprint} & \textbf{Estado al 23/12} \\
 \midrule
 HU-001 (CGB-6) & Acceder al área interna & 3 & 1 & Integrada \\
 HU-002 (CGB-1) & Crear una capacitación & 5 & 1 & Integrada \\
@@ -75,17 +75,49 @@ HU-011 (CGB-51) & Consultar panel \emph{Mi Onboarding} & 5 & 2 & Integrada (22/1
 HU-012 (CGB-56) & Completar capacitación y registrar avance & 3 & 2 & Integrada (18/11) \\
 HU-013 (CGB-61) & Configurar microtest formativo & 5 & 2 & Integrada (18/11) \\
 HU-014 (CGB-66) & Realizar microtest formativo & 5 & 2 & Integrada (22/12, PR \#13) \\
-HU-015 (CGB-71) & Consultar avance de colaboradores & 5 & 3 & Planificada \\
+HU-015 (CGB-71) & Consultar avance de colaboradores & 5 & 3 & Integrada (22/12, PR \#32) \\
 \midrule
- & \textbf{Total} & \textbf{58} & & \textbf{53 SP integrados (91\,\%)} \\
+ & \textbf{Total} & \textbf{58} & & \textbf{58 SP integrados (100\,\%)} \\
 \bottomrule
 \end{tabularx}
 \caption{Product Backlog original. Fuentes: Jira (extracciones del 09/11 y 16/11), GitHub (consultas del 07/12 y del 22/12) y Laboratorios 5, 7 y 11.}
 \end{table}
 \figura{figuras/fig_estado_backlog.png}{Estado del Product Backlog; imagen verificada en GitHub el 21/12/2026, anterior a la integración de los cuatro Pull Requests del 22/12/2026.}{0.82}
-Los Pull Requests \#18 (HU-009), \#11 (HU-010), \#13 (HU-014) y \#29 (HU-011, que reemplazó al \#26) se revisaron y se integraron en \texttt{main} el 22/12/2026, después del cierre del sprint (23/11). Las historias HU-007, HU-008, HU-012 y HU-013 se integraron el 18/11/2026. HU-009, HU-010 y HU-011 siguen sin marcarse como Finalizadas en Jira hasta ejecutar la prueba real con Resend y MongoDB Atlas.
+Los Pull Requests \#18 (HU-009), \#11 (HU-010), \#13 (HU-014) y \#29 (HU-011, que reemplazó al \#26) se revisaron y se integraron en \texttt{main} el 22/12/2026, después del cierre del sprint (23/11). Las historias HU-007, HU-008, HU-012 y HU-013 se integraron el 18/11/2026. En Jira figuran como Finalizadas HU-001 a HU-014 y HU-015 está en Revisión; para HU-009, HU-010 y HU-011 la prueba real con Resend y MongoDB Atlas sigue pendiente, por lo que su cierre se apoya en el código integrado y en las pruebas automáticas, no en un recorrido real.
 
-\textbf{Historias nuevas propuestas.} Al comparar el backlog con las funciones que pide el enunciado quedaron sin cubrir la programación de sesiones, la inscripción, los capacitadores, la asistencia, los certificados, los avisos y las estadísticas de asistencia; y del análisis ético, legal y de seguridad resultaron tres brechas importantes: el consentimiento informado, los derechos sobre los datos personales y la protección del acceso contra abuso. Para no reabrir ningún sprint, \textbf{las historias HU-001 a HU-015 no se modifican}: lo que falta se cubre con diez historias nuevas (HU-016 a HU-025, 60 SP, de 3 a 13 cada una: estimación provisional hecha por el asistente comparando cada historia con una equivalente de HU-001 a HU-015, aún sin Planning Poker del equipo). Todo lo demás (accesibilidad, licencias de contenido, bitácora de auditoría, indicadores de impacto) se evaluó y se declara prescindible para esta etapa. \textbf{Son propuestas}: no están aprobadas por el PO. El 21/12/2026 se cargaron en Jira (CGB-81 a CGB-130: diez tareas y cuarenta subtareas, con prioridad, puntos, etiquetas y vínculos de bloqueo) y se distribuyeron, junto con HU-015, en dos sprints futuros y sin fechas: «Sprint 3: Supervisión, sesiones y privacidad» (18 SP, que ya existía y solo contenía HU-015) y «Sprint 4: Inscripción, asistencia y derechos de datos» (21 SP). Las tres historias restantes (HU-020, HU-021 y HU-022, 26 SP) quedaron en el \emph{backlog}, sin sprint, porque dependen de todo lo anterior y de decisiones abiertas del Product Owner. Cada historia y sus cuatro subtareas quedaron con un responsable propuesto; es una propuesta de reparto que el equipo debe confirmar. Se detallan en el Anexo~D y en \texttt{docs/PROCESO\_HU\_ETICAS\_LEGALES.md}; el CSV de importación queda solo como respaldo.
+\textbf{Historias nuevas propuestas.} Al comparar el backlog con las funciones que pide el enunciado quedaron sin cubrir la programación de sesiones, la inscripción, los capacitadores, la asistencia, los certificados, los avisos y las estadísticas de asistencia; y del análisis ético, legal y de seguridad resultaron tres brechas importantes: el consentimiento informado, los derechos sobre los datos personales y la protección del acceso contra abuso. Para no reabrir ningún sprint, \textbf{las historias HU-001 a HU-015 no se reabren (conservan estado, alcance y criterios; solo se unificó su formato, sección~\ref{sec:formatohu})}: lo que falta se cubre con diez historias nuevas (HU-016 a HU-025, 60 SP, de 3 a 13 cada una: estimación provisional hecha por el asistente comparando cada historia con una equivalente de HU-001 a HU-015, aún sin Planning Poker del equipo). Todo lo demás (accesibilidad, licencias de contenido, bitácora de auditoría, indicadores de impacto) se evaluó y se declara prescindible para esta etapa. \textbf{Son propuestas}: no están aprobadas por el PO. El 21/12/2026 se cargaron en Jira (CGB-81 a CGB-130: diez tareas y cuarenta subtareas, con prioridad, puntos, etiquetas y vínculos de bloqueo) y se distribuyeron, junto con HU-015, en dos sprints futuros y sin fechas: «Sprint 3: Supervisión, sesiones y privacidad» (18 SP, que ya existía y solo contenía HU-015) y «Sprint 4: Inscripción, asistencia y derechos de datos» (21 SP). Las tres historias restantes (HU-020, HU-021 y HU-022, 26 SP) quedaron en el \emph{backlog}, sin sprint, porque dependen de todo lo anterior y de decisiones abiertas del Product Owner. Cada historia y sus cuatro subtareas quedaron con un responsable propuesto; es una propuesta de reparto que el equipo debe confirmar. Se detallan en el Anexo~D y en \texttt{docs/PROCESO\_HU\_ETICAS\_LEGALES.md}; el CSV de importación queda solo como respaldo. \textbf{Estado al 23/12/2026:} HU-016, HU-017, HU-018, HU-023, HU-024 y HU-025 (31 SP) están integradas en \texttt{main} y en Revisión en Jira; HU-019 (3 SP) tiene su Pull Request abierto; HU-020, HU-021 y HU-022 (26 SP) no se iniciaron. El detalle por historia está en la sección~\ref{sec:sprint45}.
+
+\subsubsection{Formato unificado de las historias de usuario}\label{sec:formatohu}
+Hasta el 21/12/2026 convivían en Jira tres redacciones: la antigua de HU-001 a HU-005, HU-007 a HU-010, HU-013 a HU-015 (historia, criterios BDD, ciclo TDD y una DoD propia que citaba la rama \texttt{desarrollo}), una intermedia de HU-006, HU-011 y HU-012, y la completa de HU-016 a HU-025. El 22/12/2026, a pedido del Product Owner, se unificaron las descripciones de HU-001 a HU-015 con el formato completo, \textbf{sin perder el contenido existente} y sin añadir lo que no existe: cuando un apartado no tiene dato, la historia lo declara como «no registrado» en lugar de inventarlo. No se cambiaron estados, responsables, sprints ni prioridades, y cada historia recibió un comentario con lo que se conservó, lo que cambió y lo que se retiró.
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} Y >{\raggedright\arraybackslash}p{4.6cm}}
+\toprule
+\textbf{Apartado} & \textbf{Qué contiene} & \textbf{Si el dato no existe} \\
+\midrule
+1. Historia de usuario & Como / Quiero / Para, con un actor que exista en el sistema (Administrador, Colaborador, Capacitador o Público). & No aplica: se normaliza el actor. \\
+2. Necesidad y evidencia & Necesidad, fuente (conversatorio, captura de requerimientos o RF) y alcance. & «La historia original no registró la fuente»; no se atribuyen citas. \\
+3. Criterios de aceptación & Escenarios Dado / Cuando / Entonces, numerados. & Se conservan en el mismo orden y texto. \\
+4. Requisitos no funcionales & RNF-001 a RNF-010 declarados para la historia. & «No registrados en la historia original». \\
+5. Dependencias y riesgo & Enlaces de bloqueo reales de Jira y riesgos declarados por el autor. & Solo enlaces existentes; riesgos «no declarados». \\
+6. Prioridad & Prioridad vigente en Jira y, si existe, la de la especificación. & MoSCoW «no registrada». \\
+7. Nota técnica & Pull Request, commit, documentación, pruebas y responsable. & Solo datos verificables en el repositorio. \\
+8. Tareas técnicas & Subtareas T1 RED, T2 GREEN, T3 REFACTOR y T4 VALIDACIÓN con su clave. & Claves reales de Jira. \\
+9. DoD & Verificación común de \texttt{docs/definition-of-done.md}: criterios con evidencia, \texttt{npm test}, \texttt{lint}, \texttt{tsc} y \emph{build}, RNF declarados, aprobación independiente e integración en \texttt{main} con Squash and merge. & Reemplaza a la DoD propia de cada historia. \\
+\bottomrule
+\end{tabularx}
+\caption{Apartados del formato unificado de las historias (HU-001 a HU-025).}
+\end{table}
+
+\textbf{Limpieza aplicada.}
+\begin{itemize}[leftmargin=*]
+  \item Actores que no existen en el sistema (Creador de Contenido, Administrador de RR.~HH., Gestor de Capacitación, Evaluador, Especialista de Recursos Humanos y Jefe de Área) pasaron a Administrador.
+  \item La DoD propia, que citaba la rama \texttt{desarrollo}, se reemplazó por la DoD común con integración en \texttt{main}.
+  \item Se retiraron afirmaciones que el sistema no cumple: el DNI del registro de colaboradores (HU-009; no se captura, RNF-007), «indexable» (HU-004; no hay \emph{sitemap} ni indexación), «en tiempo real» (HU-003 y HU-015), «instantáneamente» (HU-005 y HU-014) y la exportación a Excel (HU-015; solo existe CSV).
+  \item Se quitó de HU-006 la frase que la daba en estado Revisión y se añadió la etiqueta \texttt{hu-0nn} a todas.
+\end{itemize}
+\textbf{Incoherencias que siguen abiertas.} HU-014 figura asignada a Héctor Barazorda aunque su redacción original nombraba a Domingo Quispe; HU-006 tiene prioridad Medium en Jira y Alta en la especificación; HU-023 está en el Sprint~4 y HU-024 en el Sprint~3, al revés de lo planificado; las subtareas CGB-42 a CGB-45 de HU-009 siguen en Desarrollo; y CGB-76 y CGB-77 están en el estado \emph{Revision} (sin tilde), distinto de \emph{Revisión}. Se declaran aquí y no se corrigieron porque cambiarían estados o sprints.
 
 \subsubsection{Criterios de aceptación con aspectos éticos, legales, de privacidad y seguridad}
 Cada historia lleva criterios en formato \emph{Dado / Cuando / Entonces}. Para cubrir lo que exige el enunciado, el proceso agrega una lista de ocho preguntas por historia (datos personales, finalidad, consentimiento, derechos, acceso, uso justo, inclusión, impacto y legalidad). La tabla resume los criterios de este tipo que ya existen y los que faltan.
@@ -97,13 +129,13 @@ Cada historia lleva criterios en formato \emph{Dado / Cuando / Entonces}. Para c
 \textbf{Historia} & \textbf{Criterio ético, legal, de privacidad o seguridad} & \textbf{Situación} \\
 \midrule
 HU-001 & Mensaje único de error; sesión con vencimiento de 8 h; cierre de sesión que la revoca en el servidor. & Cumple (verificado en el código) \\
-HU-001 & Bloqueo temporal tras intentos fallidos y secreto de firma obligatorio. & No existe; lo cubre la nueva HU-025 sin modificar HU-001 \\
+HU-001 & Bloqueo temporal tras intentos fallidos y secreto de firma obligatorio. & Cubierto por HU-025, integrada en \texttt{main} (PR \#31) sin modificar HU-001; la política de 5 intentos en 15 minutos espera la confirmación del PO \\
 HU-007 & No se borra un área o puesto que tenga historial (\texttt{Restrict}). & Cumple \\
 HU-009 & Solo nombre, correo y puesto; el DNI se retiró por decisión del PO registrada en la rama de CGB-46. & Cumple en \texttt{main} (22/12) \\
 HU-010 & Token de un solo uso con caducidad; contraseña con \emph{hash}. & Cumple en \texttt{main} (22/12) \\
 HU-012 & El avance se asocia a la sesión, nunca al cuerpo de la petición; una cuenta no ve el avance de otra. & Cumple \\
 HU-013 / 014 & La respuesta correcta no viaja al navegador antes de calificar; resultado formativo sin ranking. & Cumple (HU-013 y HU-014) \\
-Transversal & Aviso de privacidad, consentimiento y derechos sobre los datos personales. & No existe; lo cubren las nuevas HU-023 y HU-024 \\
+Transversal & Aviso de privacidad, consentimiento y derechos sobre los datos personales. & HU-023 (PR \#33, \#34 y \#42) y HU-024 (PR \#37 y \#39) integradas; falta la revisión legal y confirmar titular y contacto \\
 \bottomrule
 \end{tabularx}
 \caption{Criterios éticos, legales, de privacidad y seguridad.}
@@ -111,7 +143,7 @@ Transversal & Aviso de privacidad, consentimiento y derechos sobre los datos per
 
 \subsection{Sprints realizados}
 \subsubsection{Número total de sprints}
-Se ejecutaron \textbf{dos sprints completos} (Sprint~1 y Sprint~2). El Sprint~3 tiene planificada HU-015 y, al corte, no tiene código; en Jira se le sumaron tres historias nuevas propuestas. Los Sprints 3 (parte nueva) y 4 son una \textbf{propuesta} de plan (sección~\ref{sec:sprint45}). La exposición final es el 23/12/2026; no hay tiempo calendario para ejecutar sprints de dos semanas antes de esa fecha, por eso se presentan como plan.
+Se ejecutaron \textbf{dos sprints completos} (Sprint~1 y Sprint~2). El Sprint~3 de Jira contiene HU-015 y tres historias nuevas (HU-016, HU-024 y HU-025), todas integradas en \texttt{main} al 23/12/2026; el Sprint~4 contiene HU-017, HU-018, HU-019 y HU-023, con HU-019 aún en Pull Request. Ambos sprints siguen abiertos y son un \textbf{plan} sin aprobación del PO (sección~\ref{sec:sprint45}). La exposición final es el 23/12/2026; no hay tiempo calendario para ejecutar sprints de dos semanas antes de esa fecha, por eso se presentan como plan.
 
 \subsubsection{Duración de cada sprint}
 Sprint de dos semanas. Sprint~2: del 09/11 al 23/11/2026 (documentado en Jira). El cierre exacto del Sprint~1 no consta como fecha única; el desarrollo se observa del 01/10 al 07/10 en Git y la revisión de Jira del 19/10 aún mostraba HU-004 y HU-006 en Revisión.
@@ -124,10 +156,10 @@ Sprint de dos semanas. Sprint~2: del 09/11 al 23/11/2026 (documentado en Jira). 
 \textbf{Sprint} & \textbf{Objetivo} & \textbf{Entregables} \\
 \midrule
 1 (21 SP) & Núcleo de capacitaciones y acceso público. & Login por roles; CRUD de capacitaciones; editor de slides; vista previa y publicación; catálogo público; visor. \\
-2 (32 SP) & Onboarding: áreas, rutas, colaboradores, avance y microtest. & Áreas y puestos; rutas secuenciadas; avance persistente; configuración de microtests. Registro, activación, panel y ejecución de microtest quedaron en Pull Requests. \\
-3 (HU-015, 5 SP; con la propuesta, 18 SP) & Supervisión de avance, sesiones y privacidad. & HU-015 (planificada) y cierre de los Pull Requests pendientes; propuestas: programar sesiones (HU-016), proteger el acceso (HU-025) y aviso de privacidad (HU-023). \\
-4 (propuesta, 21 SP) & Inscripción, capacitadores, asistencia y derechos de datos. & Inscribir (HU-017), capacitadores (HU-018), asistencia (HU-019) y derechos sobre los datos y bajas (HU-024). \\
-Backlog (sin sprint, 26 SP) & Certificación, avisos y estadísticas. & Certificado (HU-020), confirmación, recordatorios y avisos (HU-021) y estadísticas (HU-022); el Product Owner decide cuándo entran en un sprint. \\
+2 (32 SP) & Onboarding: áreas, rutas, colaboradores, avance y microtest. & Áreas y puestos; rutas secuenciadas; avance persistente; configuración de microtests. Registro, activación, panel y ejecución de microtest quedaron en Pull Requests y se integraron el 22/12/2026. \\
+3 (Jira: 23 SP) & Supervisión de avance, sesiones y privacidad. & Integrados: avance y reportes (HU-015), programar sesiones (HU-016), derechos sobre los datos y bajas (HU-024) y protección del acceso (HU-025). \\
+4 (Jira: 16 SP) & Inscripción, capacitadores, asistencia y aviso de privacidad. & Integrados: inscribir (HU-017), capacitadores (HU-018) y aviso de privacidad (HU-023). Asistencia (HU-019): Pull Request \#40 abierto. \\
+Backlog (sin sprint, 26 SP) & Certificación, avisos y estadísticas. & Certificado (HU-020), confirmación, recordatorios y avisos (HU-021) y estadísticas (HU-022); sin iniciar, el Product Owner decide cuándo entran en un sprint. \\
 \bottomrule
 \end{tabularx}
 \caption{Objetivos y entregables por sprint.}

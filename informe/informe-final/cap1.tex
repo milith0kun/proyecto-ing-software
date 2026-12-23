@@ -28,9 +28,9 @@ El enunciado describe una gestión de capacitaciones dispersa y manual. La tabla
 Gestión desorganizada de capacitaciones & Capacitaciones con estados Borrador y Publicada, ámbito público o interno, unidad (CIIP, GEOMINA, BIOMEDIC, General) y categoría (HU-002, HU-004). & Verificado en \texttt{main} \\
 Información dispersa & Una sola base de datos con capacitaciones, slides, áreas, puestos, rutas, avances y evaluaciones. & Verificado \\
 Comunicación deficiente con los participantes & Correo de activación de cuenta (HU-010). Recordatorios y avisos de sesión: propuesta HU-021. & Parcial: integrado, envío real pendiente; resto propuesta \\
-Seguimiento limitado del aprendizaje & Avance por slide con punto de reanudación (HU-012) y panel \emph{Mi Onboarding} (HU-011). Supervisión por el administrador: HU-015. & HU-012 verificada; HU-011 integrada, recorrido real pendiente; HU-015 planificada \\
+Seguimiento limitado del aprendizaje & Avance por slide con punto de reanudación (HU-012) y panel \emph{Mi Onboarding} (HU-011). Supervisión por el administrador: HU-015. & HU-012 verificada; HU-011 integrada, recorrido real pendiente; HU-015 integrada (PR \#32), con datos reales en Atlas pendientes \\
 Ausencia de evaluación y certificación & Microtests formativos (HU-013, HU-014). Los certificados oficiales están fuera del alcance; certificado interno: propuesta HU-020. & HU-013 y HU-014 integradas \\
-Falta de reportes & Panel de avance (HU-015); estadísticas de capacitaciones, participantes y asistencia: propuesta HU-022. & Planificada \\
+Falta de reportes & Panel de avance con expediente y exportación CSV (HU-015, integrada); estadísticas de sesiones, inscripción y asistencia: HU-022, sin iniciar. & HU-015 integrada; HU-022 sin iniciar \\
 Gestión reactiva & Estadísticas de uso (propuesta HU-022); la identificación de necesidades de capacitación queda fuera de esta etapa. & Propuesta \\
 \bottomrule
 \end{tabularx}
@@ -51,10 +51,10 @@ Gestión reactiva & Estadísticas de uso (propuesta HU-022); la identificación 
 
 \textbf{Limitaciones.}
 \begin{itemize}[leftmargin=*]
-  \item Al 22/12/2026, las cuatro historias del Sprint 2 que seguían con Pull Request abierto (HU-009, 010, 011 y 014) se integraron en \texttt{main} ese día; HU-009, 010 y 011 siguen con la prueba real de correo y de MongoDB Atlas pendiente, y HU-015 no tiene código.
+  \item Al 23/12/2026, las historias HU-001 a HU-018, HU-023, HU-024 y HU-025 están integradas en \texttt{main}; HU-019 tiene su Pull Request abierto (\#40) y HU-020, HU-021 y HU-022 no se iniciaron. HU-009, 010 y 011 siguen con la prueba real de correo y de MongoDB Atlas pendiente, y hay seis Pull Requests de corrección o evidencia abiertos (\#41, \#43, \#44, \#45, \#46 y \#47).
   \item No hay una URL de despliegue documentada en el repositorio.
   \item No hay control de asistencia presencial ni asignación formal de capacitadores: el autor de una capacitación es el administrador que la crea; se usa el avance por slide como proxy de participación.
-  \item La cobertura de pruebas no está medida: SonarQube la reporta en 0\,\% porque no se configuró el reporte de cobertura (Laboratorio 12), aunque existen 145 pruebas automáticas que pasan.
+  \item La cobertura de pruebas no está medida: SonarQube la reporta en 0\,\% porque no se configuró el reporte de cobertura (Laboratorio 12), aunque la suite tiene 267 pruebas automáticas que pasan en \texttt{main} (23/12/2026).
 \end{itemize}
 
 \subsection{Tecnologías utilizadas}
