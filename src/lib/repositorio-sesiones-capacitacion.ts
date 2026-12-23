@@ -44,7 +44,7 @@ export function listarCapacitacionesProgramables() {
   return prisma.capacitacion.findMany({ where: { estado: 'PUBLICADA', ambito: 'INTERNO' }, select: { id: true, titulo: true }, orderBy: { titulo: 'asc' } });
 }
 
-function mapearSesionAsignable(registro: {
+async function mapearSesionAsignable(registro: {
   id: string;
   capacitacionId: string;
   estado: string;
@@ -57,7 +57,13 @@ function mapearSesionAsignable(registro: {
   updatedAt: Date;
   capacitacion: { titulo: string };
   capacitador: { id: string; name: string | null; email: string } | null;
-}): SesionAsignable {
+}): Promise<SesionAsignable> {
+  const inscripciones = await prisma.inscripcionSesion.findMany({
+    where: { sesionId: registro.id, estado: 'ACTIVA' },
+    include: { colaborador: { select: { nombre: true, email: true } } },
+    orderBy: { createdAt: 'asc' },
+  });
+
   return {
     id: registro.id,
     capacitacionId: registro.capacitacionId,
@@ -69,8 +75,11 @@ function mapearSesionAsignable(registro: {
     lugarOEnlace: registro.modalidad === 'VIRTUAL' ? registro.enlace : registro.lugar,
     capacitadorId: registro.capacitadorId,
     capacitadorNombre: registro.capacitador?.name || registro.capacitador?.email || null,
-    // Nota: las inscripciones en BD llegan con HU-017 (CGB-86); hasta entonces la lista persistida es [].
-    inscritosActivos: [],
+    inscritosActivos: inscripciones.map(inscripcion => ({
+      id: inscripcion.colaboradorId,
+      nombre: inscripcion.colaborador.nombre,
+      email: inscripcion.colaborador.email,
+    })),
     updatedAt: registro.updatedAt,
   };
 }
@@ -84,7 +93,7 @@ export async function buscarSesionParaCapacitador(sesionId: string): Promise<Ses
       capacitador: { select: { id: true, name: true, email: true } },
     },
   });
-  return encontrada ? mapearSesionAsignable(encontrada) : null;
+  return encontrada ? await mapearSesionAsignable(encontrada) : null;
 }
 
 export async function listarSesionesAsignadasACapacitador(capacitadorId: string): Promise<SesionAsignable[]> {
@@ -97,7 +106,7 @@ export async function listarSesionesAsignadasACapacitador(capacitadorId: string)
       capacitador: { select: { id: true, name: true, email: true } },
     },
   });
-  return registros.map(mapearSesionAsignable);
+  return Promise.all(registros.map(registro => mapearSesionAsignable(registro)));
 }
 
 export async function guardarCapacitadorDeSesion(

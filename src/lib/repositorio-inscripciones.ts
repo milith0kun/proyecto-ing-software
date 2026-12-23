@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { InscripcionError } from '@/lib/inscripcion';
+import { InscripcionError } from '@/lib/inscripcion-error';
 
 export async function buscarSesionInscribible(id: string) {
   return prisma.sesionCapacitacion.findUnique({

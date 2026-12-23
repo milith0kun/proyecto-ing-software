@@ -18,6 +18,7 @@ const tokenColab = await crearToken(colaborador, 'colab-inscripcion', process.en
 
 let inscripciones;
 let sesionMock;
+let colaboradorMock;
 
 function solicitud(queryRole = 'admin', cuerpo) {
   return new NextRequest(`http://localhost:3000/api/sesiones/${sesionId}/inscripciones`, {
@@ -35,6 +36,7 @@ const ctx = { params: Promise.resolve({ id: sesionId }) };
 
 test.beforeEach(() => {
   inscripciones = [];
+  colaboradorMock = { id: colaboradorId, nombre: 'Ana Torres', email: 'ana@example.com', estado: 'ACTIVO' };
   sesionMock = {
     id: sesionId,
     estado: 'PROGRAMADA',
@@ -49,7 +51,7 @@ test.beforeEach(() => {
   };
   prisma.aceptacionAviso.findUnique = async () => ({ id: 'aceptada' });
   prisma.sesionCapacitacion.findUnique = async () => ({ ...sesionMock });
-  prisma.colaborador.findUnique = async () => ({ id: colaboradorId, nombre: 'Ana Torres', email: 'ana@example.com', estado: 'ACTIVO' });
+  prisma.colaborador.findUnique = async () => colaboradorMock;
   prisma.inscripcionSesion.findMany = async () => inscripciones.map(item => ({
     ...item,
     colaborador: { id: item.colaboradorId, nombre: 'Ana Torres', email: 'ana@example.com' },
@@ -141,4 +143,40 @@ test('HU-017 CA-04: cancelar una inscripción activa registra cancelación y lib
   assert.equal(datos.inscripcion.estado, 'CANCELADA');
   assert.equal(datos.inscripcion.canceladaPorId, admin.id);
   assert.equal(datos.cupoLibre, 2);
+});
+
+test('HU-017 CA-05: colaborador inactivo y inexistente se rechazan en producción', async () => {
+  colaboradorMock.estado = 'INACTIVO';
+  assert.equal((await inscribir(solicitud('admin', { colaboradorId }), ctx)).status, 409);
+
+  colaboradorMock = null;
+  assert.equal((await inscribir(solicitud('admin', { colaboradorId }), ctx)).status, 404);
+});
+
+test('HU-017 CA-03: reactivar limpia canceladaEn y canceladaPorId', async () => {
+  inscripciones = [{ id: 'i1', sesionId, colaboradorId, estado: 'CANCELADA', canceladaEn: new Date(), canceladaPorId: admin.id }];
+  const respuesta = await inscribir(solicitud('admin', { colaboradorId }), ctx);
+  assert.equal(respuesta.status, 201);
+  assert.equal(inscripciones[0].estado, 'ACTIVA');
+  assert.equal(inscripciones[0].canceladaEn, null);
+  assert.equal(inscripciones[0].canceladaPorId, null);
+  assert.equal(inscripciones.length, 1);
+});
+
+test('HU-017 CA-04: rechaza cancelar inscripción cancelada o de otra sesión', async () => {
+  inscripciones = [{ id: 'i1', sesionId, colaboradorId, estado: 'CANCELADA', canceladaEn: new Date(), canceladaPorId: admin.id }];
+  assert.equal((await cancelar(solicitud('admin'), { params: Promise.resolve({ id: sesionId, inscripcionId: 'i1' }) })).status, 409);
+
+  inscripciones = [{ id: 'i2', sesionId: '507f1f77bcf86cd799439042', colaboradorId, estado: 'ACTIVA', canceladaEn: null, canceladaPorId: null }];
+  assert.equal((await cancelar(solicitud('admin'), { params: Promise.resolve({ id: sesionId, inscripcionId: 'i2' }) })).status, 404);
+});
+
+test('HU-017 CA-05: rechaza inscribir cuando la sesión ya inició', async () => {
+  sesionMock.inicio = new Date('2000-01-01T00:00:00Z');
+  assert.equal((await inscribir(solicitud('admin', { colaboradorId }), ctx)).status, 409);
+});
+
+test('HU-017 CA-05: rechaza inscribir una sesión no programada', async () => {
+  sesionMock.estado = 'CANCELADA';
+  assert.equal((await inscribir(solicitud('admin', { colaboradorId }), ctx)).status, 409);
 });

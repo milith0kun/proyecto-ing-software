@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { exigirAdministrador } from '@/lib/permisos';
 import { obtenerSesion } from '@/lib/sesion';
 import { NOMBRE_COOKIE } from '@/lib/autenticacion';
-import { InscripcionError } from '@/lib/inscripcion';
+import { InscripcionError } from '@/lib/inscripcion-error';
 import {
   cancelarInscripcionDeSesion,
   inscribirColaboradorEnSesion,

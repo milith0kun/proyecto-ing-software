@@ -4,7 +4,7 @@ import {
   inscribirInscripcionAtomica,
   cancelarInscripcionAtomica,
 } from '@/lib/repositorio-inscripciones';
-import { InscripcionError } from '@/lib/inscripcion';
+import { InscripcionError } from '@/lib/inscripcion-error';
 
 export async function inscribirColaboradorEnSesion(sesionId: string, colaboradorId: string) {
   return inscribirInscripcionAtomica(sesionId, colaboradorId);
