@@ -48,6 +48,11 @@ export default async function PaginaColaborador() {
               <Link href="/colaborador/mis-sesiones" className="boton-primario">Ver mis sesiones</Link>
             </article>
           ) : null}
+          <article className="tarjeta-cgb">
+            <h2>Mis datos y privacidad</h2>
+            <p>Consulta o descarga en JSON tus datos personales y gestiona solicitudes ARCO.</p>
+            <Link href="/colaborador/mis-datos" className="boton-secundario">Ver mis datos</Link>
+          </article>
         </section>
 
         <MiOnboardingPanel />
