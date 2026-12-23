@@ -38,6 +38,7 @@ test.beforeEach(() => {
     Object.assign(s, resto, { historial: [...s.historial, ...historial.push], updatedAt: new Date(s.updatedAt.getTime() + 1) });
     return { count: 1 };
   };
+  prisma.inscripcionSesion.count = async () => 0;
 });
 
 function pedir(quien, method, body, origen = 'http://localhost:3000') {

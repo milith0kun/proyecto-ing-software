@@ -256,6 +256,7 @@ model Colaborador {
   anonimizadoEn    DateTime?
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
+  inscripcionesSesion InscripcionSesion[]
 
   @@map("colaboradores")
 }
@@ -293,12 +294,14 @@ model SesionCapacitacion {
   enlace            String?
   cupo              Int
   estado            String         @default("PROGRAMADA") // "PROGRAMADA" | "CANCELADA"
+  inscritosActivos  Int            @default(0)
   motivoCancelacion String?
   capacitadorId     String?        @db.ObjectId
   capacitador       User?          @relation("ResponsableSesion", fields: [capacitadorId], references: [id], onDelete: Restrict)
   historial         CambioSesion[]
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
+  inscripciones     InscripcionSesion[]
 
   @@index([inicio])
   @@index([capacitadorId, inicio])
@@ -323,4 +326,21 @@ model SolicitudDerechos {
   @@index([usuarioId, createdAt(sort: Desc)])
   @@index([estado, createdAt(sort: Desc)])
   @@map("solicitudes_derechos")
+}
+
+model InscripcionSesion {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  sesionId       String   @db.ObjectId
+  sesion         SesionCapacitacion @relation(fields: [sesionId], references: [id], onDelete: Restrict)
+  colaboradorId  String   @db.ObjectId
+  colaborador    Colaborador @relation(fields: [colaboradorId], references: [id], onDelete: Restrict)
+  estado         String   @default("ACTIVA") // ACTIVA | CANCELADA
+  canceladaEn    DateTime?
+  canceladaPorId String?  @db.ObjectId
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([sesionId, colaboradorId])
+  @@index([sesionId, estado])
+  @@map("inscripciones_sesion")
 }
