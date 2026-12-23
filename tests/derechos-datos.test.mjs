@@ -18,8 +18,6 @@ import {
   manejarPostAnonimizarColaborador,
 } from '../src/lib/controlador-derechos-datos.ts';
 import { autenticar, crearToken, resolverSesion } from '../src/lib/autenticacion.ts';
-import { prisma } from '../src/lib/prisma.ts';
-import { crearRepositorioDerechosDatosPrisma } from '../src/lib/repositorio-derechos-datos.ts';
 
 const SECRETO_PRUEBA = 'secreto-pruebas-hu024-derechos-datos-32bytes!!';
 
