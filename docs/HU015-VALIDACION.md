@@ -52,7 +52,7 @@ La decisión por capas y la trazabilidad están en `docs/HU015-DISENO-Y-TRAZABIL
 La última ejecución se registró el 22 de diciembre de 2026 sobre el SHA final de la rama:
 
 - `npm ci`: instalación limpia completada.
-- `npm test`: 271 pruebas aprobadas, 0 fallos.
+- `npm test`: 273 pruebas aprobadas, 0 fallos.
 - `npm run lint`: aprobado sin errores ni advertencias.
 - `npm run build`: compilación y TypeScript aprobados; `/admin/reportes` y `/api/reportes/metres` generados.
 
