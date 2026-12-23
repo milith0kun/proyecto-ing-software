@@ -1,4 +1,5 @@
 import { prisma } from './prisma';
+import { liberarSesionesFuturasDeCapacitador } from './repositorio-sesiones-capacitacion';
 import type {
   ColaboradorGestion,
   EstadoResolucion,
@@ -284,8 +285,9 @@ export function crearRepositorioDerechosDatosPrisma(): RepositorioDerechosDatos 
         if (col.userId) {
           await tx.user.update({
             where: { id: col.userId },
-            data: { activo: false },
+            data: { activo: false, role: 'COLABORADOR' },
           });
+          await liberarSesionesFuturasDeCapacitador(col.userId, desactivadoEn, tx);
           await tx.sesion.deleteMany({
             where: { usuarioId: col.userId },
           });

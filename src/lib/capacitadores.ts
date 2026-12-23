@@ -98,11 +98,15 @@ export function validarAsignacionRolCapacitador(
 
 export function validarRevocacionRolCapacitador(
   sesionesCapacitador: ReadonlyArray<SesionAsignable>,
+  ahora: Date = new Date(),
 ): void {
-  const sesionActiva = sesionesCapacitador.find((s) => s.estado === 'PROGRAMADA');
+  const ahoraMs = ahora.getTime();
+  const sesionActiva = sesionesCapacitador.find(
+    (s) => s.estado === 'PROGRAMADA' && s.fin.getTime() > ahoraMs,
+  );
   if (sesionActiva) {
     throw new ErrorCapacitadores(
-      `No se puede revocar el rol Capacitador mientras tenga asignada la sesión PROGRAMADA "${sesionActiva.capacitacionTitulo}" (${sesionActiva.inicio.toISOString()} – ${sesionActiva.fin.toISOString()}). Reasigna o cancela primero la sesión.`,
+      `No se puede revocar el rol Capacitador mientras tenga asignada la sesión PROGRAMADA vigente "${sesionActiva.capacitacionTitulo}" (${sesionActiva.inicio.toISOString()} – ${sesionActiva.fin.toISOString()}). Reasigna o cancela primero la sesión.`,
       409,
       {
         id: sesionActiva.id,
