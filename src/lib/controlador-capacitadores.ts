@@ -17,11 +17,24 @@ import { obtenerSesion } from './sesion';
 
 const CABECERAS_NO_STORE = { 'Cache-Control': 'no-store' };
 
+export type RegistradorErrorCapacitadores = (
+  evento: string,
+  meta?: Record<string, unknown>,
+) => void;
+
 export interface DependenciasControladorCapacitadores {
   repositorio?: RepositorioCapacitadores;
+  registrarError?: RegistradorErrorCapacitadores;
 }
 
-function responderErrorCapacitadores(error: unknown) {
+const registrarErrorConsola: RegistradorErrorCapacitadores = (evento, meta) => {
+  console.error(evento, meta ?? {});
+};
+
+function responderErrorCapacitadores(
+  error: unknown,
+  registrarError: RegistradorErrorCapacitadores = registrarErrorConsola,
+) {
   if (error instanceof ErrorCapacitadores) {
     return NextResponse.json(
       {
@@ -32,6 +45,9 @@ function responderErrorCapacitadores(error: unknown) {
       { status: error.status, headers: CABECERAS_NO_STORE },
     );
   }
+  registrarError('[capacitadores] Error inesperado en controlador HTTP (503)', {
+    tipo: error instanceof Error ? error.name : 'ErrorDesconocido',
+  });
   return NextResponse.json(
     { ok: false, error: 'No pudimos completar la operación de capacitadores. Inténtalo nuevamente.' },
     { status: 503, headers: CABECERAS_NO_STORE },
@@ -53,7 +69,7 @@ export async function manejarListarCapacitadoresHttp(
       { status: 200, headers: CABECERAS_NO_STORE },
     );
   } catch (error) {
-    return responderErrorCapacitadores(error);
+    return responderErrorCapacitadores(error, deps.registrarError);
   }
 }
 
@@ -83,7 +99,7 @@ export async function manejarAsignarRolCapacitadorHttp(
       { status: 200, headers: CABECERAS_NO_STORE },
     );
   } catch (error) {
-    return responderErrorCapacitadores(error);
+    return responderErrorCapacitadores(error, deps.registrarError);
   }
 }
 
@@ -131,7 +147,7 @@ export async function manejarDesignarSesionHttp(
       { status: 200, headers: CABECERAS_NO_STORE },
     );
   } catch (error) {
-    return responderErrorCapacitadores(error);
+    return responderErrorCapacitadores(error, deps.registrarError);
   }
 }
 
@@ -150,7 +166,7 @@ export async function manejarMisSesionesHttp(
       { status: 200, headers: CABECERAS_NO_STORE },
     );
   } catch (error) {
-    return responderErrorCapacitadores(error);
+    return responderErrorCapacitadores(error, deps.registrarError);
   }
 }
 
@@ -174,6 +190,6 @@ export async function manejarDetalleMiSesionHttp(
       { status: 200, headers: CABECERAS_NO_STORE },
     );
   } catch (error) {
-    return responderErrorCapacitadores(error);
+    return responderErrorCapacitadores(error, deps.registrarError);
   }
 }
