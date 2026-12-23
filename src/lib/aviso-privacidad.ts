@@ -12,9 +12,9 @@ export function construirAviso(entorno: Record<string, string | undefined> = pro
   const dias = obtenerPlazoConservacionDias(entorno);
   const plazo = dias === PLAZO_CONSERVACION_DIAS_POR_DEFECTO ? '12 meses' : `${dias} días`;
   const secciones = [
-    { titulo: 'Datos que tratamos', texto: 'Tu nombre, correo, puesto, ruta de inducción, avance en las capacitaciones, intentos de microtest, inscripciones a sesiones, las solicitudes que hagas sobre tus datos, el registro de tu baja si ocurre y las veces que aceptaste este aviso. Tu contraseña se guarda de forma que no se puede leer. Si falla un acceso, guardamos un código derivado de tu correo y origen, no los datos en sí.' },
-    { titulo: 'Para qué', texto: 'Darte acceso, protegerlo, organizar y registrar tu inducción y capacitación y acreditar lo que completaste.' },
-    { titulo: 'Quién accede', texto: 'Tú y los administradores de CGB Academy. Si estás inscrito en una sesión, su capacitador ve tu nombre y correo.' },
+    { titulo: 'Datos que tratamos', texto: 'Tu nombre, correo, puesto, ruta de inducción, avance en las capacitaciones, intentos de microtest, inscripciones y asistencia a sesiones, las solicitudes que hagas sobre tus datos, el registro de tu baja si ocurre y las veces que aceptaste este aviso. Tu contraseña se guarda de forma que no se puede leer. Si falla un acceso, guardamos un código derivado de tu correo y origen, no los datos en sí.' },
+    { titulo: 'Para qué', texto: 'Darte acceso, protegerlo, organizar y registrar tu inducción y capacitación, controlar tu asistencia y acreditar lo que completaste.' },
+    { titulo: 'Quién accede', texto: 'Tú y los administradores de CGB Academy. Si estás inscrito en una sesión, su capacitador ve tu nombre, correo y asistencia. Los capacitadores solo ven los de sus sesiones.' },
     { titulo: 'Proveedores', texto: 'Los datos se guardan en MongoDB Atlas y las invitaciones por correo se envían con Resend.' },
     { titulo: 'Cuánto tiempo', texto: `Mientras dure tu vínculo con CGB Academy y ${plazo} más (plazo provisional). Después, un administrador puede anonimizar tu nombre y correo.` },
     { titulo: 'Tus derechos', texto: 'En «Mis datos» puedes ver y descargar tu información y pedir rectificación, cancelación u oposición (Ley N.º 29733).' },

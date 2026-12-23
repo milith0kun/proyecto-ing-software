@@ -53,6 +53,11 @@ export default async function PaginaColaborador() {
             <p>Consulta o descarga en JSON tus datos personales y gestiona solicitudes ARCO.</p>
             <Link href="/colaborador/mis-datos" className="boton-secundario">Ver mis datos</Link>
           </article>
+          <article className="tarjeta-cgb">
+            <h2>Mi asistencia</h2>
+            <p>Revisa tu registro privado de asistencia en las sesiones en las que estás inscrito.</p>
+            <Link href="/colaborador/mi-asistencia" className="boton-secundario">Ver mi asistencia</Link>
+          </article>
         </section>
 
         <MiOnboardingPanel />
