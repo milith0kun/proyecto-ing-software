@@ -739,7 +739,10 @@ test('HU-024 adaptador Prisma: exporta inscripciones, borra sesiones al dar de b
 test('HU-017/HU-024: desactivar colaborador cancela inscripciones y libera cupos', async () => {
   const originalTransaction = prisma.$transaction;
   try {
-    let inscripciones = [{ id: 'i1', sesionId: 's1', colaboradorId: '607f1f77bcf86cd799439011', estado: 'ACTIVA' }];
+    let inscripciones = [
+      { id: 'i1', sesionId: 's1', colaboradorId: '607f1f77bcf86cd799439011', estado: 'ACTIVA', inicio: new Date('2099-01-01T15:00:00Z') },
+      { id: 'i0', sesionId: 's0', colaboradorId: '607f1f77bcf86cd799439011', estado: 'ACTIVA', inicio: new Date('2020-01-01T15:00:00Z') },
+    ];
     let cupoSesion = 1;
     const tx = {
       colaborador: {
@@ -749,10 +752,11 @@ test('HU-017/HU-024: desactivar colaborador cancela inscripciones y libera cupos
       user: { update: async () => ({}), },
       sesion: { deleteMany: async () => ({ count: 1 }), },
       inscripcionSesion: {
-        findMany: async () => inscripciones,
-        updateMany: async ({ data }) => {
-          inscripciones = inscripciones.map(item => ({ ...item, ...data }));
-          return { count: inscripciones.length };
+        findMany: async ({ where }) => inscripciones.filter(item => !where.sesion || item.inicio > where.sesion.inicio.gt),
+        updateMany: async ({ where, data }) => {
+          const ids = where.id?.in ?? inscripciones.map(item => item.id);
+          inscripciones = inscripciones.map(item => (ids.includes(item.id) ? { ...item, ...data } : item));
+          return { count: ids.length };
         },
       },
       sesionCapacitacion: {
@@ -771,6 +775,7 @@ test('HU-017/HU-024: desactivar colaborador cancela inscripciones y libera cupos
 
     assert.ok(resultado);
     assert.equal(inscripciones[0].estado, 'CANCELADA');
+    assert.equal(inscripciones[1].estado, 'ACTIVA', 'la inscripción de una sesión pasada es historial');
     assert.equal(cupoSesion, 0);
   } finally {
     prisma.$transaction = originalTransaction;

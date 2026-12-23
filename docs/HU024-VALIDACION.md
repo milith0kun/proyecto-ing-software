@@ -57,3 +57,10 @@ Verificación manual en Google Chrome contra el servidor local conectado a Mongo
 - **T2 GREEN:** esquema Prisma, dominio puro (`src/lib/derechos-datos.ts`), adaptador (`src/lib/repositorio-derechos-datos.ts`), controlador (`src/lib/controlador-derechos-datos.ts`) y 7 rutas `route.ts` delgadas (`5/5` en verde).
 - **T3 REFACTOR:** cliente HTTP (`src/lib/derechos-datos-cliente.ts`) y vistas accesibles `/colaborador/mis-datos` y `/admin/derechos-datos`.
 - **Uso de IA:** Se utilizó Antigravity / Gemini como apoyo en redacción de pruebas TDD, implementación en 4 capas y documentación; todas las propuestas fueron revisadas contra los criterios de `CGB-121` y verificadas con ejecución local de `npx prisma generate`, `npm test`, `npm run lint`, `npx tsc --noEmit` y `npm run build`.
+
+## Verificación y correcciones del 23/12/2026
+
+Aplicación compilada y levantada en local contra una base temporal de Atlas con datos ficticios (no la base real). No es una comprobación en producción.
+
+- CA-04: la baja dejaba activas las inscripciones a sesiones futuras. Ahora las cancela y libera el cupo, y conserva las pasadas como historial; regresión en `tests/derechos-datos.test.mjs`.
+- Recorrido en Edge: descarga de «Mis datos», solicitud, resolución y baja desde la pantalla.

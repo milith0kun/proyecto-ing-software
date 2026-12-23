@@ -328,13 +328,14 @@ export function crearRepositorioDerechosDatosPrisma(): RepositorioDerechosDatos 
           });
         }
 
+        // Solo las sesiones por empezar: las pasadas son historial (HU-024 CA-04).
         const inscripcionesActivas = await tx.inscripcionSesion.findMany({
-          where: { colaboradorId, estado: 'ACTIVA' },
+          where: { colaboradorId, estado: 'ACTIVA', sesion: { inicio: { gt: desactivadoEn } } },
           select: { id: true, sesionId: true },
         });
         if (inscripcionesActivas.length > 0) {
           await tx.inscripcionSesion.updateMany({
-            where: { colaboradorId, estado: 'ACTIVA' },
+            where: { id: { in: inscripcionesActivas.map(inscripcion => inscripcion.id) }, estado: 'ACTIVA' },
             data: { estado: 'CANCELADA', canceladaEn: desactivadoEn, canceladaPorId: null },
           });
           const conteoPorSesion = new Map<string, number>();

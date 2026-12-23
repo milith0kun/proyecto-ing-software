@@ -51,3 +51,10 @@ Rama `feature/CGB-86-inscribir-colaboradores-sesion`, integrada con `origin/main
 - Integración en `main` y movimiento de Jira a Hecho después de revisión y aceptación.
 - Guardar la salida real de concurrencia en Atlas y capturas del recorrido.
 - D1, R15 y R16 requieren decisión del PO.
+
+## Verificación y correcciones del 23/12/2026
+
+Aplicación compilada y levantada en local contra una base temporal de Atlas con datos ficticios (no la base real). No es una comprobación en producción.
+
+- La baja de un colaborador cancela solo sus inscripciones de sesiones por empezar y libera esos cupos; las de sesiones pasadas se conservan. Regresión en `tests/derechos-datos.test.mjs`.
+- Concurrencia en Atlas: cinco rondas de dos solicitudes simultáneas por la última plaza; en todas se aceptó una sola.

@@ -280,7 +280,10 @@ export default function PanelSesiones({
                   </div>
                 </section>
               )}
-              {s.estado === 'PROGRAMADA' && (cancelando === s.id
+              {s.estado === 'PROGRAMADA' && ahora > 0 && new Date(s.inicio).getTime() <= ahora && (
+                <p className="text-sm">La sesión ya empezó: no se puede editar ni cancelar.</p>
+              )}
+              {s.estado === 'PROGRAMADA' && !(ahora > 0 && new Date(s.inicio).getTime() <= ahora) && (cancelando === s.id
                 ? <form onSubmit={confirmarCancelacion} className="flex flex-wrap gap-3 items-end">
                     <label className="text-sm font-medium flex-1">Motivo
                       <input className="campo-formulario w-full" value={motivo} onChange={e => setMotivo(e.target.value)} autoFocus />
