@@ -81,3 +81,10 @@ GitHub Copilot propuso la separación por capas, los cálculos, filtros, CSV, pr
 
 - Estado histórico al corte: las finalizaciones anteriores al periodo se conservan como completadas al final de `hasta`.
 - Promedio por periodo: notas enviadas fuera de `desde`–`hasta` quedan excluidas.
+
+## Verificación y correcciones del 23/12/2026
+
+Aplicación compilada y levantada en local contra una base temporal de Atlas con datos ficticios (no la base real). No es una comprobación en producción.
+
+- **RNF-001:** a 360 px la página de reportes se desbordaba 366 px: el texto `.sr-only` de la tabla escapaba del scroll horizontal. Corregido con `position: relative` en `.reporte-tabla-wrap`; regresión en `tests/reportes.test.mjs`.
+- Recorrido en Edge: expediente, filtro por área y descarga del CSV con el botón.

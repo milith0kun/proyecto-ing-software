@@ -3156,7 +3156,7 @@ button:disabled {
 .reporte-kpi--riesgo strong { color: #A24A18; }
 .reporte-barra, .reporte-avance > div { height: 7px; overflow: hidden; border-radius: 999px; background: #E4EAF0; }
 .reporte-barra i, .reporte-avance i { display: block; height: 100%; border-radius: inherit; background: var(--brand-cyan); }
-.reporte-tabla-wrap { overflow-x: auto; border-top: 1px solid var(--borde-sutil); }
+.reporte-tabla-wrap { position: relative; overflow-x: auto; border-top: 1px solid var(--borde-sutil); }
 .reporte-tabla { width: 100%; border-collapse: collapse; }
 .reporte-tabla th, .reporte-tabla td { padding: 13px 16px; border-bottom: 1px solid var(--borde-sutil); text-align: left; vertical-align: middle; }
 .reporte-tabla th { background: var(--bg-surface-alt); color: var(--text-muted); font-size: 11px; text-transform: uppercase; }
