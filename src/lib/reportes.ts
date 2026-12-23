@@ -86,6 +86,7 @@ function dentroDeFechas(valor: Date | string | null | undefined, filtros: Filtro
 }
 
 export function agregarFiltrosReporte(registros: RegistroColaboradorReporte[], filtros: FiltrosReporte) {
+  if (filtros.desde && filtros.hasta && filtros.desde > filtros.hasta) return [];
   return registros.filter((registro) => {
     if (filtros.areaId && registro.puesto?.area?.id !== filtros.areaId) return false;
     if (filtros.puestoId && registro.puesto?.id !== filtros.puestoId) return false;
@@ -94,7 +95,14 @@ export function agregarFiltrosReporte(registros: RegistroColaboradorReporte[], f
         ...(registro.user?.progresos ?? []).map((item) => item.completadaEn),
         ...(registro.user?.intentosEvaluacion ?? []).map((item) => item.enviadoEn),
       ].some((valor) => dentroDeFechas(valor, filtros));
-      if (!tieneActividadEnPeriodo) return false;
+      const corte = corteHistoricoLima(filtros);
+      const progresos = registro.user?.progresos ?? [];
+      const completadoAntesDelCorte = progresos.some((item) => {
+        if (item.estado !== 'COMPLETADA' || !item.completadaEn || !corte) return false;
+        const fecha = item.completadaEn instanceof Date ? item.completadaEn : new Date(item.completadaEn);
+        return !Number.isNaN(fecha.getTime()) && fecha <= corte;
+      });
+      if (!tieneActividadEnPeriodo && !completadoAntesDelCorte) return false;
     }
     return true;
   });
@@ -112,8 +120,16 @@ export function calcularMetricasReporte(registros: RegistroColaboradorReporte[],
     const intentos = registro.user?.intentosEvaluacion ?? [];
     const hayPeriodo = !!(filtros.desde || filtros.hasta);
 
-    const progresosPeriodo = hayPeriodo
-      ? progresos.filter((item) => dentroDeFechas(item.completadaEn, filtros))
+    const corte = corteHistoricoLima(filtros);
+    const progresosCorte = hayPeriodo && corte
+      ? progresos.filter((item) => {
+          if (item.estado === 'COMPLETADA') {
+            if (!item.completadaEn) return false;
+            const fecha = item.completadaEn instanceof Date ? item.completadaEn : new Date(item.completadaEn);
+            return !Number.isNaN(fecha.getTime()) && fecha <= corte;
+          }
+          return true;
+        })
       : progresos;
     const intentosPeriodo = hayPeriodo
       ? intentos.filter((item) => dentroDeFechas(item.enviadoEn, filtros))
@@ -123,7 +139,7 @@ export function calcularMetricasReporte(registros: RegistroColaboradorReporte[],
       .slice()
       .sort((a, b) => a.orden - b.orden)
       .map((paso) => {
-        const progreso = progresosPeriodo.find((item) => item.capacitacionId === paso.capacitacion.id);
+        const progreso = progresosCorte.find((item) => item.capacitacionId === paso.capacitacion.id);
         const intentosCapacitacion = intentosPeriodo.filter((item) => item.evaluacion?.capacitacion?.id === paso.capacitacion.id);
         const ultimoIntento = intentosCapacitacion
           .slice()
@@ -211,5 +227,11 @@ export function validarFiltrosReporte(filtros: FiltrosReporte): string | null {
     }
   }
   if (filtros.desde && filtros.hasta && filtros.desde > filtros.hasta) return 'La fecha inicial no puede ser posterior a la fecha final.';
+  return null;
+}
+
+function corteHistoricoLima(filtros: FiltrosReporte) {
+  if (filtros.hasta) return limiteLima(filtros.hasta, false);
+  if (filtros.desde) return new Date();
   return null;
 }

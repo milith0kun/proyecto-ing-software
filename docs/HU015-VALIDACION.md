@@ -52,7 +52,7 @@ La decisión por capas y la trazabilidad están en `docs/HU015-DISENO-Y-TRAZABIL
 La última ejecución se registró el 22 de diciembre de 2026 sobre el SHA final de la rama:
 
 - `npm ci`: instalación limpia completada.
-- `npm test`: 269 pruebas aprobadas, 0 fallos.
+- `npm test`: 271 pruebas aprobadas, 0 fallos.
 - `npm run lint`: aprobado sin errores ni advertencias.
 - `npm run build`: compilación y TypeScript aprobados; `/admin/reportes` y `/api/reportes/metres` generados.
 
@@ -76,3 +76,8 @@ GitHub Copilot propuso la separación por capas, los cálculos, filtros, CSV, pr
 - El periodo seleccionado recalcula tasa, progreso individual, promedio de notas y actividad incluida.
 - Los límites del periodo usan Lima UTC-5: inicio 00:00 y fin 23:59:59.999.
 - `/admin/reportes` quedó enlazada desde el panel administrativo de capacitaciones.
+
+## Notas de Pruebas Históricas
+
+- Estado histórico al corte: las finalizaciones anteriores al periodo se conservan como completadas al final de `hasta`.
+- Promedio por periodo: notas enviadas fuera de `desde`–`hasta` quedan excluidas.

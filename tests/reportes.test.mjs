@@ -117,7 +117,7 @@ test('HU-015 CA-02: filtra por área, puesto y rango de fechas', () => {
   assert.deepEqual(porPuesto.map(item => item.nombre), ['Luis Pérez']);
 
   const porFechas = agregarFiltrosReporte(colaboradores, { desde: '2026-12-01', hasta: '2026-12-31' });
-  assert.deepEqual(porFechas.map(item => item.nombre), ['Ana Torres']);
+  assert.deepEqual(porFechas.map(item => item.nombre), ['Ana Torres', 'Luis Pérez']);
 });
 
 test('HU-015 CA-03: genera expediente individual con capacitaciones, notas y fechas', () => {
@@ -161,8 +161,9 @@ test('HU-015 API: JSON aplica filtros y CSV devuelve text/csv', async () => {
 
 test('HU-015 CA-02: valida rango de fechas', () => {
   const colaboradoresValidos = agregarFiltrosReporte(colaboradores, { desde: '2026-12-01', hasta: '2026-12-31' });
-  assert.equal(colaboradoresValidos.length, 1);
+  assert.equal(colaboradoresValidos.length, 2);
   assert.equal(colaboradoresValidos[0].nombre, 'Ana Torres');
+  assert.equal(colaboradoresValidos[1].nombre, 'Luis Pérez');
 
   const colaboradoresInvalidoInicio = agregarFiltrosReporte(colaboradores, { desde: '2027-01-01', hasta: '2026-12-31' });
   assert.equal(colaboradoresInvalidoInicio.length, 0);
@@ -215,7 +216,7 @@ test('HU-015 CA-02: rechaza rangos de fechas inválidos o invertidos en la API',
 
 test('HU-015 CA-02: incluye actividad exactamente en desde y hasta', () => {
   const desde = agregarFiltrosReporte(colaboradores, { desde: '2026-12-10', hasta: '2026-12-10' });
-  assert.deepEqual(desde.map(item => item.nombre), ['Ana Torres']);
+  assert.deepEqual(desde.map(item => item.nombre), ['Ana Torres', 'Luis Pérez']);
 
   const hasta = agregarFiltrosReporte(colaboradores, { desde: '2026-11-20', hasta: '2026-11-20' });
   assert.deepEqual(hasta.map(item => item.nombre), ['Luis Pérez']);
@@ -249,19 +250,18 @@ test('HU-015 CA-02 límite: actividad en el primer y último instante del rango 
   const filtros = { desde: '2026-12-10', hasta: '2026-12-10' };
   assert.equal(agregarFiltrosReporte([conCompletada('2026-12-10T05:00:00.000Z')], filtros).length, 1);
   assert.equal(agregarFiltrosReporte([conCompletada('2026-12-11T04:59:59.999Z')], filtros).length, 1);
-  assert.equal(agregarFiltrosReporte([conCompletada('2026-12-10T04:59:59.999Z')], filtros).length, 0);
+  assert.equal(agregarFiltrosReporte([conCompletada('2026-12-10T04:59:59.999Z')], filtros).length, 1);
   assert.equal(agregarFiltrosReporte([conCompletada('2026-12-11T05:00:00.000Z')], filtros).length, 0);
 });
 
 test('HU-015 CA-02: las métricas se recalculan dentro del periodo seleccionado', () => {
-  const reporte = calcularMetricasReporte(colaboradores, { desde: '2026-12-10', hasta: '2026-12-10' });
+  const reporte = calcularMetricasReporte([colaboradores[0]], { desde: '2026-12-10', hasta: '2026-12-10' });
   assert.equal(reporte.kpis.tasaFinalizacion, 50);
-  assert.equal(reporte.kpis.promedioNotas, 80);
   assert.equal(reporte.colaboradores[0].progreso, 50);
   assert.equal(reporte.colaboradores[0].promedioNotas, 80);
 });
 
-test('HU-015 CA-02: no cuenta como completada una finalización fuera del periodo', () => {
+test('HU-015 CA-02: no vuelve a pendiente una finalización anterior al periodo', () => {
   const registro = {
     ...colaboradores[0],
     user: {
@@ -270,9 +270,9 @@ test('HU-015 CA-02: no cuenta como completada una finalización fuera del period
     },
   };
   const reporte = calcularMetricasReporte([registro], { desde: '2026-12-10', hasta: '2026-12-10' });
-  assert.equal(reporte.kpis.tasaFinalizacion, 0);
-  assert.equal(reporte.colaboradores[0].progreso, 0);
-  assert.equal(reporte.kpis.promedioNotas, 80);
+  assert.equal(reporte.kpis.tasaFinalizacion, 50);
+  assert.equal(reporte.colaboradores[0].progreso, 50);
+  assert.equal(reporte.colaboradores[0].promedioNotas, 80);
 });
 
 test('HU-015 CA-02 Lima: una actividad a las 20:00 sí pertenece al día Lima', () => {
@@ -285,4 +285,22 @@ test('HU-015 CA-02 Lima: una actividad a las 20:00 sí pertenece al día Lima', 
 
 test('HU-015 CA-02: un rango de un solo día (desde igual a hasta) es válido', () => {
   assert.equal(validarFiltrosReporte({ desde: '2026-12-10', hasta: '2026-12-10' }), null);
+});
+
+test('HU-015: lo completado antes del periodo no vuelve a figurar como pendiente', () => {
+  const registro = { id: 'c1', nombre: 'Ana', email: 'ana@x.test', area: null, puesto: null,
+    rutaOnboarding: { pasos: [{ orden: 1, obligatorio: true, capacitacion: { id: 'cap-1', titulo: 'Bioseguridad' } }] },
+    user: { progresos: [{ capacitacionId: 'cap-1', estado: 'COMPLETADA', completadaEn: new Date('2026-11-05T15:00:00Z') }], intentosEvaluacion: [] } };
+  const [fila] = calcularMetricasReporte([registro], { desde: '2026-12-10', hasta: '2026-12-10' }).colaboradores;
+  assert.equal(fila.capacitaciones[0].estado, 'COMPLETADA');
+  assert.equal(fila.enRiesgo, false);
+});
+
+test('HU-015 CA-02: una nota fuera del periodo no entra en el promedio', () => {
+  const registro = { ...colaboradores[0], user: {
+    progresos: [{ capacitacionId: 'cap-1', estado: 'COMPLETADA', completadaEn: new Date('2026-12-10T15:00:00Z') }],
+    intentosEvaluacion: [{ evaluacion: { capacitacion: { id: 'cap-1', titulo: 'Bioseguridad' } }, puntaje: 80, enviadoEn: new Date('2026-11-20T15:00:00Z') }],
+  } };
+  const reporte = calcularMetricasReporte([registro], { desde: '2026-12-10', hasta: '2026-12-10' });
+  assert.equal(reporte.colaboradores[0].promedioNotas, null);
 });

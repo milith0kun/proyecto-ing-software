@@ -48,4 +48,4 @@ No se afirman aceptación manual, recorrido en Atlas ni aprobación humana. La c
 ## Navegación y periodo
 
 - Navegación: el panel administrativo enlaza `/admin/reportes` desde la barra de acciones.
-- Periodo: `src/lib/reportes.ts` calcula los límites en Lima UTC-5 y recalcula tasa, progreso individual y notas dentro del rango.
+- Periodo: el estado y el avance se presentan como vigentes al final de `hasta`; las finalizaciones posteriores quedan excluidas. Las notas solo incluyen intentos enviados dentro de `desde` a `hasta`.
