@@ -126,3 +126,14 @@ test('RNF-005: rechaza anónimos, colaboradores y solicitudes de otro origen', a
   assert.equal(cuentas.length, 0);
   assert.equal(colaboradores.length, 0);
 });
+
+test('rechaza el registro con un mensaje claro si el correo no está configurado', async () => {
+  delete process.env.RESEND_API_KEY;
+  const respuesta = await registrar(solicitud({ nombre: 'Eva Paz', email: 'eva@example.com', puestoId: puesto.id }));
+  const cuerpo = await respuesta.json();
+
+  assert.equal(respuesta.status, 400);
+  assert.equal(cuerpo.resultados[0].error, 'No pudimos enviar la invitación. Verifica la configuración de correo e inténtalo nuevamente.');
+  assert.equal(cuentas.some(cuenta => cuenta.email === 'eva@example.com'), false);
+  assert.equal(colaboradores.some(registro => registro.email === 'eva@example.com'), false);
+});

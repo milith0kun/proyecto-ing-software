@@ -97,8 +97,12 @@ export async function registrarColaborador(cuerpo: Record<string, unknown>) {
     };
   } catch (error) {
     await revertirRegistroColaborador(usuario.id);
-    throw error instanceof Error && error.message.includes('correo')
-      ? error
-      : new Error('No pudimos enviar la invitación. Verifica la configuración de correo e inténtalo nuevamente.');
+    if (error instanceof Error && (
+      error.message === 'El servicio de correo no está configurado.'
+      || error.message === 'El proveedor no pudo enviar el correo de invitación.'
+    )) {
+      throw new Error('No pudimos enviar la invitación. Verifica la configuración de correo e inténtalo nuevamente.');
+    }
+    throw new Error('No pudimos enviar la invitación. Verifica la configuración de correo e inténtalo nuevamente.');
   }
 }
