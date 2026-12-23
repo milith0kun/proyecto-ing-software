@@ -16,6 +16,7 @@ interface ColaboradorInscripcion {
   nombre: string;
   email: string;
   estado: string;
+  puesto?: { id: string; nombre: string } | null;
 }
 
 interface InscritoSesion {
@@ -174,6 +175,8 @@ export default function PanelSesiones({
     <div className="min-h-screen flex flex-col bg-[#F9FAFB] text-[#092A60]">
       <CabeceraAdminCgb>
         <nav aria-label="Navegación administrativa" className="flex gap-2">
+          <Link href="/admin/colaboradores" className="boton-secundario">Colaboradores</Link>
+          <Link href="/admin/organizacion" className="boton-secundario">Puestos de trabajo</Link>
           <Link href="/admin/capacitadores" className="boton-secundario">Capacitadores</Link>
           <Link href="/admin/capacitaciones" className="boton-secundario">Capacitaciones</Link>
         </nav>
@@ -250,10 +253,17 @@ export default function PanelSesiones({
                     <label className="text-sm font-medium flex-1 min-w-56">Colaborador activo
                       <select className="campo-formulario w-full" value={seleccionColaborador[s.id] ?? ''} onChange={e => setSeleccionColaborador(actual => ({ ...actual, [s.id]: e.target.value }))}>
                         <option value="">Selecciona un colaborador</option>
-                        {colaboradores.map(colaborador => <option key={colaborador.id} value={colaborador.id}>{colaborador.nombre} · {colaborador.email}</option>)}
+                        {colaboradores.map(colaborador => (
+                          <option key={colaborador.id} value={colaborador.id}>
+                            {colaborador.nombre} · {colaborador.puesto?.nombre ?? 'Sin puesto'} · {colaborador.email}
+                          </option>
+                        ))}
                       </select>
                     </label>
-                    <button type="button" className="boton-primario" disabled={pendiente || !seleccionColaborador[s.id] || (ahora > 0 && new Date(s.inicio).getTime() <= ahora)} onClick={() => inscribir(s.id)}>
+                    {colaboradores.length === 0 && (
+                      <Link href="/admin/colaboradores" className="boton-secundario">Registrar o ver colaboradores</Link>
+                    )}
+                    <button type="button" className="boton-primario" disabled={pendiente || !seleccionColaborador[s.id] || colaboradores.length === 0 || (ahora > 0 && new Date(s.inicio).getTime() <= ahora)} onClick={() => inscribir(s.id)}>
                       {(ahora > 0 && new Date(s.inicio).getTime() <= ahora) ? 'Sesión iniciada' : 'Inscribir'}
                     </button>
                   </div>

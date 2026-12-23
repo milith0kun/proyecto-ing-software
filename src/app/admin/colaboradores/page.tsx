@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { CabeceraAdminCgb } from '@/components/institucional/CabeceraAdminCgb';
 import { PieCgb } from '@/components/institucional/PieCgb';
 
@@ -145,12 +146,19 @@ export default function PaginaColaboradores() {
 
       <main className="panel-admin panel-admin--compact" aria-label="Gestión de colaboradores">
         <section className="tarjeta-cgb">
-          <div className="panel-admin__header">
+          <div className="panel-admin__header panel-admin__header--between">
             <div>
               <p className="eyebrow">Registro</p>
               <h1>Nuevo colaborador</h1>
             </div>
+            <Link href="/admin/organizacion" className="boton-secundario">Gestionar puestos de trabajo</Link>
           </div>
+
+          {puestos.length === 0 && (
+            <div className="admin-alerta admin-alerta--error">
+              Todavía no hay puestos registrados. Crea primero un área y un puesto en Organización.
+            </div>
+          )}
 
           <form onSubmit={enviarFormulario} className="admin-formulario admin-formulario--colaboradores">
             {formularios.map((formulario, indice) => (
@@ -257,6 +265,23 @@ export default function PaginaColaboradores() {
               </table>
             </div>
           )}
+        </section>
+
+        <section className="tarjeta-cgb">
+          <div className="panel-admin__header">
+            <div>
+              <p className="eyebrow">Configuración</p>
+              <h2>Áreas y puestos</h2>
+            </div>
+            <Link className="boton-primario" href="/admin/organizacion" role="button">
+              Ir a configuración
+            </Link>
+          </div>
+
+          <div className="panel-admin__contenido">
+            <p>Configura las áreas y puestos disponibles para los colaboradores en el proceso de onboarding.</p>
+            <p>Recuerda activar la ruta correspondiente para que el puesto esté disponible.</p>
+          </div>
         </section>
       </main>
 
