@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
+import { prisma } from '../src/lib/prisma.ts';
 import {
   crearServicioDerechosDatos,
   ErrorDerechosDatos,
   obtenerPlazoConservacionDias,
   DIA_MS,
 } from '../src/lib/derechos-datos.ts';
+import { crearRepositorioDerechosDatosPrisma } from '../src/lib/repositorio-derechos-datos.ts';
 import {
   manejarGetMisDatos,
   manejarGetSolicitudPropia,
@@ -598,5 +600,135 @@ test('HU-024 CA-04 límite: el motivo de baja admite de 5 a 500 caracteres', asy
     const intento = servicio.darDeBajaColaborador(idColaborador, 'm'.repeat(largo));
     if (ok) await assert.doesNotReject(intento, `motivo de ${largo}`);
     else await assert.rejects(intento, e => e.status === 400, `motivo de ${largo}`);
+  }
+});
+
+test('HU-024 adaptador Prisma: exporta inscripciones, borra sesiones al dar de baja y limpia textos libres + desactiva al anonimizar', async () => {
+  const origUserFindUnique = prisma.user.findUnique;
+  const origTransaction = prisma.$transaction;
+
+  let sesionesBorradas = 0;
+  let userActualizadoBaja = null;
+  let userActualizadoAnon = null;
+  let colActualizadoAnon = null;
+  let solicitudesAnonimizadas = null;
+
+  prisma.user.findUnique = async () => ({
+    id: '507f1f77bcf86cd799439011',
+    name: 'Ana Torres',
+    email: 'ana@cgb.latam',
+    role: 'COLABORADOR',
+    activo: true,
+    createdAt: new Date('2026-11-01T10:00:00Z'),
+    colaborador: {
+      id: '607f1f77bcf86cd799439011',
+      nombre: 'Ana Torres',
+      email: 'ana@cgb.latam',
+      estado: 'ACTIVO',
+      progreso: 50,
+      desactivadoEn: null,
+      anonimizadoEn: null,
+      puesto: { nombre: 'Analista' },
+      rutaOnboarding: { titulo: 'Onboarding', nombre: null },
+      inscripcionesSesion: [
+        {
+          id: 'insc-1',
+          sesionId: 'ses-1',
+          estado: 'ACTIVA',
+          sesion: { inicio: new Date('2026-12-20T14:00:00Z'), capacitacion: { titulo: 'Seguridad' } },
+        },
+      ],
+    },
+    progresos: [],
+    intentosEvaluacion: [],
+    aceptacionesAviso: [],
+    solicitudesDatos: [],
+  });
+
+  const crearTx = estadoInicial => ({
+    colaborador: {
+      findUnique: async () => ({
+        id: '607f1f77bcf86cd799439011',
+        userId: '507f1f77bcf86cd799439011',
+        estado: estadoInicial,
+      }),
+      update: async ({ data }) => {
+        if (data.estado === 'ANONIMIZADO') colActualizadoAnon = data;
+        return {
+          id: '607f1f77bcf86cd799439011',
+          userId: '507f1f77bcf86cd799439011',
+          nombre: data.nombre ?? 'Ana Torres',
+          email: data.email ?? 'ana@cgb.latam',
+          estado: data.estado,
+          progreso: 50,
+          desactivadoEn: data.desactivadoEn ?? new Date('2026-01-01T00:00:00Z'),
+          motivoBaja: data.motivoBaja ?? null,
+          anonimizadoEn: data.anonimizadoEn ?? null,
+          createdAt: new Date('2026-11-01T10:00:00Z'),
+          puesto: null,
+          rutaOnboarding: null,
+        };
+      },
+    },
+    user: {
+      update: async ({ data }) => {
+        if (estadoInicial === 'ACTIVO') userActualizadoBaja = data;
+        else userActualizadoAnon = data;
+        return data;
+      },
+    },
+    sesion: {
+      deleteMany: async () => {
+        sesionesBorradas += 1;
+        return { count: 2 };
+      },
+    },
+    solicitudDerechos: {
+      updateMany: async ({ data }) => {
+        solicitudesAnonimizadas = data;
+        return { count: 1 };
+      },
+    },
+  });
+
+  try {
+    const repo = crearRepositorioDerechosDatosPrisma();
+
+    // 1. CA-01: exportación incluye inscripcionesSesion (HU-017) en adaptador y servicio
+    const exp = await repo.obtenerExpedienteUsuario('507f1f77bcf86cd799439011');
+    assert.equal(exp.inscripcionesSesion.length, 1);
+    assert.equal(exp.inscripcionesSesion[0].capacitacionTitulo, 'Seguridad');
+    const misDatos = await crearServicioDerechosDatos(repo).obtenerMisDatos('507f1f77bcf86cd799439011');
+    assert.equal(misDatos.inscripcionesSesion.length, 1);
+
+    // 2. CA-04: baja en adaptador real desactiva User y ejecuta deleteMany de sesiones
+    prisma.$transaction = async fn => fn(crearTx('ACTIVO'));
+    await repo.desactivarColaborador({
+      colaboradorId: '607f1f77bcf86cd799439011',
+      motivoBaja: 'Fin de vínculo laboral',
+      desactivadoEn: new Date('2026-12-22T12:00:00Z'),
+    });
+    assert.equal(userActualizadoBaja?.activo, false);
+    assert.equal(sesionesBorradas, 1);
+
+    // 3. CA-05: anonimización en adaptador real desactiva cuenta, borra sesiones y limpia textos libres
+    prisma.$transaction = async fn => fn(crearTx('DESACTIVADO'));
+    await repo.anonimizarColaborador({
+      colaboradorId: '607f1f77bcf86cd799439011',
+      nombreAnonimo: 'Colaborador anonimizado (anon-1234)',
+      emailAnonimo: 'anon-1234@anonimizado.cgb.invalid',
+      anonimizadoEn: new Date('2027-12-23T12:00:00Z'),
+    });
+    assert.equal(userActualizadoAnon?.activo, false);
+    assert.equal(userActualizadoAnon?.passwordHash, null);
+    assert.equal(colActualizadoAnon?.motivoBaja, '[Anonimizado]');
+    assert.deepEqual(solicitudesAnonimizadas, {
+      detalle: '[Anonimizado]',
+      motivoResolucion: '[Anonimizado]',
+    });
+    assert.equal(sesionesBorradas, 2);
+  } finally {
+    prisma.user.findUnique = origUserFindUnique;
+    prisma.$transaction = origTransaction;
   }
 });
