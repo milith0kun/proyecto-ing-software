@@ -12,7 +12,7 @@ export function construirAviso(entorno: Record<string, string | undefined> = pro
   const dias = obtenerPlazoConservacionDias(entorno);
   const plazo = dias === PLAZO_CONSERVACION_DIAS_POR_DEFECTO ? '12 meses' : `${dias} días`;
   const secciones = [
-    { titulo: 'Datos que tratamos', texto: 'Tu nombre, correo, puesto, ruta de inducción, avance en las capacitaciones, intentos de microtest, inscripciones a sesiones, las solicitudes que hagas sobre tus datos, el registro de tu baja si ocurre y las veces que aceptaste este aviso. Tu contraseña se guarda cifrada de forma irreversible, igual que la huella de tu correo y origen cuando falla un acceso.' },
+    { titulo: 'Datos que tratamos', texto: 'Tu nombre, correo, puesto, ruta de inducción, avance en las capacitaciones, intentos de microtest, inscripciones a sesiones, las solicitudes que hagas sobre tus datos, el registro de tu baja si ocurre y las veces que aceptaste este aviso. Tu contraseña se guarda de forma que no se puede leer. Si falla un acceso, guardamos un código derivado de tu correo y origen, no los datos en sí.' },
     { titulo: 'Para qué', texto: 'Darte acceso, protegerlo, organizar y registrar tu inducción y capacitación y acreditar lo que completaste.' },
     { titulo: 'Quién accede', texto: 'Tú y los administradores de CGB Academy. Si estás inscrito en una sesión, su capacitador ve tu nombre y correo.' },
     { titulo: 'Proveedores', texto: 'Los datos se guardan en MongoDB Atlas y las invitaciones por correo se envían con Resend.' },
