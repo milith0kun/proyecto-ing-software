@@ -2,70 +2,77 @@
 
 Complementa `HU025-VALIDACION.md` integrando los cuatro documentos de Unidad II (diapositivas 3 a 6) y los tres documentos de Unidad III (diapositivas 7 y 8: Pruebas de Software, Integración Continua y Gestión de Riesgos).
 
-## 1. Requisitos e impacto AG-C01 (diapositiva 4)
+## 1. Requisitos, caso de uso e impacto AG-C01 (diapositiva 4)
 
 Como Administrador, quiero que el sistema resista el abuso de credenciales y no dependa de secretos escritos en el código, para proteger las cuentas internas.
 
 - **3 C (Tarjeta + Conversación + Confirmación):**
-  - **Tarjeta:** `CGB-126` en Jira (`Sprint 3: Supervisión, sesiones y privacidad`, propuesta pendiente de aprobación del PO).
-  - **Conversación:** propuesta de decisión **D5** (*N = 5 intentos fallidos, T = 15 minutos, bloqueo por correo + origen sin bloqueo cruzado*). Se mantiene rotulada como **propuesta pendiente de confirmación del PO** (`REQ-02`, `REQ-12`). No modifica `HU-001` (`PROCESO_HU_ETICAS_LEGALES.md`).
-  - **Confirmación:** criterios `CA-01` a `CA-05` verificados con pruebas automatizadas en `tests/proteccion-acceso.test.mjs`.
-- **Criterios de aceptación ≠ DoD:** `CA-01` a `CA-05` son propios de `HU-025`. La `Definition of Done` común incorpora `RNF-002` (español), `RNF-003` (configuración de entrega), `RNF-005` (acceso interno) y `RNF-006` (credenciales y secretos fuera del código).
-- **Impacto AG-C01.02:** reduce el riesgo de compromiso de cuentas por fuerza bruta, elimina secretos estáticos en el código fuente y refuerza la defensa en profundidad HTTP sin almacenar correos ni IPs en claro (`RNF-007`).
+  - **Tarjeta:** `CGB-126` en Jira (`Sprint 3: Supervisión, sesiones y privacidad`).
+  - **Conversación:** decisión **D5 confirmada y registrada en Jira `CGB-126` (`comentario 10176`)**: *`N = 5` intentos fallidos dentro de `T = 15` minutos, bloqueo por `(correo, origen verificado)` sin bloqueo cruzado entre orígenes*. No altera el flujo funcional de `HU-001` (`PROCESO_HU_ETICAS_LEGALES.md`).
+  - **Confirmación:** criterios `CA-01` a `CA-05` verificados con pruebas automatizadas independientes en `tests/proteccion-acceso.test.mjs`, incluyendo ráfagas concurrentes (`40` peticiones simultáneas) y comportamiento sin proxy (`TRUST_PROXY=false`).
+- **Criterios de aceptación ≠ DoD (`REQ-06`):** `CA-01` a `CA-05` son específicos de `HU-025`; la `Definition of Done` común (`docs/definition-of-done.md`) exige además verificación de `RNF-002`, `RNF-003`, `RNF-005`, `RNF-006`, `RNF-007`, CI en verde y comprobación en despliegue.
+- **Épica y medida de éxito (`REQ-16`):** perteneciente a la iniciativa de seguridad ética y técnica (`AG-C01.02`). **Medidas verificables de éxito:** (1) `0` secretos estáticos en el repositorio; (2) máximo `5` verificaciones `bcrypt` ejecutadas ante una ráfaga concurrente de `40` intentos sobre el mismo `(correo, IP)`; (3) `0` bloqueos cruzados (`429`) contra otros clientes cuando `TRUST_PROXY=false` o la IP no está verificada; (4) `0` vulnerabilidades altas/críticas permitidas en `npm audit` de CI.
+- **Impacto AG-C01.02 (`REQ-08`):** mitiga fuerza bruta y denegación de servicio por agotamiento de CPU en `bcrypt`, deriva la clave persistida con **`HMAC-SHA256(AUTH_SECRET, correo | origen)`** (impidiendo comprobar correos conocidos mediante tablas arcoíris sin poseer `AUTH_SECRET`, `RNF-007`) y evita que un tercero provoque el bloqueo malintencionado de la cuenta administradora desde otro origen.
 
-## 2. Arquitectura en capas y decisiones técnicas (diapositiva 6)
+### Caso de uso con flujos alternativos (`REQ-09`: `CU-025 Iniciar sesión interna protegida`)
+- **Actor:** Usuario interno (`ADMINISTRADOR`, `CAPACITADOR` o `COLABORADOR`).
+- **Flujo principal:** (1) El usuario envía correo y contraseña desde el mismo origen; (2) el sistema valida `AUTH_SECRET >= 32` bytes; (3) si existe IP verificada (`TRUST_PROXY=true` con cabecera de proxy o IP directa de socket), reserva atómicamente una ranura `<= 5` en `IntentoAcceso` antes de verificar la clave; (4) verifica credenciales con `bcrypt`; (5) reinicia el contador `IntentoAcceso`, crea la sesión persistida y redirige según rol (`200`).
+- **Flujos alternativos:**
+  - *A1 — Credenciales inválidas antes del umbral (`1..5` fallos):* la ranura ya quedó contabilizada (en el 5.º fallo fija `bloqueadoHasta = ahora + 15 min`); responde `401` con mensaje genérico `Credenciales inválidas`.
+  - *A2 — Umbral superado o ráfaga simultánea (`>= 6.º` intento en ventana de `15 min`):* `reservarIntentoAcceso` detecta `bloqueadoHasta > ahora` **antes** de consultar `users` o ejecutar `bcrypt`, registra advertencia de observabilidad sin PII y responde `429` con cabecera `Retry-After`; la vista `/login` informa cuántos minutos esperar (`ARQ-12`).
+  - *A3 — Origen sin IP verificada (`TRUST_PROXY=false` sin IP de socket o proxy sin cabeceras):* `extraerOrigenCliente` devuelve `null`; no se comparte ningún comodín global (`directo`), evitando que fallos desde un equipo bloqueen a otros equipos o al administrador (`CA-03`), y se evalúan las credenciales normalmente.
+  - *A4 — `AUTH_SECRET` ausente/corto o fallo de infraestructura:* registra evento de error (`ARQ-15`) sin exponer secretos y responde `503` con `Cache-Control: no-store`.
 
-El flujo de acceso interno migra de acceso directo a Prisma en `route.ts` hacia las **4 capas estrictas ($n \to n-1$)** de `docs/ARQUITECTURA.md` (reduciendo la deuda conocida de `src/app` de 12 a 10 archivos):
+## 2. Arquitectura en capas, impacto y decisiones técnicas (diapositivas 3 y 6)
+
+El flujo de acceso interno respeta las **4 capas estrictas ($n \to n-1$)** de `docs/ARQUITECTURA.md`:
 
 | Capa | Módulo | Responsabilidad |
 |---|---|---|
-| Controlador (API) | `src/app/api/auth/login/route.ts`, `src/app/api/auth/logout/route.ts`, `src/lib/acceso-http.ts` | `route.ts` delega sin importar Prisma; `acceso-http.ts` valida mismo origen (`403`), lee JSON (`400`), extrae origen del cliente y traduce `ErrorDemasiadosIntentos` (`429` + `Retry-After`), `ErrorCredencialesInvalidas` (`401`) y `ErrorConfiguracionAuth` (`503`) |
-| Lógica de negocio | `src/lib/servicio-acceso.ts`, `src/lib/proteccion-acceso.ts`, `src/lib/cabeceras-seguridad.ts`, `src/lib/autenticacion.ts` | `servicio-acceso.ts` orquesta `iniciarSesionInterna` y `cerrarSesionInterna` **sin HTTP ni Prisma**, verificando bloqueo activo **antes** de `bcrypt`; `proteccion-acceso.ts` y `cabeceras-seguridad.ts` son dominio puro sin imports externos |
-| Acceso a datos | `src/lib/repositorio-acceso.ts`, `prisma/schema.prisma` (`IntentoAcceso`) | Único módulo del flujo que importa `@/lib/prisma`; implementa `RepositorioAcceso` con control optimista (`P2002` + `updatedAt`) |
+| Vista | `src/app/login/page.tsx` | Envía credenciales a `/api/auth/login` y, ante `429`, lee `Retry-After` para indicar al usuario cuántos minutos esperar (`ARQ-12`) |
+| Controlador (API) | `src/app/api/auth/login/route.ts`, `src/app/api/auth/logout/route.ts`, `src/lib/acceso-http.ts` | Valida `Same-Origin` (`403`), extrae IP verificada (`string \| null`), registra eventos `warn`/`error` sin PII (`ARQ-15`) y traduce errores a `400`, `401`, `429` (`Retry-After`) y `503` |
+| Lógica de negocio y dominio | `src/lib/servicio-acceso.ts`, `src/lib/proteccion-acceso.ts`, `src/lib/cabeceras-seguridad.ts`, `src/lib/autenticacion.ts` | Reserva atómicamente el intento **antes** de `bcrypt` con clave `HMAC-SHA256(AUTH_SECRET)`, sin dependencias HTTP ni Prisma (`ARQ-04`, `ARQ-05`) |
+| Acceso a datos | `src/lib/repositorio-acceso.ts`, `prisma/schema.prisma` (`IntentoAcceso`) | Único módulo que importa `@/lib/prisma`; garantiza atomicidad mediante índice único `clave` (`P2002`) y actualización condicional (`CAS` sobre `fallos`, `ventanaDesde` y `bloqueadoHasta`) |
 
-### Decisiones justificadas
-- **Persistencia en MongoDB (`IntentoAcceso`) frente a memoria de proceso:** el estado en memoria se pierde al reiniciar el contenedor en Dokploy; persistir `clave = SHA-256(correo | origen)` resiste reinicios sin guardar correos ni IPs en claro (`RNF-007`).
-- **Proxy de confianza Dokploy (`TRUST_PROXY`):** cuando `TRUST_PROXY="true"`, `extraerOrigenCliente` toma el último salto de `X-Forwarded-For` (el que añade el proxy inverso), impidiendo evadir el límite falsificando prefijos; cuando es `"false"`, ignora cabeceras reenviadas.
-- **Reutilización del PR #6 (`auth-secret-fix`):** se retomó su propuesta de eliminar el secreto fijo en `obtenerSecretoAuth()`, blindando además `src/proxy.ts`, `permisos.ts`, `admin/layout.tsx` y `colaborador/page.tsx` para que `npm run build` y la CI sigan pasando sin `AUTH_SECRET`.
+### Decisiones técnicas y costo futuro (`GC-22`, `ARQ-10`, `ARQ-11`, `ARQ-14`)
+- **Reserva atómica previa a `bcrypt` (`DIS-14`, `ARQ-14`):** contar después de `bcrypt` permitía que 40 solicitudes concurrentes verificaran 40 contraseñas en paralelo. Reservar la ranura antes de `autenticar()` mediante `create` (`P2002`) + `updateMany` condicionado al estado previo garantiza que en una ráfaga de 40 peticiones simultáneas solo 5 ejecuten `bcrypt` (`401`) y las 35 restantes reciban `429` inmediato; si el 5.º intento acierta la contraseña, `reiniciarIntentoAcceso` limpia el registro.
+- **Comportamiento seguro sin proxy de confianza (`GC-22`, `DIS-11`, `ARQ-11`):** en Dokploy (detrás de Traefik) debe declararse `TRUST_PROXY="true"` para aislar por el último salto de `X-Forwarded-For`. Si `TRUST_PROXY="false"` (valor por defecto local) y el runtime no entrega IP de socket, `extraerOrigenCliente` devuelve `null` en lugar de un comodín compartido, preservando `CA-03` (disponibilidad y ausencia de bloqueo cruzado) a cambio de requerir `TRUST_PROXY="true"` en el proxy inverso de producción para activar el bloqueo por IP.
+- **Cabeceras fijadas en tiempo de compilación (`ARQ-10`):** Next.js evalúa `next.config.ts -> headers()` al ejecutar `next build` (quedando plasmadas en `.next/routes-manifest.json`). Por ello, en el contenedor de Dokploy `APP_URL="https://..."` debe estar presente en tiempo de build para incluir `Strict-Transport-Security` (`HSTS`).
 
 ## 3. Principios de diseño (diapositiva 5)
 
-- **SRP y alta cohesión:** `proteccion-acceso.ts` (reglas de ventana y origen), `cabeceras-seguridad.ts` (política HTTP/CSP) y `servicio-acceso.ts` (casos de uso) tienen una única razón de cambio.
-- **DIP y testabilidad (`DIS-01`, `DIS-10`, `DIS-13`):** `iniciarSesionInterna` recibe `RepositorioAcceso`, reloj (`ahora`) y entorno por parámetro opcional, permitiendo probar ventanas temporales y concurrencia sin BD ni `sleep`.
-- **Sin sobreingeniería (`DIS-12`):** funciones puras directas en lugar de jerarquías Strategy/Factory innecesarias.
+- **SRP, alta cohesión y ausencia de comodines compartidos (`DIS-05`, `DIS-07`, `DIS-11`):** `extraerOrigenCliente` modela explícitamente la ausencia de IP verificada con `null` en vez de cadenas mágicas (`'directo'`).
+- **DIP y testabilidad (`DIS-01`, `DIS-10`, `DIS-13`):** `iniciarSesionInterna` y `manejarLoginHttp` reciben repositorio, reloj (`ahora`), entorno, `ipDirecta` y `registrarEvento` por parámetro opcional.
 
 ## 4. Pruebas de software (diapositiva 7 — `7_Pruebas_de_Software.pdf`)
 
-- **Niveles aplicados:**
-  - *Unitarias (láms. 17, 56):* `obtenerSecretoAuth`, `calcularSiguienteFallo`, `verificarBloqueoActivo`, `extraerOrigenCliente` y `construirCabecerasSeguridad` sin red ni BD.
-  - *Integración (láms. 19–20):* `manejarLoginHttp` + `iniciarSesionInterna` + `RepositorioEnMemoria` real (sin mocks de comportamiento).
-  - *Sistema HTTP (lám. 21):* verificación de cabeceras reales sobre `next build` + `next start`.
-- **Técnicas de caja negra (láms. 27–32):**
-  - *Valores límite:* `AUTH_SECRET` de `31`, `32` y `33` bytes; fallos `4`, `5` y `6`; tiempo de bloqueo en `T - 1 ms` y `T` exacto.
-  - *Tablas de decisión:* matriz `(TRUST_PROXY: true/false) × (X-Forwarded-For presente/ausente)` y `(APP_URL https/http) × (NODE_ENV production/development)`.
-- **FIRST y cero pruebas *flaky* (láms. 50–55):** reloj inyectado (`ahora`) en lugar de `setTimeout`; cada test crea su propio repositorio en memoria.
-- **Alcance real (Dijkstra, láms. 7, 11, 33):** las 200 pruebas demuestran que los escenarios especificados de `CA-01` a `CA-05` y regresión pasan; no sustituyen un escaneo dinámico completo (OWASP ZAP) sobre el entorno desplegado ni confirman la decisión `D5` del PO.
+- **Independencia total (`PRU-17`):** 9 `test()` independientes de nivel superior en `tests/proteccion-acceso.test.mjs`, ejecutables de forma aislada y con su propio `crearRepoEnMemoria()`.
+- **Sondas de concurrencia y aislamiento (`PRU-08`, `PRU-11`, `DIS-14`):** prueba concurrente determinista con `40` solicitudes simultáneas (`5` respuestas `401`, `35` respuestas `429` y exactamente `5` consultas de cuenta/`bcrypt`), sonda sin proxy (`TRUST_PROXY=false` sin bloqueo cruzado `429`) y cobertura completa de `manejarLogoutHttp` y observabilidad (`ARQ-15`).
+- **Alcance honesto (`PRU-25`):** `CA-02` (bloqueo por origen) opera cuando el servidor dispone de IP verificada (`TRUST_PROXY=true` tras el proxy de Dokploy o IP de socket); sin IP verificada prevalece `CA-03` (no bloquear cruzadamente a terceros). Las pruebas automatizadas no sustituyen la verificación de variables e índices en el entorno desplegado ni un escaneo dinámico externo con OWASP ZAP.
 
 ## 5. Integración Continua (diapositiva 8 — `8_Integracion_Continua.pdf`)
 
-- En `.github/workflows/ci.yml`, los triggers `push` y `pull_request` sobre `main` (lám. 18) ejecutan en runners `ubuntu-latest` (lám. 14) los jobs `verificar` (`npm ci`, `npm run lint`, `npm test`), `compilar` (`npm run build`) y `seguridad` (`npm audit --omit=dev --audit-level=high`).
-- Se eliminó `|| echo ...` del job `seguridad` para que el pipeline falle de forma confiable ante vulnerabilidades altas o críticas (lám. 37).
+- `.github/workflows/ci.yml` ejecuta en paralelo `Lint y pruebas`, `Build` y `Seguridad` (`npm audit --omit=dev --audit-level=high` bloqueante sin `|| echo`, `CI-08`), manteniendo entregas incrementales verificadas en cada `PR` y `push` a `main`.
 
 ## 6. Gestión de Riesgos (diapositiva 8 — `8. Gestión de riesgos.pdf`)
 
-| ID | Categoría / Charette | Riesgo | Prob. × Efecto | Estrategia (Prevención / Minimización / Contingencia) |
-|---|---|---|---|---|
-| **R06** | Producto (Técnico) · Conocido | Secreto JWT fijo en el código (`obtenerSecretoAuth`) | Alto (50–75 %) × Catastrófico | **Prevención:** exigir `AUTH_SECRET >= 32` bytes sin fallback. **Minimización:** `503` seguro sin emitir tokens. **Contingencia:** rotar `AUTH_SECRET` en Dokploy invalidando sesiones previas. |
-| **R08** | Producto (Técnico) · Predecible | Ausencia de cabeceras HTTP/CSP o dependencias vulnerables sin bloqueo en CI | Moderado (25–50 %) × Serio | **Prevención:** cabeceras globales en `next.config.ts` y `npm audit` bloqueante en CI. **Minimización:** `frame-ancestors 'none'` y `nosniff`. **Contingencia:** ajustar directiva CSP en `cabeceras-seguridad.ts`. |
-| **R19** *(propuesta)* | Producto / Negocio · Predecible | Abuso de credenciales por fuerza bruta / agotamiento de CPU (`bcryptjs`) en login | Moderado (25–50 %) × Serio | **Prevención:** bloqueo persistido (`N = 5`, `T = 15 min`) por hash `SHA-256(correo \| origen)` antes de `bcrypt`. **Minimización:** sin bloqueo cruzado entre orígenes. **Contingencia:** ajustar `AUTH_MAX_INTENTOS` / `AUTH_VENTANA_MIN` por entorno sin redesplegar código. |
+| ID | Categoría (4 P) y Previsibilidad | Riesgo (causa → efecto) | Prob. × Efecto (Nivel) | Estrategias (Prevención / Minimización / Contingencia) | Medida verificable | Responsable y Fecha |
+|---|---|---|---|---|---|---|
+| **R06** *(ocurrido y cerrado)* | Producto (Técnico) · Conocido | Secreto JWT de reserva en código fuente → falsificación de sesiones administrativas | 4 × 5 (**Crítico — 20**) | **Prevención:** exigir `AUTH_SECRET >= 32` bytes sin fallback (`PR #31`). **Minimización:** `503` sin emitir cookies si falta. **Contingencia:** rotar `AUTH_SECRET` en Dokploy invalidando sesiones activas. | `0` ocurrencias del fallback en código y `CA-01` (`31/32/33` bytes) en CI. *Cerrado el 22/12/2026 (`27912bb`).* | Alex Carpio (`164563`) · `22/12/2026` |
+| **R08** | Producto (Técnico) · Predecible | Falta de cabeceras HTTP/CSP o dependencias con CVE alto en producción → XSS / clickjacking | 3 × 4 (**Alto — 12**) | **Prevención:** cabeceras globales en `next.config.ts` y `npm audit --audit-level=high` bloqueante en CI. **Minimización:** `frame-ancestors 'none'` y `nosniff`. **Contingencia:** actualizar dependencia o ajustar directiva CSP y redesplegar. | `CA-04` y `CA-05` en verde; `0` vulnerabilidades altas/críticas en CI. | Alex Carpio (`164563`) · `22/12/2026` |
+| **R19** | Producto / Negocio · Predecible | Ráfaga concurrente de fuerza bruta en `/api/auth/login` → saturación de CPU (`bcrypt`) o compromiso de cuenta | 3 × 4 (**Alto — 12**) | **Prevención:** reserva atómica en `IntentoAcceso` (`N = 5`, `T = 15 min`) con `HMAC-SHA256(AUTH_SECRET)` **antes** de `bcrypt`. **Minimización:** rechazo inmediato `429` + registro `warn`. **Contingencia:** reducir `AUTH_MAX_INTENTOS` o ampliar `AUTH_VENTANA_MIN` en Dokploy sin tocar código. | En ráfaga de `40` peticiones simultáneas: `<= 5` verificaciones `bcrypt` y `35` respuestas `429`. | Alex Carpio (`164563`) · `22/12/2026` |
+| **R20** *(ético / disponibilidad)* | Producto / Proyecto · Predecible | Proxy sin `TRUST_PROXY` o bloqueo malintencionado por terceros → denegación de acceso al administrador legítimo (`CA-03`) | 3 × 4 (**Alto — 12**) | **Prevención:** eliminar comodines compartidos (`directo`); si no hay IP verificada devuelve `null` y no bloquea a otros equipos. **Minimización:** ventana acotada (`15 min`) e indicación de espera en `/login`. **Contingencia:** activar `TRUST_PROXY="true"` tras Traefik o limpiar `intentos_acceso` en Atlas. | Sonda `TRUST_PROXY=false`: `6` fallos desde un cliente producen `0` bloqueos `429` en otro cliente. | Alex Carpio (`164563`) · `22/12/2026` |
 
-*(Priorización Pareto 80/20: estos 3 riesgos concentran el mayor impacto de ciberseguridad en el acceso interno; supervisión continua mediante el job `seguridad` en CI).*
+- **Supervisión continua y lecciones aprendidas (`RIE-12`, `RIE-14`, `RIE-15`):**
+  1. *Riesgo materializado y cerrado (`RIE-14`):* `R06` existía en la línea base inicial (`autenticacion.ts` tenía un secreto fijo); se erradicó en `27912bb` y queda vigilado por regresión en cada corrida de CI.
+  2. *Lecciones aplicadas (`RIE-15`):* (a) reemplazar `SHA-256` sin sal por `HMAC-SHA256` con `AUTH_SECRET` para impedir ataques de diccionario sobre correos conocidos en la colección `intentos_acceso`; (b) reservar el intento atómicamente *antes* del cálculo costoso (`bcrypt`), no después; (c) nunca agrupar orígenes desconocidos bajo una clave constante compartida.
+  3. *Supervisión en Sprint 4 y despliegue (`RIE-12`):* revisión de eventos `[auth]` (`429` y `503`) en los logs de Dokploy y validación de `TRUST_PROXY="true"`, `AUTH_SECRET` y `APP_URL="https://..."` en cada despliegue a producción (responsable de verificación en servidor: Edmil Saire / Alex Carpio, `23/12/2026`).
 
 ## 7. Trazabilidad y configuración (diapositiva 3)
 
-| Tarea Jira | Commit | Ítem de configuración |
+| Tarea Jira | Fase / Entrega | Ítems de configuración |
 |---|---|---|
-| `CGB-127` (`T1 RED`) | `24f5aaa` | `tests/proteccion-acceso.test.mjs` |
-| `CGB-128` (`T2 GREEN`) | `79f0195` | `prisma/schema.prisma`, `.env.example`, `next.config.ts`, `.github/workflows/ci.yml`, `src/lib/autenticacion.ts`, `src/lib/proteccion-acceso.ts`, `src/lib/cabeceras-seguridad.ts`, `src/lib/repositorio-acceso.ts`, `src/lib/servicio-acceso.ts`, `src/lib/acceso-http.ts`, `src/lib/permisos.ts`, `src/proxy.ts`, `src/app/admin/layout.tsx`, `src/app/colaborador/page.tsx`, `src/app/api/auth/login/route.ts`, `src/app/api/auth/logout/route.ts` |
-| `CGB-129` (`T3 REFACTOR`) | `6209d4f` | `tests/proteccion-acceso.test.mjs`, `docs/ARQUITECTURA.md` |
-| `CGB-130` (`T4 VALIDACIÓN`) | `c713250` y commit actual | `docs/HU025-DISENO-Y-TRAZABILIDAD.md`, `docs/HU025-VALIDACION.md` |
+| `CGB-127` (`T1 RED`) | Pruebas BDD iniciales (`PR #31`) y sondas de concurrencia/origen (`PR` de cierre) | `tests/proteccion-acceso.test.mjs` |
+| `CGB-128` (`T2 GREEN`) | Implementación 4 capas, reserva atómica previa a `bcrypt`, `HMAC-SHA256`, aislamiento sin proxy y observabilidad | `prisma/schema.prisma`, `.env.example`, `next.config.ts`, `.github/workflows/ci.yml`, `src/lib/autenticacion.ts`, `src/lib/proteccion-acceso.ts`, `src/lib/cabeceras-seguridad.ts`, `src/lib/repositorio-acceso.ts`, `src/lib/servicio-acceso.ts`, `src/lib/acceso-http.ts`, `src/app/login/page.tsx` |
+| `CGB-129` (`T3 REFACTOR`) | Independencia de suites `test()`, indicación de espera `Retry-After` en UI y limpieza de capas | `tests/proteccion-acceso.test.mjs`, `src/app/login/page.tsx`, `docs/ARQUITECTURA.md` |
+| `CGB-130` (`T4 VALIDACIÓN`) | Documentación de decisiones `D5`, caso de uso `CU-025`, riesgos con responsable/fecha y lecciones | `docs/HU025-DISENO-Y-TRAZABILIDAD.md`, `docs/HU025-VALIDACION.md` |
