@@ -51,10 +51,10 @@ Gestión reactiva & Estadísticas de uso (propuesta HU-022); la identificación 
 
 \textbf{Limitaciones.}
 \begin{itemize}[leftmargin=*]
-  \item Al 23/12/2026, las historias HU-001 a HU-018, HU-023, HU-024 y HU-025 están integradas en \texttt{main}; HU-019 tiene su Pull Request abierto (\#40) y HU-020, HU-021 y HU-022 no se iniciaron. HU-009, 010 y 011 siguen con la prueba real de correo y de MongoDB Atlas pendiente, y hay seis Pull Requests de corrección o evidencia abiertos (\#41, \#43, \#44, \#45, \#46 y \#47).
-  \item No hay una URL de despliegue documentada en el repositorio.
+  \item Al 23/12/2026, las historias HU-001 a HU-018, HU-023, HU-024 y HU-025 están integradas en \texttt{main}; HU-019 tiene su Pull Request abierto (\#40) y HU-020, HU-021 y HU-022 no se iniciaron. HU-009, 010 y 011 siguen con la prueba real de correo y de MongoDB Atlas pendiente, y hay un Pull Request de corrección abierto (\#47). Las correcciones y evidencias de los PR \#41, \#43, \#44, \#45 y \#46 ya están integradas.
+  \item El despliegue automático con Dokploy está activo (sección~\ref{sec:despliegue}), pero la URL pública no está registrada y la versión en producción no se ha comprobado.
   \item No hay control de asistencia presencial ni asignación formal de capacitadores: el autor de una capacitación es el administrador que la crea; se usa el avance por slide como proxy de participación.
-  \item La cobertura de pruebas no está medida: SonarQube la reporta en 0\,\% porque no se configuró el reporte de cobertura (Laboratorio 12), aunque la suite tiene 273 pruebas automáticas que pasan en \texttt{main} (23/12/2026).
+  \item La cobertura de pruebas no está medida: SonarQube la reporta en 0\,\% porque no se configuró el reporte de cobertura (Laboratorio 12), aunque la suite tiene 278 pruebas automáticas que pasan en \texttt{main} (23/12/2026).
 \end{itemize}
 
 \subsection{Tecnologías utilizadas}
@@ -75,7 +75,7 @@ Pruebas & \texttt{tsx --test}, Testing Library, happy-dom & Pruebas unitarias, d
 Calidad & ESLint 9, SonarQube Community (Docker) & Reglas de complejidad, tamaño y nombres. \\
 Integración continua & GitHub Actions & \texttt{lint}, pruebas, \emph{build} y \texttt{npm audit} en cada Pull Request. \\
 Gestión & Jira Cloud, GitHub & Backlog, tablero Kanban, ramas y Pull Requests revisados. \\
-Despliegue previsto & Nixpacks, Dokploy sobre un VPS de 2 vCPU y 8 GB & Registrado en la matriz de riesgos (R10); sin URL verificada. \\
+Despliegue continuo & Dokploy y Nixpacks sobre un VPS de 2 vCPU y 8 GB & Despliegue automático al integrar en \texttt{main} (sección~\ref{sec:despliegue}); producción sin verificar. \\
 \bottomrule
 \end{tabularx}
 \caption{Tecnologías y herramientas (versiones de \texttt{package.json}).}

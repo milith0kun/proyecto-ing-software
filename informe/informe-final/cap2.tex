@@ -129,7 +129,7 @@ Cada historia lleva criterios en formato \emph{Dado / Cuando / Entonces}. Para c
 \textbf{Historia} & \textbf{Criterio ético, legal, de privacidad o seguridad} & \textbf{Situación} \\
 \midrule
 HU-001 & Mensaje único de error; sesión con vencimiento de 8 h; cierre de sesión que la revoca en el servidor. & Cumple (verificado en el código) \\
-HU-001 & Bloqueo temporal tras intentos fallidos y secreto de firma obligatorio. & Cubierto por HU-025, integrada en \texttt{main} (PR \#31) sin modificar HU-001; la política de 5 intentos en 15 minutos espera la confirmación del PO \\
+HU-001 & Bloqueo temporal tras intentos fallidos y secreto de firma obligatorio. & Cubierto por HU-025, integrada en \texttt{main} (PR \#31) sin modificar HU-001; la política de 5 intentos en 15 minutos quedó confirmada (decisión D5, registrada en CGB-126) \\
 HU-007 & No se borra un área o puesto que tenga historial (\texttt{Restrict}). & Cumple \\
 HU-009 & Solo nombre, correo y puesto; el DNI se retiró por decisión del PO registrada en la rama de CGB-46. & Cumple en \texttt{main} (22/12) \\
 HU-010 & Token de un solo uso con caducidad; contraseña con \emph{hash}. & Cumple en \texttt{main} (22/12) \\

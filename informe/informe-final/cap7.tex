@@ -155,7 +155,7 @@ Minimización de datos & Cumple & El DNI no se captura: ni el modelo ni el códi
 Integridad de historial (\texttt{Restrict}) & Cumple & \texttt{schema.prisma} \\
 Dependencias auditadas & Cumple & CI con \texttt{npm audit}; CGB-79 \\
 Secretos fuera del repositorio & Parcial & \texttt{.env} ignorado y sin secreto de reserva en el código (HU-025, PR \#31); queda una cadena con aspecto de secreto en una prueba (\texttt{tests/autenticacion.test.mjs}, línea 15) por revisar y, si es real, rotar \\
-Límite de intentos de inicio de sesión & Cumple & HU-025 (PR \#31); política de 5 intentos en 15 minutos pendiente de confirmación del PO \\
+Límite de intentos de inicio de sesión & Cumple & HU-025 (PR \#31); política de 5 intentos en 15 minutos confirmada (D5) \\
 Cabeceras de seguridad (CSP) & Cumple & HU-025 (PR \#31); \emph{Strict-Transport-Security} solo con https \\
 Aviso de privacidad y consentimiento & Parcial & HU-023 integrada (PR \#33, \#34 y \#42); titular, contacto y plazo por configurar (D4) y falta la revisión legal \\
 Derechos sobre los datos personales y baja & Parcial & HU-024 integrada (PR \#37 y \#39): Mis datos, solicitudes ARCO, baja y anonimización manual; falta la revisión legal y confirmar el plazo (D4) \\
@@ -176,7 +176,7 @@ El calendario real de los Pull Requests de cada historia, comparado con la venta
 \midrule
 Entrega 1 (capítulo I y bosquejo del II) & Semana 6 & Informe de proceso del 07/10 con 16 secciones. \\
 Entrega 2 (capítulos I a II, bosquejo del III; sistema al 50\,\%) & Semana 12 & Sprint 2 hasta el 23/11; 10 de 15 historias en \texttt{main} (67\,\%) al 07/12. \\
-Entrega 3 (informe completo; sistema al 100\,\% desplegado) & Semana 16 & Este informe; las cuatro historias del Sprint 2, HU-015 y seis historias nuevas integradas el 22 y 23/12/2026 (273 pruebas automáticas aprobadas en \texttt{main}), HU-019 en Pull Request y URL de despliegue sin registrar. \\
+Entrega 3 (informe completo; sistema al 100\,\% desplegado) & Semana 16 & Este informe; las cuatro historias del Sprint 2, HU-015 y seis historias nuevas integradas el 22 y 23/12/2026 (278 pruebas automáticas aprobadas en \texttt{main}), HU-019 en Pull Request; despliegue automático en Dokploy activo, con URL y verificación en producción sin registrar. \\
 Carga de HU-016 a HU-025 en Jira & No planificado & 21/12/2026: diez tareas y cuarenta subtareas (CGB-81 a CGB-130), asignadas a los Sprints 3 (22/12/2026 a 05/01/2027) y 4 (05/01 a 19/01/2027) o dejadas en el backlog, con responsable propuesto y sin aprobación del PO. \\
 Exposición & 23/12/2026 & Por realizar. \\
 \bottomrule
