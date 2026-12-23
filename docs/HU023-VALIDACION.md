@@ -35,11 +35,27 @@ Brave sin ventana con perfil temporal, `next build` + `next start` en local cont
 
 `npx prisma db push` ejecutado en Atlas ese día: creó `aceptaciones_aviso` con su índice único y los índices únicos pendientes de `colaboradores` (`email`, `userId`).
 
+## Actualización del aviso (revisión posterior a la fusión, 22 de diciembre de 2026)
+
+Rama `feature/CGB-116-aviso-al-dia`, desde `main` (`8408de5`).
+
+- El texto incluye inscripciones, solicitudes, bajas, el acceso del capacitador, los proveedores y «Mis datos». Asistencia no figura porque aún no existe: HU-019 debe añadirla.
+- La versión incluye una huella del texto, así que cambiar el texto, titular, contacto o plazo exige aceptar de nuevo.
+- El plazo se lee de `PLAZO_CONSERVACION_DIAS`, el mismo que usa HU-024. `AVISO_PLAZO_CONSERVACION` deja de existir.
+- RNF-002: en la pantalla del aviso, `lang="es"` y todo el texto en español. RNF-008: usa la cabecera, tarjeta y botones CGB. Solo se revisó esta pantalla.
+- `npm test` 267/267, `tsc`, lint y build sin errores.
+
+| Qué muestra | Captura |
+|---|---|
+| Aviso actualizado a 1280 px | ![Aviso](evidencias-hu023/05-aviso-actualizado.png) |
+| A 360 px, sin desplazamiento horizontal | ![Móvil](evidencias-hu023/06-aviso-actualizado-movil.png) |
+
 ## Pendiente
 
 - Revisión legal del texto, a cargo del Product Owner; sin ella la DoD no se cumple.
 - Configurar `AVISO_TITULAR` y `AVISO_CONTACTO` en el despliegue con los datos registrados en CGB-116 (el cargo de la persona responsable y el correo siguen sin confirmar). No se escriben en el repositorio, que es público. Plazo provisional: vínculo más 12 meses.
-- RNF-002 y RNF-008 sin medir. Responsable: Héctor Barazorda; fecha: 23 de diciembre de 2026. De RNF-001 solo se comprobó el aviso a 360 px.
+- De RNF-001 solo se comprobó el aviso a 360 px.
+- Los `catch` del aviso y de permisos no registran el error (observación de la revisión).
 - `/api/auth/activar` y `/activar-cuenta` quedan libres: aún no hay sesión. Si deben mostrar el aviso antes de activar, lo decide el Product Owner.
 
 ## Uso de IA

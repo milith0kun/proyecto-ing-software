@@ -11,9 +11,9 @@ export default async function PaginaMisDatos() {
   return (
     <>
       <header className="admin-header">
-        <div className="admin-header__inner">
+        <div className="admin-header__inner" style={{ flexWrap: 'wrap', gap: '0.75rem' }}>
           <MarcaCgb />
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
             <Link href="/colaborador" className="boton-secundario">
               Volver a mi espacio
             </Link>
