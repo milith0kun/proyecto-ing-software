@@ -6,11 +6,50 @@ El sistema es un \textbf{monolito modular en capas con MVC web}: una sola aplica
 \textbf{Regla de capas.} La capa $n$ solo usa la capa $n-1$: la vista llama al controlador, este al servicio, el servicio al dominio y al repositorio, y solo el repositorio habla con Prisma. La regla se verifica con tres comandos \texttt{git grep} que deben salir vacíos para código nuevo.
 
 \figural{figuras/fig_arquitectura_capas.png}{Arquitectura en capas y elementos transversales de seguridad.}{0.9}{fig:capas}
-\figural{figuras/fig_componentes.png}{Componentes por módulo e historia. Borde ámbar: con Pull Request abierto al 21/12 (integrado el 22/12); gris: planificado.}{0.92}{fig:comp}
+\figural{figuras/fig_componentes.png}{Componentes por módulo e historia. Borde ámbar: con Pull Request abierto al 21/12 (integrado el 22/12); gris: planificado. La imagen es anterior a la integración de HU-015 a HU-018 y de HU-023 a HU-025; tampoco muestra HU-019.}{0.92}{fig:comp}
 \figural{figuras/fig_despliegue.png}{Vista de despliegue.}{0.92}{fig:desp}
 
+\subsection{Despliegue continuo con Dokploy}\label{sec:despliegue}
+La aplicación se despliega en un VPS de 2 vCPU y 8 GB administrado con \textbf{Dokploy}. El entorno tiene activada la integración de \textbf{despliegue automático} con el repositorio de GitHub: cada vez que entra un cambio a la rama configurada (\texttt{main}), Dokploy construye y publica la nueva versión sin pasos manuales. Esa integración se configura en el panel de Dokploy, no en el repositorio; según su documentación, el disparador es el \emph{push} a la rama elegida\footnote{\url{https://docs.dokploy.com/docs/core/auto-deploy}}. La base de datos no está en el VPS: es MongoDB Atlas.
+
+\textbf{De un cambio a producción.}
+\begin{enumerate}[leftmargin=*]
+  \item La persona autora trabaja en una rama corta por tarea de Jira y abre un Pull Request hacia \texttt{main}.
+  \item GitHub Actions ejecuta tres trabajos: lint y pruebas, \emph{build} y \texttt{npm audit}.
+  \item Otra persona revisa y aprueba; la integración se hace con \emph{Squash and merge}.
+  \item El \emph{push} resultante en \texttt{main} llega a Dokploy, que inicia el despliegue.
+  \item Dokploy construye con Nixpacks según \texttt{nixpacks.toml}: Node.js 20 y OpenSSL, \texttt{npm install}, \texttt{npm run build} (\texttt{prisma generate} y \texttt{next build}) y arranque con \texttt{npm run start}.
+\end{enumerate}
+
+\textbf{Qué protege este flujo y qué no.} La rama \texttt{main} exige una aprobación y descarta las aprobaciones anteriores a un cambio nuevo, pero no tiene marcados los trabajos de GitHub Actions como \emph{obligatorios}: que la CI esté en verde lo comprueba la persona que revisa, no la plataforma. Además, la CI de \texttt{main} y el despliegue arrancan con el mismo \emph{push}, así que Dokploy no espera su resultado. Se recomienda marcar los tres trabajos como obligatorios.
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{5.2cm} Y}
+\toprule
+\textbf{Variable en Dokploy} & \textbf{Para qué y qué pasa si falta} \\
+\midrule
+\texttt{DATABASE\_URL} & Conexión a MongoDB Atlas. Sin ella no funciona nada que lea o escriba datos. \\
+\texttt{AUTH\_SECRET} & Firma de sesiones, mínimo 32 bytes. Sin ella el inicio de sesión responde 503. \\
+\texttt{APP\_URL} & Dirección pública. La usan los correos de invitación y activación; con \texttt{https} activa \emph{Strict-Transport-Security}, que se fija al compilar. \\
+\texttt{TRUST\_PROXY=true} & El proxy entrega la IP real y el límite de intentos separa por origen. Sin ella se limita solo por correo. \\
+\texttt{AUTH\_MAX\_INTENTOS}, \texttt{AUTH\_VENTANA\_MIN} & Opcionales; por defecto 5 intentos en 15 minutos. \\
+\texttt{AVISO\_TITULAR}, \texttt{AVISO\_CONTACTO} & Titular y contacto del aviso de privacidad. Vacías, el aviso los muestra como pendientes. \\
+\texttt{PLAZO\_CONSERVACION\_DIAS} & Opcional; por defecto 365 días. \\
+\texttt{RESEND\_API\_KEY}, \texttt{EMAIL\_FROM} & Envío de correos. \\
+\bottomrule
+\end{tabularx}
+\caption{Variables del entorno de producción. Los valores viven en Dokploy, nunca en el repositorio.}
+\end{table}
+
+\textbf{Base de datos.} El despliegue automático \emph{no} aplica cambios de esquema: los índices nuevos se crean con \texttt{npx prisma db push}, con autorización del administrador y registro en la validación de la historia. El 23/12/2026 se comprobó en modo lectura que Atlas tiene los índices únicos de las historias integradas en \texttt{main}; al integrar HU-019 se creó además el índice único de \texttt{asistencias\_sesion}, sin tocar otros índices.
+
+\textbf{Vuelta atrás.} Para retirar un cambio se integra un Pull Request que lo revierta, lo que dispara un nuevo despliegue. Los datos no se revierten con el código.
+
+\textbf{Pendiente de verificación.} No se registró la URL pública ni se comprobó la versión en producción (inicio de sesión, cabeceras, variables). Por eso este informe describe el mecanismo, pero no afirma que la versión actual esté funcionando en el servidor.
+
 \subsection{Modelo de base de datos}
-La base es documental (MongoDB). Las colecciones de \texttt{main} son: \texttt{users}, \texttt{sesiones}, \texttt{capacitaciones}, \texttt{slides}, \texttt{progreso\_capacitaciones}, \texttt{evaluaciones}, \texttt{intentos\_evaluacion}, \texttt{areas}, \texttt{puestos\_trabajo}, \texttt{rutas\_onboarding} y \texttt{pasos\_ruta}. Las preguntas del microtest van embebidas en la evaluación. La colección de colaboradores (HU-009 y HU-010) está en Pull Requests y no figura.
+La base es documental (MongoDB). Las colecciones de \texttt{main} son: \texttt{users}, \texttt{sesiones}, \texttt{capacitaciones}, \texttt{slides}, \texttt{progreso\_capacitaciones}, \texttt{evaluaciones}, \texttt{intentos\_evaluacion}, \texttt{areas}, \texttt{puestos\_trabajo}, \texttt{rutas\_onboarding}, \texttt{pasos\_ruta}, \texttt{colaboradores}, \texttt{sesiones\_capacitacion}, \texttt{inscripciones\_sesion}, \texttt{aceptaciones\_aviso}, \texttt{solicitudes\_derechos} e \texttt{intentos\_acceso}. Las preguntas del microtest van embebidas en la evaluación. Los dos diagramas que siguen son anteriores a las seis últimas colecciones y no las muestran.
 
 \figural{figuras/fig_er_academico.png}{Diagrama entidad-relación (1/2): usuarios, sesiones, capacitaciones, avance y evaluaciones. Entre paréntesis, la regla de borrado de Prisma.}{1.0}{fig:er}
 \figural{figuras/fig_er_organizacion.png}{Diagrama entidad-relación (2/2): áreas, puestos, rutas de onboarding y sus pasos.}{0.5}{fig:er2}
@@ -106,14 +145,14 @@ Dos roles internos: \texttt{ADMINISTRADOR} (crea y publica contenido, gestiona o
 \toprule
 \textbf{Amenaza} & \textbf{Control existente} & \textbf{Brecha y propuesta} \\
 \midrule
-Adivinar contraseñas & Mensaje único, \emph{hash} bcrypt, \emph{hash} de reserva. & Sin límite de intentos: HU-025. \\
-Falsificar sesiones & JWT firmado con emisor y audiencia; sesión revocable. & Existe un secreto de reserva en el código si falta \texttt{AUTH\_SECRET}: HU-025 exige fallar al arrancar. \\
+Adivinar contraseñas & Mensaje único, \emph{hash} bcrypt y bloqueo temporal tras 5 intentos fallidos en 15 minutos con respuesta 429 (HU-025, PR \#31). & Política confirmada (D5); la reserva atómica del intento se corrigió en el PR \#45. Con \texttt{TRUST\_PROXY} sin activar, el límite es solo por correo. \\
+Falsificar sesiones & JWT firmado con emisor y audiencia; sesión revocable. & El secreto de reserva se eliminó: sin \texttt{AUTH\_SECRET} de al menos 32 bytes el inicio de sesión responde 503 (HU-025). \\
 Falsificación de peticiones & Verificación de mismo origen y cookie \texttt{sameSite}. & En desarrollo la verificación se relaja para hosts locales; confirmar que no aplica en producción. \\
 Acceso a datos de otra persona & Identidad desde la sesión; pruebas de aislamiento. & Sin registro de auditoría: mejora futura. \\
-Inyección y entradas hostiles & Esquemas \texttt{zod}; Prisma parametriza consultas. & Sin cabeceras de seguridad (CSP): HU-025. \\
+Inyección y entradas hostiles & Esquemas \texttt{zod}; Prisma parametriza consultas; cabeceras \texttt{Content-Security-Policy} (con \texttt{frame-ancestors}), \texttt{X-Frame-Options}, \texttt{nosniff} y otras en páginas y APIs (HU-025). & \emph{Strict-Transport-Security} solo con \texttt{APP\_URL} en https; sin comprobar en producción. \\
 Dependencias vulnerables & CI con \texttt{npm audit}; actualización CGB-79. & Revisión periódica. \\
 Pérdida de datos & Restricciones \texttt{Restrict} y respaldo de Atlas del proveedor. & Plan de respaldo y restauración sin probar: tarea técnica. \\
-Fuga por el navegador & Cookie \texttt{httpOnly}. & El correo recordado se guarda en el navegador; informarlo en el aviso de privacidad (HU-023). \\
+Fuga por el navegador & Cookie \texttt{httpOnly}. & El aviso de privacidad (HU-023) informa el uso de «Recordar mi correo»; falta la revisión legal del texto. \\
 \bottomrule
 \end{tabularx}
 \caption{Amenazas, controles y brechas (la matriz completa de 18 riesgos está en el Anexo~G).}
@@ -123,7 +162,7 @@ Fuga por el navegador & Cookie \texttt{httpOnly}. & El correo recordado se guard
 \begin{itemize}[leftmargin=*]
   \item \textbf{Escalabilidad:} el monolito en un servidor de 2 vCPU y 8 GB sirve a la escala de una organización mediana. Los puntos de crecimiento previstos son el índice del catálogo, la paginación de listados y, más adelante, extraer los avisos por correo a un servicio aparte. La carga real no se midió en producción.
   \item \textbf{Mantenimiento:} documentación de arquitectura, reglas de nombres y de capas, y una Definition of Done común. El Laboratorio~12 redujo las líneas duplicadas de 103 a 28, los avisos de ESLint de 138 a 66 y la función más larga de 454 a 48 líneas, con 145 pruebas aprobadas.
-  \item \textbf{Evolución:} las historias HU-016 a HU-019 añaden entidades de sesión, inscripción, capacitador y asistencia como módulos con su propio servicio y repositorio, siguiendo la propiedad de datos por módulo.
+  \item \textbf{Evolución:} las historias HU-016, HU-017 y HU-018 (integradas) añaden entidades de sesión, inscripción y capacitador como módulos con su propio servicio y repositorio, siguiendo la propiedad de datos por módulo; HU-019 añadió la asistencia de la misma forma.
 \end{itemize}
 \figura{figuras/fig_calidad.png}{Efecto de la refactorización sobre duplicación, avisos y complejidad (Laboratorio~12).}{0.88}
 \figura{figuras/fig_codigo_capas.png}{Tamaño real del código de \texttt{main} por capa, contado con \texttt{git grep -c} el 18/11/2026. Las pruebas equivalen aproximadamente al 31\,\% de las líneas del producto.}{0.95}

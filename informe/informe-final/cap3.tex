@@ -142,11 +142,31 @@ La figura muestra que los ocho Pull Requests del sprint se abrieron en menos de 
 \figural{figuras/fig_linea_tiempo_pr.png}{Vida de cada Pull Request de historia, de su apertura a su fusión o hasta el 21/12/2026 (GitHub); la imagen no incluye la integración del 22/12/2026. La banda azul es el Sprint~2 registrado en Jira.}{1.0}{fig:lineapr}
 \figural{figuras/fig_prs_integrante.png}{Pull Requests por integrante (26 en total). Es un conteo de GitHub y no mide el esfuerzo ni las revisiones realizadas.}{0.82}{fig:prsint}
 
-\subsection{Sprint 3: supervisión de avance (en curso) y propuesta}
-\textbf{Objetivo.} Cerrar los Pull Requests del Sprint~2 e implementar HU-015 (consultar el avance de colaboradores, 5 SP). \textbf{Estado al 22/12/2026:} los cuatro Pull Requests del Sprint~2 se integraron; los Sprints~1 y~2 se cerraron en Jira y HU-009, HU-010 y HU-011 pasaron al Sprint~3 como arrastre hasta la prueba real; HU-015 sigue sin código. El Sprint~3 se fijó del 22/12/2026 al 05/01/2027 y el Sprint~4 del 05/01 al 19/01/2027. \textbf{Propuesta cargada en Jira (21/12/2026).} El sprint, que solo contenía HU-015, se renombró «Sprint 3: Supervisión, sesiones y privacidad» y se le sumaron HU-016, HU-025 y HU-023 (13 SP nuevos; 18 SP en total), porque no dependen de historias de sprints posteriores. HU-015 no se modificó.
+\subsection{Sprints 3 y 4: supervisión, sesiones, privacidad e inscripción (en curso)}
+\textbf{Objetivo.} Cerrar los Pull Requests del Sprint~2, consultar el avance de colaboradores (HU-015) y sumar sesiones, inscripción, capacitadores, privacidad y protección del acceso. \textbf{Estado al 23/12/2026:} los cuatro Pull Requests del Sprint~2 se integraron el 22/12; HU-015 se integró con el PR \#32; el resto de las historias nuevas se muestra en la tabla~\ref{tab:estadonuevas}. Los Sprints~1 y~2 se cerraron en Jira y HU-009, HU-010 y HU-011 pasaron al Sprint~3 como arrastre hasta la prueba real. El Sprint~3 se fijó del 22/12/2026 al 05/01/2027 y el Sprint~4 del 05/01 al 19/01/2027. \textbf{Propuesta cargada en Jira (21/12/2026).} El sprint, que solo contenía HU-015, se renombró «Sprint 3: Supervisión, sesiones y privacidad» y se le sumaron HU-016, HU-025 y HU-023 (13 SP nuevos; 18 SP en total), porque no dependen de historias de sprints posteriores. HU-015 no se modificó.
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.3cm} >{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}p{2.1cm} Y}
+\toprule
+\textbf{HU} & \textbf{Integración en \texttt{main}} & \textbf{Estado en Jira} & \textbf{Pendientes declarados en su validación} \\
+\midrule
+HU-015 & PR \#32 (22/12) y \#43 (23/12) & Revisión & Datos reales en Atlas, recorrido manual del expediente y descarga del CSV en navegador; la corrección del PR \#43 (periodo en hora de Lima y enlaces de reportes) ya está integrada. \\
+HU-016 & PR \#35 (22/12) & Revisión & RNF-002, RNF-008 y RNF-009 sin medir; falta impedir que se cancele o reprograme una sesión ya realizada (hallazgo de revisión). \\
+HU-017 & PR \#38 (23/12) & Revisión & Decisiones de privacidad R15 y R16 del PO; corrección en el PR \#47 abierto. \\
+HU-018 & PR \#36, \#41 y \#46 (22 y 23/12) & Revisión & Mediciones y corrección de concurrencia integradas (PR \#41 y \#46); falta comprobar el solape simultáneo contra una base real. \\
+HU-019 & PR \#40 (23/12) & Revisión & Recorrido en navegador contra Atlas y decisión de privacidad R16. \\
+HU-023 & PR \#33, \#34, \#42 y \#49 (22 y 23/12) & Revisión & Titular, contacto y plazo se configuran en el despliegue (D4); revisión legal. \\
+HU-024 & PR \#37, \#39 y \#44 (23/12) & Revisión & Datos del titular y plazo (D4), revisión legal; la corrección del PR \#44 (exportación completa de «Mis datos» y anonimización de textos libres) ya está integrada. \\
+HU-025 & PR \#31 y \#45 (22 y 23/12) & Revisión & Corrección del PR \#45 integrada; faltan las comprobaciones en producción y la aceptación del PO. \\
+HU-020 a HU-022 & No iniciadas & Tareas por hacer & Sin trabajo; dependen de las historias anteriores y de decisiones del PO. \\
+\bottomrule
+\end{tabularx}
+\caption{Estado de las historias HU-015 a HU-025 al 23/12/2026 (GitHub, Jira y \texttt{docs/HU0xx-VALIDACION.md}). «Revisión» en Jira no equivale a Finalizada: falta cerrar la DoD de cada una.}\label{tab:estadonuevas}
+\end{table}
+
 
 \subsection{Sprints 3 y 4 y backlog: plan propuesto para las historias nuevas}\label{sec:sprint45}
-Con el enunciado como referencia se levantó una matriz de cobertura funcional (Anexo~D): el sistema cubre usuarios, capacitaciones, evaluaciones formativas y parte de los participantes, pero no programación de sesiones, inscripción, capacitadores, asistencia, certificados, avisos ni estadísticas de asistencia. A eso se suman tres historias éticas y de seguridad importantes. Son diez historias nuevas, 60 SP en total, con pesos de 3 a 13 calibrados contra historias equivalentes de HU-001 a HU-015 (que usan 2, 3 y 5; 8 y 13 superan todo lo hecho hasta ahora) (HU-021, con correo y tarea programada, es la mayor y conviene dividirla). Son estimaciones \textbf{provisionales} hechas por el asistente, todavía sin Planning Poker del equipo, y pueden cambiar. Siete se reparten entre el Sprint~3 existente (18 SP con HU-015) y un Sprint~4 nuevo (21 SP), con una historia por persona y sprint, cerca de la capacidad observada. Las otras tres (HU-020, HU-021 y HU-022, 26 SP) quedan en el \emph{backlog}: dependen de todo lo anterior y de decisiones abiertas del Product Owner, así que no se propone un Sprint~5. Ninguna historia existente se reabre. El orden respeta los bloqueos de Jira: HU-017 y HU-018 dependen de HU-016; HU-019 de HU-017 y HU-018; HU-020, HU-021 y HU-022 de las anteriores.
+Con el enunciado como referencia se levantó una matriz de cobertura funcional (Anexo~D): el sistema cubre usuarios, capacitaciones, evaluaciones formativas y parte de los participantes, pero no programación de sesiones, inscripción, capacitadores, asistencia, certificados, avisos ni estadísticas de asistencia. A eso se suman tres historias éticas y de seguridad importantes. Son diez historias nuevas, 60 SP en total, con pesos de 3 a 13 calibrados contra historias equivalentes de HU-001 a HU-015 (que usan 2, 3 y 5; 8 y 13 superan todo lo hecho hasta ahora) (HU-021, con correo y tarea programada, es la mayor y conviene dividirla). Son estimaciones \textbf{provisionales} hechas por el asistente, todavía sin Planning Poker del equipo, y pueden cambiar. Siete se repartieron entre el Sprint~3 (18 SP con HU-015) y un Sprint~4 (21 SP) según el plan; en Jira HU-023 quedó en el Sprint~4 y HU-024 en el Sprint~3, por lo que los totales de Jira son 23 y 16 SP. Las otras tres (HU-020, HU-021 y HU-022, 26 SP) quedan en el \emph{backlog}: dependen de todo lo anterior y de decisiones abiertas del Product Owner, así que no se propone un Sprint~5. Ninguna historia existente se reabre. El orden respeta los bloqueos de Jira: HU-017 y HU-018 dependen de HU-016; HU-019 de HU-017 y HU-018; HU-020, HU-021 y HU-022 de las anteriores.
 
 \begin{table}[H]
 \centering\footnotesize
@@ -159,6 +179,6 @@ Con el enunciado como referencia se levantó una matriz de cobertura funcional (
 Backlog & HU-020 Certificado (8), HU-021 Confirmación, recordatorios y avisos (13), HU-022 Estadísticas (5) & 26 \\
 \bottomrule
 \end{tabularx}
-\caption{Plan de sprints propuesto (no aprobado por el Product Owner; las historias están cargadas en Jira desde el 21/12/2026 y asignadas a los Sprints 3 (22/12/2026 a 05/01/2027) y 4 (05/01 a 19/01/2027), o dejadas en el backlog). Los responsables también son una propuesta.}
+\caption{Plan de sprints propuesto, anterior a la ejecución (no aprobado por el Product Owner; las historias están cargadas en Jira desde el 21/12/2026 y asignadas a los Sprints 3 (22/12/2026 a 05/01/2027) y 4 (05/01 a 19/01/2027), o dejadas en el backlog). Los responsables también son una propuesta.}
 \end{table}
-\textbf{Calendario.} La exposición es el 23/12/2026 y dos sprints de dos semanas no caben antes, por lo que este plan se presenta como evolución del Product Backlog. Los responsables asignados en Jira son una propuesta de reparto, no un acuerdo del equipo.
+\textbf{Calendario.} La exposición es el 23/12/2026 y dos sprints de dos semanas no caben antes; por eso las historias nuevas se integraron en dos días (22 y 23/12) y siguen en Revisión, no Finalizadas. Los responsables asignados en Jira son una propuesta de reparto, no un acuerdo del equipo.

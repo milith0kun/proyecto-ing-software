@@ -48,3 +48,14 @@ Los cambios urgentes siguen un `hotfix/<CGB-ID>-<resumen>` y requieren el mismo 
 ## Reconstrucción de una versión
 
 Desde un clon limpio, revisar el SHA/tag solicitado y seguir el README del proyecto. Instalar dependencias con `npm ci`, configurar variables desde `.env.example` con valores propios del entorno y ejecutar los comandos de verificación indicados en la entrega. La URL de base de datos y cualquier secreto se obtienen del almacén seguro; nunca de un issue, commit o documento público.
+
+## Entorno de despliegue
+
+El entorno de destino es un VPS con Dokploy. Tiene activado el despliegue automático desde GitHub (configurado en el panel de Dokploy): al integrar en `main`, construye con Nixpacks según `nixpacks.toml` y publica la versión. La base de datos es MongoDB Atlas.
+
+- Las variables de `.env.example` se definen en Dokploy, con sus valores fuera de Git. En producción: `AUTH_SECRET` de al menos 32 bytes, `APP_URL` con `https` y `TRUST_PROXY="true"`.
+- El despliegue no aplica cambios de esquema. `npx prisma db push` se ejecuta aparte, con autorización del administrador, y se registra en la validación de la historia.
+- El despliegue no espera a la CI de `main`, y la protección de la rama no exige todavía los trabajos de GitHub Actions: quien revisa comprueba que estén en verde antes de integrar.
+- Para retirar un cambio se integra un PR que lo revierta.
+
+Pendiente: registrar la URL pública y comprobar la versión desplegada (inicio de sesión, cabeceras y variables). La explicación completa está en el informe final, sección «Despliegue continuo con Dokploy».

@@ -36,5 +36,6 @@ Implementa el control de participación en sesiones de capacitación interna (`H
 ## Base de datos compartida, TDD y Uso de IA
 
 - **Atlas:** no se ejecutó `prisma db push` desde esta rama; al fusionar a `main`, quien administre Atlas sincronizará `asistencias_sesion` y su índice único `inscripcionId`.
+- **Atlas, 23/12/2026 (tras fusionar el PR #40, `719a3e7`):** por encargo de Edmil (PO y administrador) se creó solo `asistencias_sesion_inscripcionId_key` (único) con `createIndexes`; no se ejecutó `db push` ni se tocaron otros índices o documentos.
 - **Ciclo TDD:** T1 RED (`tests/asistencia.test.mjs` → `ERR_MODULE_NOT_FOUND`), T2 GREEN (modelo, dominio, repositorio, controlador y 3 rutas → `5/5` OK), T3 REFACTOR (cliente HTTP y 3 vistas accesibles), T4 VALIDACIÓN (`npm test`, `npm run lint`, `npx tsc --noEmit`, `npm run build`).
 - **Uso de IA:** Se utilizó Antigravity / Gemini como apoyo en pruebas TDD, implementación en 4 capas y documentación; todas las propuestas fueron revisadas contra `CGB-96` y verificadas localmente.
