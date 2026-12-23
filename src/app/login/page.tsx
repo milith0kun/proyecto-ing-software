@@ -65,7 +65,15 @@ export default function PaginaLogin() {
       });
       const resultado = await respuesta.json();
       if (!respuesta.ok) {
-        establecerError(resultado.error || 'Credenciales inválidas.');
+        const retrySeg = Number(respuesta.headers.get('Retry-After'));
+        if (respuesta.status === 429 && Number.isFinite(retrySeg) && retrySeg > 0) {
+          const minutos = Math.max(1, Math.ceil(retrySeg / 60));
+          establecerError(
+            `${resultado.error || 'Credenciales inválidas'}. Por seguridad, espera ${minutos} ${minutos === 1 ? 'minuto' : 'minutos'} antes de volver a intentarlo.`,
+          );
+        } else {
+          establecerError(resultado.error || 'Credenciales inválidas.');
+        }
         establecerContrasena('');
         establecerPendiente(false);
         return;
