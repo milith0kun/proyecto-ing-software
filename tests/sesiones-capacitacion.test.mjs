@@ -173,3 +173,12 @@ test('HU-017: cancelar sesión cancela inscripciones activas y deja cupo libre',
   assert.equal(guardadas[0].inscritosActivos, 0);
   assert.equal(inscripcionesSesion.every(item => item.estado === 'CANCELADA'), true);
 });
+
+test('HU-016: una sesión iniciada o realizada no se edita ni se cancela', async () => {
+  await nueva();
+  guardadas[0].inicio = new Date(Date.now() - 3600e3);
+  const antes = structuredClone(guardadas[0]);
+  assert.equal((await cancelar(pedir('admin', 'POST', { motivo: 'Tarde' }), ctx)).status, 409);
+  assert.equal((await editar(pedir('admin', 'PUT', datos), ctx)).status, 409);
+  assert.deepEqual(guardadas[0], antes);
+});
